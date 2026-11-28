@@ -1373,5 +1373,9 @@ button.objection { background: #FFE08A; }
   body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .camera,
   body:has(.event-pop.has-scene) .camera { opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
   body:has(.event-pop.has-scene) .weather { display: none; }
+  /* ⑤ 지도 창은 세로로 아주 긴 그림이라 그 자체로 무거움 → 떠 있는 동안 뒤의 판·위 정보·버튼까지 쉼 (지도 뒤는 어두운 배경만).
+     11-29 시험: 그래픽 메모리 48·64MB에서 지도 깨짐 6번 중 2~3번 → 0번 */
+  body:has(.map-sheet) .world, body:has(.map-sheet) .controls, body:has(.map-sheet) .side-buttons,
+  body:has(.map-sheet) .hud, body:has(.map-sheet) .logbox { visibility: hidden; }
 }
 .app-version { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
