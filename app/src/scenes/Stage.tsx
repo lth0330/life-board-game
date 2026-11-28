@@ -76,9 +76,14 @@ export function ScenePlayer({ scene, cast, text = '', speed = 1, at, onDone, onS
   useEffect(() => {
     if (still !== undefined) { setT(still); return }
     const s0 = performance.now()
-    let r = 0, ended = false
+    let r = 0, ended = false, last = -1
+    // 폰(좁은 화면)은 1초에 30번만 다시 그림 (11-29: 다시 그리는 부담 절반, 눈으로는 거의 같음). 큰 화면은 60번
+    const gap = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 700px)').matches ? 1000 / 30 - 2 : 0
     const f = () => {
-      const x = Math.min(scene.dur, ((performance.now() - s0) / 1000) * speed)
+      const now = performance.now()
+      const x = Math.min(scene.dur, ((now - s0) / 1000) * speed)
+      if (gap && x < scene.dur && now - last < gap) { r = requestAnimationFrame(f); return }
+      last = now
       setT(x)
       if (x >= scene.dur) { if (!ended) { ended = true; done.current?.() } return }
       r = requestAnimationFrame(f)
