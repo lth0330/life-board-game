@@ -30,6 +30,7 @@
 - `aws login`은 2026-10-31에 다시 만료됨 → 사용자가 `! aws login`. 배포 확인: `aws amplify list-jobs --app-id d16edqa9h9pqgu --branch-name main`, 또는 사이트 JS를 curl로 받아 새 문구 찾기
 
 ## 작업 주의
+- **버전**: `app/src/version.ts`의 `APP_VERSION`(처음 화면·설정 창에 보임, 11-29 사용자). GitHub에 올릴 때마다 올림: 큰 기능은 가운데(1.2.0), 고친 것은 끝(1.1.1). `package.json` version도 같이
 - 게임 규칙 코드: `app/src/engine/game.ts`(차례·이동·칸·결정 처리) + 주제별 `mini.ts`(미니게임·대회·같은 칸 대결) `romance.ts`(연애·결혼) `kids.ts`(자녀) `biz.ts`(창업·동업·사업 기회) `money.ts`(적금·돈 빌려주기). 다른 파일은 지금처럼 `./game`에서 가져오면 됨(`game.ts`가 다시 내보냄). 서로 가져오는 구조라 파일 맨 위(함수 밖)에서 다른 파일의 값을 바로 쓰면 안 됨
 - `package-lock.json`이 어긋나면 Amplify의 `npm ci`가 실패함 → 패키지를 더하면 빈 폴더에서 `npm ci`로 확인
 - 화면 확인: Edge(`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`)를 `--remote-debugging-port`로 띄워 CDP 스크립트로 조종·캡처. 서버 없이: `npx vite build --base ./ --outDir <scratchpad>` 뒤 `--allow-file-access-from-files`로 file:// 열기. 한 부분만 볼 땐 임시 `preview.html`+`src/preview.tsx`(커밋 안 함). 원하는 장면은 AI끼리 돌린 게임 상태(JSON)를 저장해 미리보기에서 `Play`에 불러옴. 칸 사건 창은 popup을 비운 상태를 먼저 불러온 뒤 원래 상태를 불러와야 뜸(처음 불러온 창은 본 것으로 침)

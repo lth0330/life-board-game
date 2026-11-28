@@ -10,6 +10,7 @@ import { applyOp, type Op } from './engine/ops'
 import { DEFAULT_OUTFIT, type Outfit } from './engine/outfit'
 import type { DiceItem, GameState } from './engine/types'
 import { setTipsOn, tipsFor, tipsOn } from './ui/tips'
+import { APP_VERSION } from './version'
 import { deleteLocalGame, dropOldProfiles, lastAccount, lastWhere, makeSlot, rememberAccount, rememberWhere, saveLocalGame, savedSpeed, saveSpeed, type Profile, type SaveSlot } from './storage'
 import type { Me } from './online/client'
 import { BannerArt, EventArt, EventPopup, Roulette } from './art/More'
@@ -777,7 +778,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
         <button className="pending-reopen jua" onClick={() => setPendingDown(false)}>▲ {pending.title} · 선택 창 다시 열기</button>
       )}
       {pending && !pendingDown && (
-        <div className={`sheet-backdrop${pending.type === 'rps' ? ' see-board' : ''}`}>
+        <div className={`sheet-backdrop${pending.type === 'rps' ? ' see-board' : ''}${isMine(pending.playerId) && game.players[pending.playerId].human ? '' : ' watch-pick'}`}>
           <div className="sheet decision">
             <button className="pending-down" onClick={() => setPendingDown(true)} aria-label="선택 창 잠깐 내리기">▼ 잠깐 내리기</button>
             <EventArt type={pending.type} />
@@ -940,6 +941,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
         <div className="sheet-backdrop" onClick={() => setMenu(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2 className="jua">설정</h2>
+            <p className="app-version">버전 {APP_VERSION}</p>
             <p className="muted">{online ? '온라인 게임은 방에 저장돼요. 같은 방 코드로 다시 들어오면 이어져요.' : saving ? '게임은 자동 저장돼요. 메뉴에서 이어 할 수 있어요.' : '손님 모드라 저장되지 않아요.'}</p>
             <div className="sound-row">
               <button className={sound.sfx ? 'on' : ''} aria-pressed={sound.sfx} onClick={() => { setSoundPrefs({ sfx: !sound.sfx }); setSound(soundPrefs()); sfx('click') }}>🔊 효과음 {sound.sfx ? '켜짐' : '꺼짐'}</button>

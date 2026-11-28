@@ -1,5 +1,6 @@
 import { InstallButton } from './Install'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { APP_VERSION } from '../version'
 import { Logo } from '../art/Art'
 import { Character } from '../art/Character'
 import type { Outfit } from '../engine/outfit'
@@ -93,6 +94,7 @@ export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { 
       <button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button>
       <InstallButton />
       <p className="muted center">한 계정으로 게임 저장과 온라인을 같이 써요. 다른 기기에서도 이어 할 수 있어요.</p>
+      <p className="app-version">버전 {APP_VERSION}</p>
       {manual && <Manual onClose={() => setManual(false)} />}
     </Frame>
   )
