@@ -1360,4 +1360,6 @@ button.objection { background: #FFE08A; }
   .far-decor.far-b1 { display: none; }
   body:has(.sheet-backdrop:not(.see-board)) .weather,
   body:has(.sheet-backdrop:not(.see-board)) .far-decor { display: none; }
+  /* 11-29 사용자 폰 시험: 위만으로는 지도·설정 창에 여전히 띠 → 창이 떠 있는 동안 3D 판을 아예 안 그림 (창 뒤엔 하늘·땅 배경만) */
+  body:has(.sheet-backdrop:not(.see-board)) .camera { display: none; }
 }
