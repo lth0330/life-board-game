@@ -117,7 +117,7 @@ export function ThemeArt({ kind }: { kind: ThemeArtKind }) {
 export function Weather({ kind }: { kind: 'leaves' | 'snow' | 'petals' }) {
   return (
     <div className={`weather ${kind}`} aria-hidden="true">
-      {Array.from({ length: kind === 'snow' ? 28 : 14 }, (_, i) => (
+      {Array.from({ length: 14 }, (_, i) => ( // 눈도 14개 (11-29: 28개는 폰 그래픽 부담)
         <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDuration: `${(kind === 'snow' ? 7 : 9) + ((i * 13) % 6)}s`, animationDelay: `${-((i * 7) % 11)}s`, transform: `scale(${0.6 + ((i * 5) % 5) / 8})` }} />
       ))}
     </div>

@@ -66,9 +66,6 @@ button.wide.secondary { background: #fff; color: var(--ink); border: 2px solid v
   position: absolute; inset: 0;
   perspective: 560px;
   perspective-origin: 50% 16%;
-  /* 11-29 사용자 폰(와이파이 없이 플레이): 창이 떠 있을 때 가로 띠 한 줄만 창이 안 그려지고 판이 비쳐 보임.
-     3D 판을 자기 영역 안에서만 그리게 묶음 (아래 '위에 뜨는 창' 규칙과 함께) */
-  isolation: isolate;
 }
 .plane {
   position: absolute;
@@ -564,7 +561,7 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .stock-up { color: var(--bad); } .stock-down { color: #2E6FD8; }
 
 /* 부드러운 이동: 보드 전체가 미끄러지고, 캐릭터도 칸 사이를 미끄러짐 */
-.track { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.23s linear; will-change: transform; }
+.track { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.23s linear; } /* will-change 뺌 (11-29: 큰 판을 늘 그래픽 메모리에 올려 둬서 폰에서 모자람) */
 .char, .shadow { transition: left 0.23s linear, top 0.23s linear, opacity 0.3s; }
 @media (prefers-reduced-motion: reduce) { .track, .char, .shadow { transition: none; } }
 .gender-pick { display: flex; gap: 6px; }
@@ -896,6 +893,10 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 }
 /* 넓은 화면에서 잔디가 판 밖에서 끊기지 않게 양옆으로 늘림 (2026-10-22) */
 .plane::before { content: ''; position: absolute; top: 0; bottom: 0; left: -2400px; right: -2400px; background: var(--grass); pointer-events: none; }
+/* 11-29 사용자 폰: 화면 일부가 가로 띠로 안 그려지던 것 = 폰 그래픽 메모리 부족 (컴퓨터에서 그래픽 메모리를 줄여 재현).
+   늘린 땅 전체에 무늬가 깔려 있어 3D로 기운 먼 쪽까지 큰 그림이 됐음 → 무늬는 판에만, 양옆은 무늬 평균색 한 가지(한 색은 메모리를 거의 안 씀).
+   폰(좁은 화면)은 옆으로 900px만 */
+@media (max-width: 700px) { .plane::before { left: -900px; right: -900px; } }
 .side-buttons button { white-space: nowrap; }
 .side-buttons > button:not(.emote-btn) { width: 52px; font-size: 11.5px; letter-spacing: -0.3px; }
 /* 큰 알림이 판의 칸(입체)보다 위에, 제목은 낱말 단위로 줄바꿈 (2026-10-22) */
@@ -1191,6 +1192,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 
 /* 땅 그림 파일이 있으면 (src/assets/art/ground*.webp, 2026-10-29) */
 .world.has-ground .plane::before { background: var(--ground-img) 0 0 / 512px 512px repeat, var(--grass); }
+.world.has-ground { --side: #B2DB52; } .world.has-ground.theme-winter { --side: #F3F8FD; } /* 땅 그림의 평균색 (판 양옆) */
 /* 땅 그림이 있으면 판 아래쪽 빈 땅도 같은 무늬·색으로 (2026-11-03: 판 밖이 단색이라 경계가 보였음) */
 .world.has-ground .sky-deco .ground { background: var(--ground-img) 0 0 / 256px 256px repeat, #b2db52; }
 
@@ -1351,6 +1353,3 @@ button.objection { background: #FFE08A; }
 /* 홈 화면 설치 안내 (2026-11-03) */
 .install-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
 
-/* 위에 뜨는 창(선택·설정 시트, 사건 창, 배너, 단계 카드)은 폰 그래픽이 따로 한 장으로 그리게 (11-29: 3D 판 위에서 가로 띠가 빠져 그려지던 것) */
-.sheet-backdrop, .event-pop, .banner, .stage-card, .turn-toast { will-change: transform; }
-.sheet-backdrop, .stage-card { transform: translateZ(0); }
