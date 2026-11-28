@@ -1362,6 +1362,16 @@ button.objection { background: #FFE08A; }
   body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .far-decor { display: none; }
   /* 11-29 사용자 폰 시험: 위만으로는 지도·설정 창에 여전히 띠 → 창이 떠 있는 동안 3D 판을 아예 안 그림 (창 뒤엔 하늘·땅 배경만).
      AI·다른 사람이 고르는 걸 보는 창(watch-pick)은 잠깐씩 자주 떠서, 판을 껐다 켜면 깜빡거림 → 그때는 판 그대로 (11-29 사용자: 깜빡깜빡) */
-  body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .camera { display: none; }
+  /* ③ (11-29 원인 조사) 판에서 가장 큰 그림은 3D로 기운 땅(무늬 깔린 넓은 판, 그래픽 메모리의 약 3/4)이었음. 10월부터 그대로였고 폰에서 늘 아슬아슬.
+     폰은 땅을 3D 판에서 빼고 뒤의 평평한 땅 배경으로 (칸·길·건물·사람은 그대로 3D). 화면은 거의 같고 그래픽 메모리 약 267MB → 63MB */
+  .plane, .world.has-ground .plane { background: transparent !important; }
+  .plane::before { display: none; }
+  .sky-deco .ground { top: 18%; height: auto; }
+  /* ④ 창이 떠 있는 동안 3D 판은 쉼: 지도·설정·내가 고르는 창, 사건 장면 창(장면이 매 순간 다시 그려져 판과 메모리를 다툼).
+     AI·다른 사람이 고르는 걸 보는 창(watch-pick)은 자주 떠서 판 그대로 (깜빡임). 사라질 때·다시 나올 때 부드럽게 */
+  .camera { transition: opacity 0.25s ease, visibility 0s linear 0s; }
+  body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .camera,
+  body:has(.event-pop.has-scene) .camera { opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
+  body:has(.event-pop.has-scene) .weather { display: none; }
 }
 .app-version { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
