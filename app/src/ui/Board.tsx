@@ -118,7 +118,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         const kind = DECOR_KINDS[seed % DECOR_KINDS.length]
         const flat = kind === 'pond' || kind === 'flowers' // 연못·꽃밭은 땅에 눕고, 나머지는 서 있음
         if (band === 0 && seed % 3 === 0) ground.push(<div key={`fn${i}-${side}`} className="far-decor" style={{ left: xAt(t) + 60 + side * (520 + (seed % 4) * 40) - (side < 0 ? 200 : 0), top: yAt(t) + 30 }}><GroundDecor kind="flowers" theme={theme} /></div>) // 가까운 쪽 잔디에도 꽃밭·풀 (땅에 눕힘)
-        items.push(<div key={`fd${i}-${side}-${band}`} className="far-decor" style={{ ...(flat ? {} : stand), left: xAt(t) + 60 + side * far - (side < 0 ? 260 : 0), top: yAt(t) - 60 + (seed % 3) * 40 }}><GroundDecor kind={kind} theme={theme} /></div>)
+        items.push(<div key={`fd${i}-${side}-${band}`} className={`far-decor far-b${band}`} style={{ ...(flat ? {} : stand), left: xAt(t) + 60 + side * far - (side < 0 ? 260 : 0), top: yAt(t) - 60 + (seed % 3) * 40 }}><GroundDecor kind={kind} theme={theme} /></div>)
       }
     }
     if (t.road === 'main') {

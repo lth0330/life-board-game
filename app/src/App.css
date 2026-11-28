@@ -1352,3 +1352,12 @@ button.objection { background: #FFE08A; }
 /* 홈 화면 설치 안내 (2026-11-03) */
 .install-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
 
+/* 폰 그래픽 메모리 아끼기 (11-29 사용자: 폰에서 화면이 가로 띠로 안 그려짐, 특히 지도·설정을 열 때). 노트북은 여유가 있어 그대로
+   ① 길에서 아주 먼 바깥 줄 장식(덤불·연못·울타리)은 폰 화면 밖이라 안 그림 (화면은 똑같음)
+   ② 지도·설정·선택 창처럼 판 위를 덮는 창이 떠 있는 동안은 눈송이·먼 장식을 잠깐 안 그림 (창 뒤에 어둡게 깔린 판이라 거의 티 안 남)
+      가위바위보처럼 판을 보여 주는 창(see-board)은 그대로 */
+@media (max-width: 700px) {
+  .far-decor.far-b1 { display: none; }
+  body:has(.sheet-backdrop:not(.see-board)) .weather,
+  body:has(.sheet-backdrop:not(.see-board)) .far-decor { display: none; }
+}
