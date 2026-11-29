@@ -1377,5 +1377,8 @@ button.objection { background: #FFE08A; }
      11-29 시험: 그래픽 메모리 48·64MB에서 지도 깨짐 6번 중 2~3번 → 0번 */
   body:has(.map-sheet) .world, body:has(.map-sheet) .controls, body:has(.map-sheet) .side-buttons,
   body:has(.map-sheet) .hud, body:has(.map-sheet) .logbox { visibility: hidden; }
+  /* ⑥ 창 위에 창(고르는 창이 떠 있는데 직업·설정 등을 엶): 아래 창은 위 창의 어두운 배경에 덮여 안 보이니 잠깐 안 그림.
+     11-29 시험: 그래픽 메모리 64MB에서 겹친 창 아래쪽이 비는 것 10번 중 4~5번 (어두운 배경·창이 두 겹이라 메모리 두 배) */
+  .sheet-backdrop:has(~ .sheet-backdrop:not(.see-board)) { visibility: hidden; }
 }
 .app-version { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
