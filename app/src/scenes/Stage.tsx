@@ -66,11 +66,17 @@ export const isOld = (c: Cast) => (c.age ?? 30) >= 65
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** 장면 재생. speed 2 = 두 배 빠르게. at을 주면 그 순간에 멈춤 (시험·캡처용) */
+// 장면이 판 위 창(지도·설정·고르는 창·미니게임 등, 어두운 배경이 깔리는 창) 아래에 깔렸는지. 판을 보여 주는 창(가위바위보)은 제외, 장면이 창 안에 있으면 제외
+function covered(el: HTMLElement | null) {
+  return !!el && !el.closest('.sheet-backdrop') && !!document.querySelector('.sheet-backdrop:not(.see-board)')
+}
+
 export function ScenePlayer({ scene, cast, text = '', speed = 1, at, onDone, onSkip }: {
   scene: SceneDef; cast: Cast[]; text?: string; speed?: number; at?: number; onDone?: () => void; onSkip?: () => void
 }) {
   const still = at ?? (reduced() ? scene.still : undefined)
   const [t, setT] = useState(still ?? 0)
+  const box = useRef<HTMLDivElement>(null)
   const done = useRef(onDone)
   done.current = onDone
   useEffect(() => {
@@ -83,6 +89,8 @@ export function ScenePlayer({ scene, cast, text = '', speed = 1, at, onDone, onS
       const now = performance.now()
       const x = Math.min(scene.dur, ((now - s0) / 1000) * speed)
       if (gap && x < scene.dur && now - last < gap) { r = requestAnimationFrame(f); return }
+      // 지도·설정 같은 창에 덮여 있는 동안은 멈춘 그림 (11-29 사용자: 안 보이는 장면을 그리느라 폰이 힘듦). 시간은 계속 흘러 창을 닫으면 지금 장면부터
+      if (x < scene.dur && covered(box.current)) { r = requestAnimationFrame(f); return }
       last = now
       setT(x)
       if (x >= scene.dur) { if (!ended) { ended = true; done.current?.() } return }
@@ -92,7 +100,7 @@ export function ScenePlayer({ scene, cast, text = '', speed = 1, at, onDone, onS
     return () => cancelAnimationFrame(r)
   }, [scene, speed, still])
   return (
-    <div className="scene" onClick={onSkip} style={{ position: 'relative', cursor: onSkip ? 'pointer' : undefined, lineHeight: 0 }}>
+    <div ref={box} className="scene" onClick={onSkip} style={{ position: 'relative', cursor: onSkip ? 'pointer' : undefined, lineHeight: 0 }}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'hidden', fontFamily: "'Jua', sans-serif" }} aria-hidden="true">
         {scene.draw(t, cast, text)}
       </svg>
