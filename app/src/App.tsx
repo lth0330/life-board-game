@@ -11,7 +11,7 @@ import { DEFAULT_OUTFIT, type Outfit } from './engine/outfit'
 import type { DiceItem, GameState } from './engine/types'
 import { setTipsOn, tipsFor, tipsOn } from './ui/tips'
 import { APP_VERSION } from './version'
-import { deleteLocalGame, dropOldProfiles, lastAccount, lastWhere, makeSlot, rememberAccount, rememberWhere, saveLocalGame, savedSpeed, saveSpeed, type Profile, type SaveSlot } from './storage'
+import { deleteLocalGame, dropOldProfiles, GUEST, lastAccount, lastWhere, loadLocalGame, makeSlot, rememberAccount, rememberWhere, saveLocalGame, savedSpeed, saveSpeed, type Profile, type SaveSlot } from './storage'
 import type { Me } from './online/client'
 import { BannerArt, EventArt, EventPopup, Roulette } from './art/More'
 import { setBgmStage, setSoundPrefs, sfx, soundPrefs, unlockAudio } from './sound'
@@ -82,13 +82,15 @@ const CLOUD_SAVE_MS = 8000 // 계정 저장은 많아야 8초에 한 번 (이 �
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [slot, setSlot] = useState<SaveSlot | null>(null) // 이어 하기
-  const [screen, setScreen] = useState<Screen>(() => (lastAccount() ? 'menu' : 'title'))
+  // 손님 게임 중 새로고침: 로그인 기록이 없고 하던 화면이 게임이면 이 기기 저장으로 바로 돌아감
+  const [guestResume] = useState(() => (!lastAccount() && !fromGoogle() && lastWhere()?.screen === 'play' ? loadLocalGame(GUEST) : null))
+  const [screen, setScreen] = useState<Screen>(() => (lastAccount() ? 'menu' : guestResume ? 'play' : 'title'))
   const [booting, setBooting] = useState(() => !!lastAccount() || fromGoogle())
   const [authMode, setAuthMode] = useState<'login' | 'join'>('login')
   const [afterAuth, setAfterAuth] = useState<Screen>('menu')
   const [notice, setNotice] = useState('')
   const [nickFor, setNickFor] = useState<Me | null>(null) // 닉네임을 정할 사람 (구글로 처음)
-  const [game, setGame] = useState<GameState | null>(null)
+  const [game, setGame] = useState<GameState | null>(() => guestResume?.state ?? null)
   const [speed, setSpeed] = useState<Speed>(savedSpeed) // 새로고침해도 그대로
   const [dress, setDress] = useState(false)
   const [myAccount, setMyAccount] = useState(false)
@@ -127,7 +129,7 @@ export default function App() {
   // 지금 화면 기억 (온라인 방은 Online이 기억함)
   useEffect(() => {
     if (booting || screen === 'online') return
-    rememberWhere(screen === 'play' && profile ? { screen: 'play' } : null)
+    rememberWhere(screen === 'play' ? { screen: 'play' } : null)
   }, [booting, screen, profile])
 
   // ── 자동 저장: 이 기기에는 매번, 계정에는 모아서 (창을 닫거나 숨길 때·메뉴로 나갈 때는 바로) ──
@@ -142,7 +144,12 @@ export default function App() {
     account().then((a) => a.saveCloud(p.cloudId, { save })).catch(() => { if (pending.current === undefined) pending.current = save })
   }, [])
   useEffect(() => {
-    if (!game || !profile || screen !== 'play') return
+    if (!game || screen !== 'play') return
+    if (!profile) { // 손님: 이 기기에만
+      if (game.phase === 'gameover') deleteLocalGame(GUEST)
+      else saveLocalGame(GUEST, makeSlot(game))
+      return
+    }
     if (game.phase === 'gameover') {
       deleteLocalGame(profile.loginId)
       pending.current = null
@@ -198,7 +205,7 @@ export default function App() {
 
   if (booting) return <Frame><p className="center muted">계정 불러오는 중…</p></Frame>
   if (screen === 'title') {
-    return <TitleScreen notice={notice} gameNotice={gameNotice} onAuth={(m) => askLogin(m, 'menu')} onGuest={() => { setProfile(null); setScreen('menu') }} onAdmin={() => setScreen('admin')} />
+    return <TitleScreen notice={notice} gameNotice={gameNotice} onAuth={(m) => askLogin(m, 'menu')} onGuest={() => { setProfile(null); setSlot(loadLocalGame(GUEST)); setScreen('menu') }} onAdmin={() => setScreen('admin')} />
   }
   if (screen === 'nick' && nickFor) {
     return <NickScreen onDone={async (nick) => { await (await account()).setNick(nick); void onAuthed({ ...nickFor, nick }) }} onBack={() => { account().then((a) => a.logoutOnline()).catch(() => {}); setScreen('title') }} />
@@ -218,7 +225,7 @@ export default function App() {
       <>
         <MenuScreen
           profile={profile}
-          slot={profile ? slot : null}
+          slot={slot}
           gameNotice={gameNotice}
           onContinue={() => { if (slot) { setGame(slot.state); setScreen('play') } }}
           onNew={() => setScreen('setup')} // 저장은 새 게임을 실제로 시작할 때 지움 (설정 화면에서 뒤로 가면 그대로)
@@ -248,7 +255,8 @@ export default function App() {
         onOutfit={changeOutfit}
         onBack={() => setScreen('menu')}
         onStart={(o) => {
-          if (profile) { deleteLocalGame(profile.loginId); pending.current = null; flush(); setSlot(null) }
+          if (profile) { deleteLocalGame(profile.loginId); pending.current = null; flush() } else deleteLocalGame(GUEST)
+          setSlot(null)
           setGame(createGame({
             humanName: o.name, humanNames: o.names, humans: o.humans, aiCount: o.ai, outfits: [o.outfit], teams: o.teams,
             settings: { startAdult: false, difficulty: o.difficulty, theme: o.theme },
@@ -259,14 +267,14 @@ export default function App() {
     )
   }
   return (
-    <Play game={game} setGame={setGame} speed={speed} onSpeed={(v) => { setSpeed(v); saveSpeed(v) }} saving={!!profile} onQuit={() => {
+    <Play game={game} setGame={setGame} speed={speed} onSpeed={(v) => { setSpeed(v); saveSpeed(v) }} saving={profile ? 'account' : 'device'} onQuit={() => {
       flush()
-      if (profile) setSlot(game.phase === 'gameover' ? null : makeSlot(game))
+      setSlot(game.phase === 'gameover' ? null : makeSlot(game))
       setGame(null)
       setScreen('menu')
     }} onNew={() => { // 결산 화면의 '새 게임': 메뉴를 거치지 않고 바로 설정으로
       flush()
-      if (profile) setSlot(null)
+      setSlot(null)
       setGame(null)
       setScreen('setup')
     }} />
@@ -290,7 +298,7 @@ export interface OnlinePlay {
 }
 
 // onSpeed: 게임 안 설정에서 AI 속도 바꾸기 (혼자 하기만, 바꾸면 다음 게임에도 그대로 2026-10-22)
-export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, online }: { game: GameState; setGame: (g: GameState) => void; speed: Speed; onSpeed?: (v: Speed) => void; saving: boolean; onQuit: () => void; onNew?: () => void; online?: OnlinePlay }) {
+export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, online }: { game: GameState; setGame: (g: GameState) => void; speed: Speed; onSpeed?: (v: Speed) => void; saving: false | 'account' | 'device'; onQuit: () => void; onNew?: () => void; online?: OnlinePlay }) {
   const [sheet, setSheet] = useState<SheetKind>(null)
   const [rolling, setRolling] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -931,7 +939,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
         <div className="sheet-backdrop" onClick={() => setLeaveAsk(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2 className="jua">게임에서 나갈까요?</h2>
-            <p className="muted">{online ? '같은 방 코드로 다시 들어오면 이어서 해요.' : saving ? '게임은 저장돼요. 메뉴의 이어 하기로 돌아올 수 있어요.' : '손님 모드라 저장되지 않아요.'}</p>
+            <p className="muted">{online ? '같은 방 코드로 다시 들어오면 이어서 해요.' : saving === 'account' ? '게임은 저장돼요. 메뉴의 이어 하기로 돌아올 수 있어요.' : saving === 'device' ? '손님 모드라 이 기기에만 저장돼요. 메뉴의 이어 하기로 돌아올 수 있어요.' : ''}</p>
             <button className="wide" onClick={() => setLeaveAsk(false)}>계속하기</button>
             <button className="wide secondary" onClick={onQuit}>메뉴로 나가기</button>
           </div>
@@ -942,7 +950,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2 className="jua">설정</h2>
             <p className="app-version">버전 {APP_VERSION}</p>
-            <p className="muted">{online ? '온라인 게임은 방에 저장돼요. 같은 방 코드로 다시 들어오면 이어져요.' : saving ? '게임은 자동 저장돼요. 메뉴에서 이어 할 수 있어요.' : '손님 모드라 저장되지 않아요.'}</p>
+            <p className="muted">{online ? '온라인 게임은 방에 저장돼요. 같은 방 코드로 다시 들어오면 이어져요.' : saving === 'account' ? '게임은 자동 저장돼요. 메뉴에서 이어 할 수 있어요.' : saving === 'device' ? '손님 모드라 이 기기에만 자동 저장돼요. 메뉴에서 이어 할 수 있어요.' : ''}</p>
             <div className="sound-row">
               <button className={sound.sfx ? 'on' : ''} aria-pressed={sound.sfx} onClick={() => { setSoundPrefs({ sfx: !sound.sfx }); setSound(soundPrefs()); sfx('click') }}>🔊 효과음 {sound.sfx ? '켜짐' : '꺼짐'}</button>
               <button className={sound.bgm ? 'on' : ''} aria-pressed={sound.bgm} onClick={() => { unlockAudio(); setSoundPrefs({ bgm: !sound.bgm }); setSound(soundPrefs()) }}>🎵 배경음 {sound.bgm ? '켜짐' : '꺼짐'}</button>

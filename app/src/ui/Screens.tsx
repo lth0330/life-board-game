@@ -90,7 +90,7 @@ export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { 
       {notice && <p className="bad center">{notice}</p>}
       <button className="wide big" onClick={() => onAuth('login')}>로그인</button>
       <button className="wide secondary" onClick={() => onAuth('join')}>회원가입</button>
-      <button className="wide secondary" onClick={onGuest}>로그인 없이 하기 (저장 안 됨)</button>
+      <button className="wide secondary" onClick={onGuest}>로그인 없이 하기 (이 기기에만 저장)</button>
       <button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button>
       <InstallButton />
       <p className="muted center">한 계정으로 게임 저장과 온라인을 같이 써요. 다른 기기에서도 이어 할 수 있어요.</p>
@@ -116,7 +116,7 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
         {profile && <Character outfit={profile.outfit} size={44} />}
         <div>
           <b className="jua">{profile ? `${profile.nick}님, 어서 오세요` : '손님 모드'}</b>
-          <p className="muted">{profile ? `${/^google_/i.test(profile.loginId) ? '구글 계정' : profile.loginId} · 게임은 계정에 자동 저장돼요` : '로그인하지 않으면 저장되지 않아요'}</p>
+          <p className="muted">{profile ? `${/^google_/i.test(profile.loginId) ? '구글 계정' : profile.loginId} · 게임은 계정에 자동 저장돼요` : '게임은 이 기기에만 저장돼요'}</p>
         </div>
       </div>
       {st && p0 && (
