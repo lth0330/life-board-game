@@ -117,7 +117,8 @@ button.wide.secondary { background: #fff; color: var(--ink); border: 2px solid v
 .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hud-row:first-child { padding-right: 8px; }
 .hud-stage { font-size: 20px; white-space: nowrap; }
-.hud-money { font-size: 13px; text-align: center; white-space: nowrap; min-width: 0; }
+.hud-money { font-size: 13px; text-align: center; min-width: 0; line-height: 1.25; } /* 좁은 폰에서 돈·행복이 운세 칸 밑으로 숨지 않게 두 줄로 (2026-11-29) */
+.hud-money .nw { white-space: nowrap; }
 .hud-money .inc-up, .hud-money .inc-down { font-size: 11px; }
 .hud-sub { padding-bottom: 2px; }
 .fortune {
@@ -376,6 +377,8 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .btn-sub { display: block; font-family: 'Pretendard Variable', Pretendard, sans-serif; font-size: 13px; opacity: 0.85; }
 .menu-hello { display: flex; gap: 10px; align-items: center; background: var(--paper-2); border-radius: 14px; padding: 8px 12px; }
 .menu-hello p { margin: 2px 0 0; }
+.menu-links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 6px; }
+.menu-links button.wide.ghost { width: auto; flex: 0 0 auto; padding: 0 10px; min-height: 40px; font-size: 15px; }
 .login-form { display: flex; flex-direction: column; gap: 12px; }
 /* ───── 온라인 대기실 ───── */
 .code-input { min-height: 44px; border-radius: 10px; border: 2px solid var(--ink); padding: 0 12px; font-size: 20px; letter-spacing: 6px; text-transform: uppercase; min-width: 0; }
@@ -400,9 +403,12 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 
 /* ───── 캐릭터 꾸미기 ───── */
 .sheet.dresser { max-height: 92%; }
-.dresser-top { display: flex; gap: 12px; align-items: center; }
-.dresser-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--sky); border-radius: 16px; padding: 10px 14px; }
-.dresser-skin { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+/* 왼쪽 캐릭터, 오른쪽에 성별·피부를 위아래로 (옆으로 셋이면 폰에서 창이 옆으로 넘쳤음, 2026-11-29) */
+.sheet.dresser { overflow-x: hidden; }
+.dresser-top { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 10px 12px; align-items: start; }
+.dresser-preview { grid-row: span 2; display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--sky); border-radius: 16px; padding: 10px 14px; }
+.dresser-skin { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.dresser-skin .swatches { gap: 6px; }
 .mini-btn { min-height: 44px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; padding: 0 12px; font-family: 'Jua', sans-serif; font-size: 14px; }
 .scroll-tabs { overflow-x: auto; flex-shrink: 0; } /* 창이 꽉 차도 탭 줄이 납작해지지 않게 */
 .scroll-tabs button { flex: 0 0 auto; padding: 0 14px; }
@@ -989,10 +995,13 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .map-people { position: absolute; top: -12px; right: -14px; display: flex; z-index: 3; }
 .map-face { width: 26px; height: 26px; border-radius: 50%; border: 3px solid; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-left: -8px; }
 .map-face.me { width: 30px; height: 30px; }
+.map-node.at-left .map-me-tag { left: auto; right: -34px; } /* 왼쪽 끝 칸이면 '나'를 오른쪽에 (폰에서 잘렸음) */
 .map-me-tag { position: absolute; left: -34px; top: 50%; transform: translateY(-50%); background: var(--accent); color: #fff; border: 2.5px solid var(--ink); border-radius: 8px; padding: 0 6px; font-size: 13px; z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .map-node.me { animation: none; } }
 .map-sheet { overflow: hidden; display: flex; flex-direction: column; }
-.map-scroll { overflow-y: auto; min-height: 0; flex: 1; border-radius: 16px; overscroll-behavior: contain; padding: 14px 4px; }
+.map-sheet > .map-scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; /* 창 높이에 맞춰 줄어들어 스크롤 (.sheet > * 줄지 않기보다 먼저, 10-31부터 지도가 고정돼 있었음) */ border-radius: 16px; overscroll-behavior: contain; padding: 14px 4px; }
+.map-scroll { cursor: grab; user-select: none; -webkit-user-select: none; }
+.map-scroll:active { cursor: grabbing; }
 .map-step { width: auto; min-width: 22px; padding: 0 3px; box-sizing: border-box; } /* 두 자리 숫자 */
 /* 가운데 창이 왼쪽 위 뒤로 가기 버튼에 가리지 않게 위쪽에 자리를 둠 (2026-10-22) */
 .sheet-backdrop { padding: 62px 0 12px; box-sizing: border-box; }
@@ -1382,3 +1391,14 @@ button.objection { background: #FFE08A; }
   .sheet-backdrop:has(~ .sheet-backdrop:not(.see-board)) { visibility: hidden; }
 }
 .app-version { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
+/* 폰 메뉴: 앱을 열면 한 화면에 다 보이게 (로그인하면 버튼이 많아 아래로 스크롤해야 했음, 2026-11-29 사용자) */
+@media (max-width: 700px) {
+  .setup:has(.menu-hello) { padding-top: 12px; padding-bottom: 12px; }
+  .setup.has-back:has(.menu-hello) { padding-top: 60px; }
+  .setup-card:has(.menu-hello) { gap: 10px; padding: 16px 16px; }
+  .setup-card:has(.menu-hello) .logo-art { width: 200px !important; }
+  .menu-hello { padding: 6px 12px; }
+  /* 꾸미기 옷 종류 7개를 두 줄로 (한 줄이면 오른쪽이 잘려 밀어야 보였음) */
+  .dresser .scroll-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .dresser .scroll-tabs button { padding: 0 4px; }
+}

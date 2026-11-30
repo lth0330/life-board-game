@@ -113,7 +113,7 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
       <div className="title-logo"><Logo size={260} /></div>
       {gameNotice && <p className="game-notice">📢 {gameNotice}</p>}
       <div className="menu-hello">
-        {profile && <Character outfit={profile.outfit} size={44} />}
+        {profile && <Character outfit={profile.outfit} size={36} />}
         <div>
           <b className="jua">{profile ? `${profile.nick}님, 어서 오세요` : '손님 모드'}</b>
           <p className="muted">{profile ? `${/^google_/i.test(profile.loginId) ? '구글 계정' : profile.loginId} · 게임은 계정에 자동 저장돼요` : '게임은 이 기기에만 저장돼요'}</p>
@@ -135,10 +135,13 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
       )}
       <button className="wide secondary" onClick={onOnline}>🌐 온라인으로 하기</button>
       {profile && <button className="wide secondary" onClick={onDress}>캐릭터 꾸미기</button>}
-      {profile && <button className="wide ghost" onClick={onAccount}>{/^google_/i.test(profile.loginId) ? '내 계정' : '내 계정 (이메일·비밀번호)'}</button>}
-      <button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button>
-      <InstallButton />
-      <button className="wide ghost" onClick={onLogout}>{profile ? '로그아웃' : '처음 화면으로'}</button>
+      {/* 작은 버튼은 한 줄에 모아 폰 한 화면에 메뉴가 다 보이게 (2026-11-29 사용자) */}
+      <div className="menu-links">
+        {profile && <button className="wide ghost" onClick={onAccount}>내 계정</button>}
+        <button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button>
+        <button className="wide ghost" onClick={onLogout}>{profile ? '로그아웃' : '처음 화면으로'}</button>
+        <InstallButton />
+      </div>
       {manual && <Manual onClose={() => setManual(false)} />}
     </Frame>
   )

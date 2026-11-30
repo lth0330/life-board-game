@@ -287,10 +287,22 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
   // 가로: 판의 칸 자리(px)를 지도 폭(%)으로 줄임
   const xs = st.tiles.map((t) => tileX(t, zig) + 60)
   const minX = Math.min(...xs), maxX = Math.max(...xs)
-  const xOf = (i: number) => 9 + ((xs[i] - minX) / Math.max(1, maxX - minX)) * 82 // %
+  const xOf = (i: number) => 14 + ((xs[i] - minX) / Math.max(1, maxX - minX)) * 70 // % (양 끝 칸의 숫자·얼굴 동그라미가 폰에서 잘리지 않게 14~84%)
   const yOf = (i: number) => (maxD - st.tiles[i].d) * MAP_ROW + 60 // px
   const meRef = useRef<HTMLDivElement>(null)
   useEffect(() => { meRef.current?.scrollIntoView({ block: 'center' }) }, [])
+  // 마우스로 눌러 끌어도 지도가 움직이게 (손가락은 원래 스크롤로 움직임, 2026-11-29 사용자)
+  const grab = useRef<{ y: number; top: number } | null>(null)
+  const onGrab = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    grab.current = { y: e.clientY, top: e.currentTarget.scrollTop }
+  }
+  const onGrabMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (grab.current) e.currentTarget.scrollTop = grab.current.top - (e.clientY - grab.current.y)
+  }
+  const onGrabEnd = () => { grab.current = null }
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet map-sheet" onClick={(e) => e.stopPropagation()}>
@@ -304,7 +316,7 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
           <span><b className="map-step">3</b>내 앞 칸 수 (점선: 주사위 한 번에 닿는 칸)</span>
           <span className="muted">아래에서 위로 가요</span>
         </div>
-        <div className="map-scroll">
+        <div className="map-scroll" onPointerDown={onGrab} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd}>
         <div className="map-board" style={{ height }}>
           <svg className="map-roads" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
             {st.tiles.flatMap((t, i) => t.next.map((n) => (
@@ -317,7 +329,7 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
             const mine = i === me.pos
             const n = steps.get(i)
             return (
-              <div key={i} ref={mine ? meRef : undefined} className={`map-node${mine ? ' me' : ''}${n && n <= 6 ? ' reach' : ''}`} style={{ left: `${xOf(i)}%`, top: yOf(i), background: look.bg, color: look.fg }} title={look.label}>
+              <div key={i} ref={mine ? meRef : undefined} className={`map-node${mine ? ' me' : ''}${n && n <= 6 ? ' reach' : ''}${xOf(i) < 35 ? ' at-left' : ''}`} style={{ left: `${xOf(i)}%`, top: yOf(i), background: look.bg, color: look.fg }} title={look.label}>
                 <TileIcon kind={iconOf(t)} size={28} />
                 <span className="map-label">{look.label}</span>
                 {n && <b className="map-step">{n}</b>}

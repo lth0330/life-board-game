@@ -578,9 +578,13 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     toastTurn.current = game.turn
     setTurnToast(true)
     sfx('myTurn')
+  }, [toastable, game.phase, game.pending, game.turn])
+  // 켜지면 2초 뒤 꼭 끔 (예전엔 2초 안에 상태가 바뀌면 끄기가 취소돼, 큰 사건 알림 뒤에 '내 차례!'가 다시 떴음. 결산 화면 위에도, 2026-11-29)
+  useEffect(() => {
+    if (!turnToast) return
     const t = setTimeout(() => setTurnToast(false), 2000)
     return () => clearTimeout(t)
-  }, [toastable, game.phase, game.pending, game.turn])
+  }, [turnToast])
 
   // ── 같은 칸 가위바위보: 고르는 동안 머리 위 손이 돌다가, 다 고르면 2.8초 공개 ──
   const rps = game.rpsShow
@@ -716,7 +720,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
             <span className="hud-face" style={{ borderColor: hudP.color }}><Character outfit={hudP.outfit} size={26} age={ageOf(game, hudP)} crop="head" /></span>
             <div className="jua hud-stage">{st.name} · {ageOf(game, hudP)}세{game.settings.teams && <TeamBadge team={hudP.team} />}</div>
           </div>
-          <div className="hud-money"><span aria-label="돈">💰</span><b>{won(hudP.money)}</b>{turnIncome(game, hudP) ? <span className={turnIncome(game, hudP) > 0 ? 'inc-up' : 'inc-down'} title="매 턴 들어오고 나가는 돈"> ({turnIncome(game, hudP) > 0 ? '+' : ''}{won(turnIncome(game, hudP))})</span> : null} · 행복 <b>{hudP.happy}</b></div>
+          <div className="hud-money"><span className="nw"><span aria-label="돈">💰</span><b>{won(hudP.money)}</b>{turnIncome(game, hudP) ? <span className={turnIncome(game, hudP) > 0 ? 'inc-up' : 'inc-down'} title="매 턴 들어오고 나가는 돈"> ({turnIncome(game, hudP) > 0 ? '+' : ''}{won(turnIncome(game, hudP))})</span> : null}</span> <span className="nw">· 행복 <b>{hudP.happy}</b></span></div>
           <div className={`fortune f${hudP.fortune}`} title="운세 (착한 일 ↑, 이기적인 일 ↓)">{fortuneName(hudP.fortune)}</div>
         </div>
         <div className="hud-row">
@@ -912,7 +916,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {sheet === 'manual' && <Manual onClose={() => setSheet(null)} />}
 
 
-      {turnToast && !banner && <div className="turn-toast jua" role="status">{online || game.players.filter((q) => q.human).length <= 1 ? '내 차례!' : `${p.name} 차례!`}</div>}
+      {turnToast && !banner && game.phase !== 'gameover' && <div className="turn-toast jua" role="status">{online || game.players.filter((q) => q.human).length <= 1 ? '내 차례!' : `${p.name} 차례!`}</div>}
       {stageBanner && <StageCard title={banner.title} text={banner.text} />}
       {banner && !busy && !stageBanner && (
         <div className={`banner b-${banner.tone}${banner.title.startsWith('복권') ? ' b-lottery' : ''}`} role="status">
