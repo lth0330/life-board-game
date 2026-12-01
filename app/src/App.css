@@ -790,10 +790,19 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 
 /* ───── 판 그림 다듬기 (2026-10-21 밤) ───── */
 /* 흙길 */
-.road-seg { position: absolute; height: 76px; transform-origin: 0 50%; border-radius: 38px; background: #E8C98F; box-shadow: inset 0 0 0 5px #C9A26A; }
-.road-seg::after { content: ''; position: absolute; left: 40px; right: 40px; top: 35px; border-top: 6px dashed rgba(255, 255, 255, 0.55); }
-.road-seg.road-event { background: #F3D7A8; box-shadow: inset 0 0 0 5px #E39B5C; }
-.road-seg.road-side { background: #EBD3A2; }
+/* 찻길 (12-01 사용자: 버스 노선 느낌, 칸이 길 안에 들어오게 폭 140, 12-01 조금 줄임). 한 줄로 이어 그림 */
+.road-net { position: absolute; overflow: visible; pointer-events: none; }
+.road-net path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.road-walk-edge { stroke: var(--ink); stroke-width: 250px; }
+.road-walk { stroke: #EBD9D2; stroke-width: 242px; } /* 12-01 참고 그림: 좁은 분홍빛 회색 보도 */
+.road-walk-joint { stroke: #D6C1B9; stroke-width: 242px; stroke-dasharray: 3 44; stroke-linecap: butt !important; }
+.road-edge { stroke: #B9B3AE; stroke-width: 150px; } /* 연석 */
+
+.road-net .road-asphalt { stroke-width: 132px; }
+.far-decor.street img, .far-decor.street svg { width: 100% !important; height: 100% !important; }
+.road-asphalt { stroke: #6E7584; stroke-width: 128px; }
+.road-line { stroke: #FFFFFF; stroke-width: 5px; stroke-dasharray: 26 22; stroke-linecap: butt !important; }
+.road-line.event { stroke: #FFD45C; } /* 이벤트 길은 노란 점선 */
 /* 길가 꽃·풀·돌 (바닥에 납작하게) */
 .ground-bit { position: absolute; width: 26px; height: 26px; border-radius: 50%; }
 .ground-bit.gb-0 { background: radial-gradient(circle, #FFD45C 0 28%, #fff 30% 60%, transparent 62%); }
@@ -802,8 +811,8 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .ground-bit.gb-3 { width: 34px; height: 18px; border-radius: 50%; background: #5E9E4C; box-shadow: 12px -6px 0 -3px #6FB25A; }
 .ground-bit.gb-4 { background: radial-gradient(circle, #fff 0 25%, #8FB8E8 27% 60%, transparent 62%); }
 /* 칸: 진한 테두리 + 두께 + 윗면 반짝임 */
-.tile { border: 5px solid var(--ink); box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.45), inset 0 -10px 0 rgba(0, 0, 0, 0.14), 0 12px 0 rgba(42, 33, 24, 0.55); }
-.tile::before { content: ''; position: absolute; left: 12px; right: 12px; top: 9px; height: 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.28); pointer-events: none; }
+/* 칸: 둥근 네모 정류장 판 (12-01 사용자: 반짝이·두꺼운 3D 대신 흰 띠 + 진한 선, 찻길 안에 들어오게 90%) */
+.tile { border: 6px solid var(--ink); border-radius: 26px; box-shadow: inset 0 0 0 7px #FFFFFF, 0 7px 0 var(--ink); transform: scale(0.9); }
 /* 갈림길 표지판: 화살표 나무판 */
 .sign-post { height: 180px; }
 .sign-boards { display: flex; flex-direction: column; gap: 6px; align-items: center; }
@@ -898,7 +907,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
   .hud.mini ~ .side-buttons, .side-buttons { top: 16px; }
 }
 /* 넓은 화면에서 잔디가 판 밖에서 끊기지 않게 양옆으로 늘림 (2026-10-22) */
-.plane::before { content: ''; position: absolute; top: 0; bottom: 0; left: -900px; right: -900px; background: var(--grass); pointer-events: none; }
+.plane::before { content: ''; position: absolute; top: 0; bottom: -520px; left: -900px; right: -900px; background: var(--grass); pointer-events: none; }
 /* 11-29: 2400px → 900px. 사용자 폰에서 화면 일부가 가로 띠로 안 그려지던 것 = 폰 그래픽 메모리 부족
    (컴퓨터에서 그래픽 메모리를 줄여 재현, 무늬 깔린 넓은 땅이 3D로 기울어 가장 큰 그림이었음). 사용자: 노트북에서도 쓸데없이 넓었음.
    폰·노트북(1366·1920)에서 판 가장자리가 안 보이는 것 확인 (큰 화면은 게임 폭이 정해져 있음) */
@@ -1138,7 +1147,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .world.theme-winter, .world.theme-winter.stage-middle, .world.theme-winter.stage-old { background: linear-gradient(#A9C3DC, #E3EDF5 22%); }
 .theme-winter .snow-cap { display: inline; }
 .theme-winter .plane::before { background: radial-gradient(circle at 20% 30%, rgba(160, 190, 215, 0.35) 0 3px, transparent 4px) 0 0 / 46px 46px, radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.9) 0 3px, transparent 4px) 0 0 / 58px 58px, var(--grass); }
-.theme-winter .road-seg { box-shadow: inset 0 0 0 5px #C9A26A, 0 0 0 7px rgba(255, 255, 255, 0.9); }
+.theme-winter .road-edge { stroke: #FFFFFF; stroke-width: 150px; }
 .theme-winter .ground-bit.gb-0, .theme-winter .ground-bit.gb-1, .theme-winter .ground-bit.gb-4 { width: 34px; height: 18px; border-radius: 50% 50% 40% 40%; background: #fff; box-shadow: inset 0 -4px 0 rgba(140, 170, 200, 0.4); }
 .theme-winter .ground-bit.gb-3 { background: #fff; box-shadow: 12px -6px 0 -3px #E4EEF4; }
 .theme-winter .decor-flowers { display: none !important; }
@@ -1376,6 +1385,8 @@ button.objection { background: #FFE08A; }
   .plane, .world.has-ground .plane { background: transparent !important; }
   .plane::before { display: none; }
   .sky-deco .ground { top: 18%; height: auto; }
+  /* 폰은 판을 눕혀 그리지 않아 바닥이 벽처럼 보임 → 보도블록을 작게 깔고 위로 갈수록 흐리게 (12-01 도시 배경) */
+  .world.has-ground .sky-deco .ground { background: linear-gradient(rgba(255, 246, 228, 0.55), rgba(255, 246, 228, 0)) 0 0 / 100% 40% no-repeat, var(--ground-img) 0 0 / 150px 150px repeat, #b2db52; }
   /* ④ 창이 떠 있는 동안 3D 판은 쉼: 지도·설정·내가 고르는 창, 사건 장면 창(장면이 매 순간 다시 그려져 판과 메모리를 다툼).
      AI·다른 사람이 고르는 걸 보는 창(watch-pick)은 자주 떠서 판 그대로 (깜빡임). 사라질 때·다시 나올 때 부드럽게 */
   .camera { transition: opacity 0.25s ease, visibility 0s linear 0s; }
@@ -1391,6 +1402,17 @@ button.objection { background: #FFE08A; }
   .sheet-backdrop:has(~ .sheet-backdrop:not(.see-board)) { visibility: hidden; }
 }
 .app-version { margin: 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
+/* 처음 화면: 카드는 가운데, 설명서·설치·버전은 화면 맨 아래 작은 한 줄 (12-01 사용자) */
+.setup:has(> .title-foot) { flex-direction: column; padding-bottom: 6px; }
+.setup:has(> .title-foot) > .setup-card { margin: auto 0; }
+.title-foot { position: relative; z-index: 2; margin-top: 10px; padding: 0 8px; border-radius: 999px; background: rgba(255, 250, 240, 0.96); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px; }
+.title-foot .menu-links button.wide.ghost { min-height: 36px; font-size: 14px; }
+.title-foot .app-version { padding: 0 8px; }
+/* 처음 화면: 공지와 로그인 버튼 사이를 띄움 (12-01 사용자) */
+.setup:has(> .title-foot) .game-notice { margin-bottom: 14px; }
+/* 시작 화면들(처음·로그인·회원가입·메뉴 등 카드 화면) 버튼: 그림자 대신 아래 테두리만 두껍게 (12-01 사용자: 그림자는 무겁고 없으면 납작함 → 비교 4안 중 D, 로고 그림 그림자는 그대로) */
+.setup .setup-card button.wide, .setup .setup-card .seg button { box-shadow: none; border-bottom-width: 4px; }
+.setup .setup-card button.wide.ghost { border-bottom-width: 0; }
 /* 폰 메뉴: 앱을 열면 한 화면에 다 보이게 (로그인하면 버튼이 많아 아래로 스크롤해야 했음, 2026-11-29 사용자) */
 @media (max-width: 700px) {
   .setup:has(.menu-hello) { padding-top: 12px; padding-bottom: 12px; }
@@ -1402,3 +1424,13 @@ button.objection { background: #FFE08A; }
   .dresser .scroll-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
   .dresser .scroll-tabs button { padding: 0 4px; }
 }
+
+/* 대회 '준비 완료' 기다리는 동안 저절로 시작까지 남은 초 (12-01 사용자) */
+.sheet.mini { position: relative; }
+.auto-start { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; align-items: baseline; gap: 4px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--ink); background: #FFF4C9; font-size: 13px; }
+.auto-start b { font-size: 20px; line-height: 1; }
+.auto-start.soon { background: #FFD9CF; color: #B5452F; }
+
+/* 배경 건물: 이름 있는 건물(우리 집·학교)보다 흐리고 살짝 푸르게 = 멀리 있는 배경 느낌 (12-01 사용자) */
+.street-bld img { filter: saturate(0.55) brightness(1.06) contrast(0.9); opacity: 0.92; }
+.sky-deco .sky-forest { position: absolute; left: 0; right: 0; top: calc(19% - 46px); height: 52px; background-repeat: repeat-x; background-position: 0 100%; background-size: auto 100%; }

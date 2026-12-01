@@ -57,7 +57,7 @@ export default function AuthScreen({ initial = 'login', onDone, onBack }: { init
         {err && <p className="bad">{err}</p>}
         <button className="wide big" type="submit" disabled={busy}>{busy ? '잠시만요…' : mode === 'login' ? '로그인' : '가입하고 시작'}</button>
         {mode === 'login' && <button className="wide ghost" type="button" onClick={() => go('find')}>아이디·비밀번호 찾기</button>}
-        <p className="muted center">{mode === 'join' ? '이메일은 꼭 맞게 적어 주세요. 잊었을 때 이 메일로 아이디와 코드를 보내 드려요' : '옷차림과 하던 게임이 계정에 저장돼서 다른 기기에서도 이어 할 수 있어요'}</p>
+        {mode === 'join' && <p className="muted center">이메일은 꼭 맞게 적어 주세요. 잊었을 때 이 메일로 아이디와 코드를 보내 드려요</p>}
         <button className="wide ghost" type="button" onClick={onBack}>뒤로</button>
       </form>
       {googleReady && (

@@ -45,13 +45,14 @@ export function BackButton({ onClick, label = '뒤로 가기' }: { onClick: () =
   )
 }
 
-// onBack이 있으면 왼쪽 위에 뒤로 가기 버튼
-export function Frame({ children, onBack }: { children: ReactNode; onBack?: () => void }) {
+// onBack이 있으면 왼쪽 위에 뒤로 가기 버튼. foot = 카드 밖 화면 맨 아래 (처음 화면의 설명서·설치·버전)
+export function Frame({ children, onBack, foot }: { children: ReactNode; onBack?: () => void; foot?: ReactNode }) {
   return (
     <div className={`setup${onBack ? ' has-back' : ''}`}>
       <TitleScenery />
       {onBack && <BackButton onClick={onBack} />}
       <div className="setup-card">{children}</div>
+      {foot && <div className="title-foot">{foot}</div>}
     </div>
   )
 }
@@ -83,7 +84,8 @@ export function NickScreen({ onDone, onBack }: { onDone: (nick: string) => Promi
 export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { notice?: string; gameNotice?: string; onAuth: (mode: 'login' | 'join') => void; onGuest: () => void; onAdmin: () => void }) {
   const [manual, setManual] = useState(false)
   return (
-    <Frame>
+    // 12-01 사용자: 설명서·설명 문장·버전이 화면을 너무 차지함 → 설명 문장은 빼고, 설명서·설치·버전은 화면 맨 아래 작은 한 줄로
+    <Frame foot={<><div className="menu-links"><button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button><InstallButton /></div><p className="app-version">버전 {APP_VERSION}</p></>}>
       <button className="admin-gear" aria-label="관리자 설정" onClick={onAdmin}>⚙️</button>
       <div className="title-logo"><Logo size={340} /></div>
       {gameNotice && <p className="game-notice">📢 {gameNotice}</p>}
@@ -91,10 +93,6 @@ export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { 
       <button className="wide big" onClick={() => onAuth('login')}>로그인</button>
       <button className="wide secondary" onClick={() => onAuth('join')}>회원가입</button>
       <button className="wide secondary" onClick={onGuest}>로그인 없이 하기 (이 기기에만 저장)</button>
-      <button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button>
-      <InstallButton />
-      <p className="muted center">한 계정으로 게임 저장과 온라인을 같이 써요. 다른 기기에서도 이어 할 수 있어요.</p>
-      <p className="app-version">버전 {APP_VERSION}</p>
       {manual && <Manual onClose={() => setManual(false)} />}
     </Frame>
   )

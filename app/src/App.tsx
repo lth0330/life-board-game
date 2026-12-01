@@ -322,6 +322,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     next.banner = null
     next.speech = null
     fn(next)
+    // 같은 순간에 여러 번 부르면(한 기기 여럿이 대회 '준비 완료' 등) 앞의 결과 위에 이어서 적용 (12-01: 마지막 사람만 남아 대회가 시작 안 되던 것)
+    gameRef.current = next
     setGame(next)
   }, [setGame])
   // 플레이어 행동: 손님 기기는 방장에게 보내고, 방장·혼자 하기는 바로 적용
@@ -504,6 +506,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const contestGo = !!contest?.go
   useEffect(() => { setContestStart(contestGo ? Date.now() + 3000 : null) }, [contestKey, contestGo])
   // 60초 안에 '준비 완료'를 안 누른 사람이 있으면 저절로 준비 (방장 기기·혼자 하기에서)
+  // 저절로 시작하는 때: 화면 한쪽에 남은 초를 보여 줌 (12-01 사용자). 손님 기기는 대회 창을 본 때부터 셈
+  const [readyDeadline, setReadyDeadline] = useState<number | null>(null)
+  useEffect(() => { setReadyDeadline(contestKey && !contestGo ? Date.now() + 60000 : null) }, [contestKey, contestGo])
   useEffect(() => {
     if (!contestKey || contestGo || (online && !online.host)) return
     const t = setTimeout(() => act((s) => { for (const i of s.mini?.contest?.queue ?? []) contestReady(s, i) }), 60000)
@@ -871,7 +876,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
           guide={miniGuide(game, game.mini.game, !!duelIds, !duelIds)} contest={`${contestTitle} · ${game.players[myContestant].name}`}
           practiceLimit={online ? MINI_PRACTICE_LIMIT.online : MINI_PRACTICE_LIMIT.local} outfit={game.players[myContestant].outfit} age={ageOf(game, game.players[myContestant])}
           onView={online?.miniView ? (v) => online.miniView?.(myContestant, { ...v, k: contest.seed }) : undefined}
-          ready={{ mine: !!contest.ready?.includes(myContestant), go: !!contest.go, onReady: () => { for (const i of contest.queue) if (isMine(i)) run(['contestReady', i]) } }}
+          ready={{ mine: !!contest.ready?.includes(myContestant), go: !!contest.go, onReady: () => { for (const i of contest.queue) if (isMine(i)) run(['contestReady', i]) }, deadline: readyDeadline }}
           watch={<MiniWatch game={game.mini.game} people={watchers(myContestant)} startAt={contestStart} seed={contest.seed ?? 1} duel={!!duelIds} />}
           onFinish={(v) => run(['finishMini', v, myContestant])} />
       )}

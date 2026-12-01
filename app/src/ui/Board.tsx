@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react'
-import { Building, TileIcon, Tree } from '../art/Art'
-import { DECOR_KINDS, GroundDecor, SkyScenery, Weather } from '../art/Scenery'
+import { Building, TileIcon } from '../art/Art'
+import { GroundDecor, SkyScenery, Weather, decorSize } from '../art/Scenery'
 import { artFile } from '../art/slots'
 import { Landmark } from '../art/More'
 import { Character, type Expr } from '../art/Character'
@@ -60,6 +60,11 @@ const ROOFS = ['#B5452F', '#2C5E8A', '#7A5232', '#3F8A4F', '#8A4FA8']
 
 const TILT = 62
 const LANE = 250
+// 길가 건물 (그림 파일 street-*.webp, 세로/가로 비율)
+const OLD_DECOR = ['bush', 'flowers', 'pond', 'fence', 'rocks', 'tuft']
+const PARK = ['grove', 'bushes', 'flowerbed', 'fountain', 'slide', 'swing', 'grove', 'bushes']
+const STREET = ['bakery', 'office', 'mart', 'apt', 'cafe', 'villa', 'flower', 'clothes']
+const STREET_H: Record<string, number> = { bakery: 1.31, mart: 1.28, cafe: 1.37, apt: 1.71, flower: 1.35, office: 1.62, clothes: 1.46, villa: 1.57 }
 const stand: CSSProperties = { transformOrigin: '50% 100%', transform: `rotateX(-${TILT}deg)` }
 
 interface Props {
@@ -90,7 +95,6 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const zig = useMemo(() => zigOffsets(st), [st])
   const xAt = (t: Tile) => tileX(t, zig) // 좁은 옆길은 지그재그 (칸끼리 안 겹치게)
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
-  const maxLane = useMemo(() => Math.max(1, ...st.tiles.map((x) => Math.abs(x.lane))), [st])
   const visible = (t: Tile) => t.d >= fd + panD - 2.5 && t.d <= fd + panD + 11
   const steps = showSteps ? distancesFrom(st, focusPos, 6) : new Map<number, number>()
   const items: ReactElement[] = []
@@ -100,32 +104,86 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
 
   // 흙길: 칸과 다음 칸을 잇는 길 (칸 밑에 깔림) + 길가 꽃·풀·돌 (2026-10-21 사용자: 판 그림을 더 세세하게)
   const ground: ReactElement[] = []
+  // 12-01 사용자: 길을 조각(끝이 둥근 막대)으로 그리니 넓히면 동그라미처럼 보임 → 찻길 하나로 이어 그림 (테두리 → 아스팔트 → 가운데 노란 점선 순서로 겹쳐 이음매가 없게)
+  // 12-01 사용자: 길을 깔끔하게 → 칸 가운데에서 꺾이지 않고 둥글게 휘어 지나가게 (앞·뒤 칸 사이 가운데를 잇는 곡선)
+  const C = (t: Tile): [number, number] => [xAt(t) + 60, yAt(t) + 60]
+  const prevOf = new Map<number, number[]>()
+  st.tiles.forEach((t, i) => { for (const n of t.next) prevOf.set(n, [...(prevOf.get(n) ?? []), i]) })
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const roads: { pts: [number, number][]; kind: string }[] = [] // pts: 시작·(꺾는 점)·끝
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
-    const ax = xAt(t) + 60, ay = yAt(t) + 60
-    for (const n of t.next) {
-      const b = st.tiles[n]
-      const bx = xAt(b) + 60, by = yAt(b) + 60
-      const len = Math.hypot(bx - ax, by - ay)
-      const ang = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI
-      ground.push(<div key={`road${i}-${n}`} className={`road-seg road-${b.road === 'main' ? 'main' : b.road === 'event' ? 'event' : 'side'}`} style={{ left: ax, top: ay - 38, width: len, transform: `rotate(${ang}deg)` }} />)
+    const kindOf = (j: number) => (st.tiles[j].road === 'event' ? 'event' : st.tiles[j].road === 'main' ? 'main' : 'side')
+    const ins = prevOf.get(i) ?? [], outs = t.next
+    for (const n of outs) {
+      const m = mid(C(t), C(st.tiles[n]))
+      // 첫 칸: 길이 칸 아래에서 둥글게 끝나 말려 보였음 → 화면 앞쪽으로 곧게 이어져 나가게 (12-01)
+      if (!ins.length) roads.push({ pts: [[C(t)[0], C(t)[1] + 500], C(t), m], kind: kindOf(n) })
+      for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), m], kind: kindOf(n) })
     }
-    // 길에서 멀리 떨어진 양옆 잔디: 덤불·꽃밭·연못·울타리·바위·풀 (넓은 화면에서도 비어 보이지 않게, 2026-10-22)
-    if (t.road === 'main') {
-      for (const side of [-1, 1] as const) for (const band of [0, 1]) {
-        const seed = (i * 31 + (side + 1) * 17 + band * 53) % 97
-        const far = LANE * (maxLane + 1) + 320 + band * 520 + (seed % 4) * 90 // 건물·나무(길에서 ~650px)보다 바깥
-        const kind = DECOR_KINDS[seed % DECOR_KINDS.length]
-        const flat = kind === 'pond' || kind === 'flowers' // 연못·꽃밭은 땅에 눕고, 나머지는 서 있음
-        if (band === 0 && seed % 3 === 0) ground.push(<div key={`fn${i}-${side}`} className="far-decor" style={{ left: xAt(t) + 60 + side * (520 + (seed % 4) * 40) - (side < 0 ? 200 : 0), top: yAt(t) + 30 }}><GroundDecor kind="flowers" theme={theme} /></div>) // 가까운 쪽 잔디에도 꽃밭·풀 (땅에 눕힘)
-        items.push(<div key={`fd${i}-${side}-${band}`} className={`far-decor far-b${band}`} style={{ ...(flat ? {} : stand), left: xAt(t) + 60 + side * far - (side < 0 ? 260 : 0), top: yAt(t) - 60 + (seed % 3) * 40 }}><GroundDecor kind={kind} theme={theme} /></div>)
+    if (!outs.length) for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), [C(t)[0], C(t)[1] - 300]], kind: kindOf(i) }) // 마지막 칸도 뒤로 이어지게
+  })
+  if (roads.length) {
+    const xs = roads.flatMap((r) => r.pts.map((q) => q[0])), ys = roads.flatMap((r) => r.pts.map((q) => q[1]))
+    const ox = Math.min(...xs) - 120, oy = Math.min(...ys) - 120
+    const w = Math.max(...xs) - ox + 120, h = Math.max(...ys) - oy + 120
+    const seg = (r: { pts: [number, number][] }) => { const [a, b, c] = r.pts.map((q) => [q[0] - ox, q[1] - oy]); return c ? `M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}` : `M${a[0]} ${a[1]}L${b[0]} ${b[1]}` }
+    const d = (k?: string) => roads.filter((r) => !k || r.kind === k).map(seg).join('')
+    ground.push(
+      <svg key="roads" className="road-net" style={{ left: ox, top: oy }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+        {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
+        <path d={d()} className="road-walk-edge" />
+        <path d={d()} className="road-walk" />
+        <path d={d()} className="road-walk-joint" />
+        <path d={d()} className="road-edge" />
+        <path d={d()} className="road-asphalt" />
+        <path d={d('main') + d('side')} className="road-line" />
+        <path d={d('event')} className="road-line event" />
+      </svg>,
+    )
+  }
+  st.tiles.forEach((t, i) => {
+    if (!visible(t)) return
+    // 보도 위 길가 소품: 아무 데나 두지 않고 규칙대로 (12-01 사용자: 진짜 랜덤 같음)
+    // 계절 판: 도시 그림이 아직 없어서 예전 풀밭 꾸미기 그대로 (12-01 사용자: 기본 판을 끝낸 뒤 계절 판)
+    if (theme && t.road === 'main') {
+      for (const side of [-1, 1] as const) {
+        const seed = (i * 31 + (side + 1) * 17) % 97
+        const kind = OLD_DECOR[seed % OLD_DECOR.length], flat = kind === 'pond' || kind === 'flowers'
+        items.push(<div key={`fd${i}-${side}`} className="far-decor" style={{ ...(flat ? {} : stand), left: xAt(t) + 60 + side * (LANE + 330 + (seed % 4) * 50) - (side < 0 ? 260 : 0), top: yAt(t) - 60 + (seed % 3) * 40 }}><GroundDecor kind={kind} theme={theme} /></div>)
       }
     }
-    if (t.road === 'main') {
-      for (const [k, side] of [[0, -1], [1, 1]] as const) {
-        const seed = (i * 7 + k * 13) % 5
-        ground.push(<div key={`gb${i}-${k}`} className={`ground-bit gb-${seed}`} style={{ left: xAt(t) + 60 + side * (110 + ((i * 37 + k * 53) % 70)), top: yAt(t) + 20 + ((i * 23 + k * 31) % 80) }} />)
+    if (!theme && t.road === 'main') {
+      const cx = xAt(t) + 60, gy = yAt(t) + 60
+      const put = (key: string, kind: string, side: number, off: number, scale = 1) => {
+        const [w, h] = decorSize(kind)
+        items.push(<div key={key} className="far-decor street" style={{ ...stand, left: cx + side * off - (w * scale) / 2, top: gy - h * scale, width: w * scale, height: h * scale }}><GroundDecor kind={kind} theme={theme} /></div>)
       }
+      const dd = Math.round(t.d)
+      // 12-01 참고 그림: 보도 위에 가로등과 화단 나무가 번갈아 같은 간격 (양쪽 같게), 정류장·벤치는 가끔
+      // 내 칸과 그 뒤(카메라 바로 앞)는 소품을 두지 않음: 화면 밖으로 잘려 파란 조각처럼 보이거나 캐릭터를 가렸음 (12-01)
+      const nearCam = t.d < fd + panD + 0.5
+      if (!nearCam) for (const side of [-1, 1]) put(`st${i}${side}`, dd % 2 ? 'streettree' : 'lamp', side, 124, dd % 2 ? 0.55 : 0.66)
+      // 보도 뒤 배경 건물 (12-01 사용자: 칸마다 세우니 빽빽함 → 2~3칸에 하나, 양쪽 번갈아.
+      // 우리 집·학교 같은 이름 있는 건물과 구분되게 한 걸음 뒤에, 조금 작고 흐리게 = 배경 느낌)
+      const named = (side: number) => (dd % 4 === 2 && !t.fork && ((t.d / 4) % 2 ? 1 : -1) === side) || (!!t.point && (t.d % 2 ? 1 : -1) === side)
+      const bgSide = dd % 5 === 1 ? -1 : dd % 5 === 3 ? 1 : 0
+      if (bgSide && !named(bgSide) && !sideBusy(t.d, bgSide) && t.d >= fd + panD + 1) {
+        const kind = STREET[((dd / 5) | 0) * 2 % STREET.length + (bgSide > 0 ? 1 : 0)]
+        const file = artFile(`street-${kind}`)
+        const w = 190, h = w * STREET_H[kind]
+        const flip = ((dd / 5) | 0) % 2 === 1
+        if (file) items.push(<div key={`sb${i}`} className="bld street-bld" style={{ ...stand, left: cx + bgSide * 330 - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
+      }
+      // 빈 자리(이름 있는 건물·배경 건물·갈래 길이 없는 쪽)에 작은 공원 소품: 반쯤만 채워 숨통 (12-01 사용자)
+      for (const side of [-1, 1]) {
+        if (bgSide === side || named(side) || sideBusy(t.d, side) || (dd + (side > 0 ? 1 : 0)) % 2) continue
+        // 내 칸 앞쪽(화면 아래)도 비지 않게: 길에서 더 떨어진 곳에 공원 소품 (작은 소품과 달리 커서 잘려도 어색하지 않음, 12-01)
+        put(`pk${i}${side}`, PARK[(dd * 7 + (side > 0 ? 3 : 0)) % PARK.length], side, t.d < fd + panD + 1 ? 420 : 330, 0.75)
+      }
+      // 갈림길 바로 앞 칸에만 신호등 하나 (12-01 사용자: 갈림길이 이어지는 곳에 여러 개 몰려 보였음)
+      if (!nearCam && !t.fork && t.next.some((n) => st.tiles[n].fork)) put(`tl${i}`, 'traffic', 1, 150, 0.8)
+      if (!nearCam && dd % 8 === 4) { const side = (dd / 8) % 2 ? 1 : -1; put(`bs${i}`, 'busstop', side, 200, 0.7); put(`bn${i}`, 'bench', -side, 190, 0.6) }
     }
   })
 
@@ -142,10 +200,10 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         {step && <span className="tile-step">{step}</span>}
       </div>,
     )
-    // 이벤트 길 입구 랜드마크 (표지판 반대쪽)
+    // 이벤트 길 입구 랜드마크: 이벤트 길 첫 칸 바깥쪽 (12-01: 보도가 넓어져 길·칸 위에 올라앉았음)
     for (const ev of t.fork?.options.filter((o) => o.road === 'event') ?? []) {
       items.push(
-        <div key={`lm${i}-${ev.to}`} className="bld" style={{ ...stand, left: xAt(t) + (st.tiles[ev.to].lane >= 0 ? LANE + 150 : -LANE - 430), top: yAt(t) - 250, width: 280, height: 290 }}>
+        <div key={`lm${i}-${ev.to}`} className="bld" style={{ ...stand, left: xAt(st.tiles[ev.to]) + (st.tiles[ev.to].lane >= 0 ? 230 : -400), top: yAt(t) - 250, width: 280, height: 290 }}>
           <Landmark name={ev.label} />
         </div>,
       )
@@ -179,13 +237,6 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       items.push(
         <div key={`d${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 200, width: 220, height: 270 }}>
           <Building name={name} color={ROOFS[i % ROOFS.length]} theme={theme} />
-        </div>,
-      )
-    } else if (t.road === 'main' && Math.round(t.d) % 2 === 1) {
-      const left = decorX(t, Math.round(t.d) % 3 ? -1 : 1, 120, 400)
-      items.push(
-        <div key={`r${i}`} className="tree" style={{ ...stand, left, top: yAt(t) - 60 }}>
-          <Tree variant={i} theme={theme} />
         </div>,
       )
     }
@@ -261,6 +312,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}`} style={groundFile ? ({ '--ground-img': `url(${groundFile})` } as CSSProperties) : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
       <div className="sky-deco">
         <SkyScenery theme={theme} />
+        {/* 지평선 앞 낮은 숲과 먼 빌딩 띠 (12-01 도시 배경: 판 뒤쪽을 개별 건물 대신 띠 한 장으로) */}
+        {!theme && artFile('backdrop-forest') && <div className="sky-forest" style={{ backgroundImage: `url(${artFile('backdrop-forest')})` }} />}
         <div className="ground" />
       </div>
       <div className="camera">

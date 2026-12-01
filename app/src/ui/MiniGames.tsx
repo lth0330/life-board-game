@@ -24,11 +24,19 @@ interface Props {
   contest?: string // 단계 끝 대회 이름 · 하는 사람
   onView?: (v: MiniView) => void // 하는 장면을 다른 사람에게 보여 주기 (대회, 2026-10-29)
   // 대회: '준비 완료'를 누르고, 모두 준비되면(go) 3·2·1 뒤 다 같이 시작 (2026-10-29 사용자)
-  ready?: { mine: boolean; go: boolean; onReady: () => void }
+  ready?: { mine: boolean; go: boolean; onReady: () => void; deadline?: number | null } // deadline = 저절로 시작하는 때 (12-01 사용자: 60초 카운터를 보여 주기)
   watch?: ReactNode // 다른 사람 장면 칸
 }
 
 type Report = (v: Omit<MiniView, 'phase' | 'practice'>) => void
+
+/** 대회 '준비 완료' 기다리는 동안: 몇 초 뒤 저절로 시작하는지 (오른쪽 위 작은 표) */
+function AutoStart({ at }: { at: number }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t) }, [])
+  const left = Math.max(0, Math.ceil((at - now) / 1000))
+  return <div className={`auto-start${left <= 10 ? ' soon' : ''}`} role="timer" aria-label={`${left}초 뒤 자동 시작`}><b className="jua">{left}</b><span>초 뒤 자동 시작</span></div>
+}
 
 
 // 설명서: 게임 방법
@@ -176,6 +184,7 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
       <div className={`mini-wrap${watch ? ' has-watch' : ''}`}>
       {watch}
       <div className={`sheet mini theme-${MINI_THEME[mini.game] ?? (JOB_ICON[mini.game] ? 'job' : 'duel')}`}>
+        {ready && !ready.go && ready.deadline && <AutoStart at={ready.deadline} />}
         <div className="mini-art">{JOB_ICON[mini.game] ? <div className="job-art"><span>{JOB_ICON[mini.game]}</span><b className="jua">오늘의 업무</b></div> : isDuel ? <EventArt type="afterRoll" /> : ['fall', 'snow', 'bloom', 'sun'].includes(MINI_THEME[mini.game]) ? <ThemeArt kind={MINI_THEME[mini.game] as ThemeArtKind} /> : <Landmark name={THEME_LANDMARK[MINI_THEME[mini.game]] ?? ''} />}</div>
         <div className="mini-head">
           <h2 className="jua">{MINI_NAMES[mini.game]}</h2>
