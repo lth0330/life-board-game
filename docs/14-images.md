@@ -18,7 +18,7 @@
 | 파일 이름 | 무엇 | 추천 크기(가로×세로) | 비고 |
 |---|---|---|---|
 | `ground` | 땅(잔디) 무늬 | 512×512 | 위아래·양옆이 이어지는 반복 무늬. 투명 아님 |
-| `sky` | 지평선 위 하늘·산 | 2000×400 | 아래쪽이 지평선. 투명 아님 |
+| `sky` | 지평선 위 하늘 (12-01부터 먼 빌딩 줄) | 2000×400 | 아래쪽이 지평선. 투명 아님 |
 | `tree-round` | 둥근 나무 | 90×150 | 아래 가운데가 땅에 닿는 곳 |
 | `tree-pine` | 뾰족한 나무 | 90×150 | |
 | `building-house` | 집 (우리 집·경로당) | 220×228 | 이름판은 코드가 그 아래에 그림 |
@@ -38,7 +38,11 @@
 | `landmark-fest` | 축제 거리·학교 축제 | 260×270 | |
 | `landmark-casino` | 카지노 | 260×270 | |
 | `landmark-travel` | 세계일주 | 260×270 | |
-| `decor-bush` `decor-flowers` `decor-pond` `decor-fence` `decor-rocks` `decor-tuft` | 판 바깥 잔디 꾸미기 (덤불·꽃밭·연못·울타리·바위·풀) | 덤불 190×110, 꽃밭 210×100, 연못 320×145, 울타리 300×100, 바위 180×80, 풀 110×65 | 연못·꽃밭은 땅에 눕혀서 보임 |
+| **도시 판 (12-01)** `decor-lamp` `decor-busstop` `decor-bench` `decor-planter` `decor-hydrant` `decor-pots` `decor-traffic` `decor-streettree` | 보도 위 소품 (가로등·정류장·벤치·화단·소화전과 우체통·화분·신호등·가로수) | 높이 300~400 | 아래 가운데가 땅. 크기는 `art/Scenery.tsx` `DECOR` |
+| `decor-grove` `decor-slide` `decor-fountain` `decor-bushes` `decor-swing` `decor-flowerbed` | 빈 잔디의 공원 소품 | 높이 320 | |
+| `street-bakery` `-mart` `-cafe` `-apt` `-flower` `-office` `-clothes` `-villa` | 배경 건물 (정면, 흐리게 그림) | 폭 300 | 이름판 없음. 비율은 `ui/Board.tsx` `STREET_H` |
+| `backdrop-forest` | 지평선 앞 낮은 숲과 먼 빌딩 띠 | 2000×586 | 옆으로 반복. 계절 판엔 안 나옴 |
+| `decor-bush` `decor-flowers` `decor-pond` `decor-fence` `decor-rocks` `decor-tuft` | (12-01부터 **계절 판에서만**) 판 바깥 잔디 꾸미기 (덤불·꽃밭·연못·울타리·바위·풀) | 덤불 190×110, 꽃밭 210×100, 연못 320×145, 울타리 300×100, 바위 180×80, 풀 110×65 | 연못·꽃밭은 땅에 눕혀서 보임 |
 
 ## 칸 그림
 

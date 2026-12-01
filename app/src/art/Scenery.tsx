@@ -169,8 +169,6 @@ const DECOR: Record<string, { w: number; h: number; body: ReactElement }> = {
   streettree: { w: 100, h: 145, body: CITY_STUB },
   tuft: { w: 70, h: 40, body: <g stroke={K} strokeWidth="2.4" strokeLinejoin="round" style={{ fill: 'var(--tuft, #5DAA5E)' }}><path d="M8 36l8-26 6 24 8-30 6 30 8-24 6 26z" /></g> },
 }
-// 판 양옆 꾸미기 (12-01 사용자: 연못·울타리는 학교·집이 있는 길과 안 맞음 → 도시 길가 소품)
-export const DECOR_KINDS = ['lamp', 'busstop', 'bench', 'planter', 'hydrant', 'pots']
 /** 꾸미기 그림 크기(px, 판 위) */
 export const decorSize = (kind: string): [number, number] => { const d = DECOR[kind] ?? DECOR.tuft; return [d.w * 1.6, d.h * 1.6] }
 export function GroundDecor({ kind, theme }: { kind: string; theme?: string | null }) {

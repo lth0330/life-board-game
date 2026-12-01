@@ -55,9 +55,6 @@ button.wide.secondary { background: #fff; color: var(--ink); border: 2px solid v
 }
 
 .world { position: absolute; inset: 0; overflow: hidden; }
-.sky-deco .hill { position: absolute; border-radius: 50% 50% 0 0; }
-.sky-deco .hill.a { left: -10%; top: 15%; width: 60%; height: 8%; background: #7fb8a0; }
-.sky-deco .hill.b { left: 35%; top: 14%; width: 80%; height: 9%; background: #6faa92; }
 .sky-deco .cloud { position: absolute; background: #fff; opacity: 0.85; border-radius: 40px; }
 .sky-deco .cloud.a { left: 62%; top: 12%; width: 110px; height: 30px; }
 .sky-deco .cloud.b { left: 8%; top: 13.5%; width: 80px; height: 24px; }
@@ -803,13 +800,6 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .road-asphalt { stroke: #6E7584; stroke-width: 128px; }
 .road-line { stroke: #FFFFFF; stroke-width: 5px; stroke-dasharray: 26 22; stroke-linecap: butt !important; }
 .road-line.event { stroke: #FFD45C; } /* 이벤트 길은 노란 점선 */
-/* 길가 꽃·풀·돌 (바닥에 납작하게) */
-.ground-bit { position: absolute; width: 26px; height: 26px; border-radius: 50%; }
-.ground-bit.gb-0 { background: radial-gradient(circle, #FFD45C 0 28%, #fff 30% 60%, transparent 62%); }
-.ground-bit.gb-1 { background: radial-gradient(circle, #FFD45C 0 28%, #F3A3C0 30% 60%, transparent 62%); }
-.ground-bit.gb-2 { width: 40px; height: 22px; border-radius: 50% 50% 40% 40%; background: #A9A79A; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.15); }
-.ground-bit.gb-3 { width: 34px; height: 18px; border-radius: 50%; background: #5E9E4C; box-shadow: 12px -6px 0 -3px #6FB25A; }
-.ground-bit.gb-4 { background: radial-gradient(circle, #fff 0 25%, #8FB8E8 27% 60%, transparent 62%); }
 /* 칸: 진한 테두리 + 두께 + 윗면 반짝임 */
 /* 칸: 둥근 네모 정류장 판 (12-01 사용자: 반짝이·두꺼운 3D 대신 흰 띠 + 진한 선, 찻길 안에 들어오게 90%) */
 .tile { border: 6px solid var(--ink); border-radius: 26px; box-shadow: inset 0 0 0 7px #FFFFFF, 0 7px 0 var(--ink); transform: scale(0.9); }
@@ -960,7 +950,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 /* 배경 그림 (2026-10-22) */
 .setup .scenery { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sky-deco .sky-scenery { position: absolute; left: 0; top: 0; width: 100%; height: 19%; }
-.sky-deco .sun, .sky-deco .hill, .sky-deco .cloud { display: none; }
+.sky-deco .sun, .sky-deco .cloud { display: none; }
 .drift { animation: drift 38s linear infinite alternate; }
 .drift.slow { animation-duration: 60s; }
 @keyframes drift { from { transform: translateX(-30px); } to { transform: translateX(40px); } }
@@ -1134,10 +1124,6 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
   --mtn-far: #E3A86C; --mtn-near: #B9763E;
 }
 .world.theme-autumn.stage-child, .world.theme-autumn.stage-student, .world.theme-autumn.stage-young { background: linear-gradient(#78BDEB, #D8EEF7 22%); }
-.theme-autumn .ground-bit.gb-0 { width: 22px; height: 15px; border-radius: 0 80% 0 80%; background: #E07A2E; }
-.theme-autumn .ground-bit.gb-1 { width: 20px; height: 14px; border-radius: 80% 0 80% 0; background: #C9452B; }
-.theme-autumn .ground-bit.gb-3 { background: #A98A3E; box-shadow: 12px -6px 0 -3px #BFA04E; }
-.theme-autumn .ground-bit.gb-4 { width: 22px; height: 15px; border-radius: 0 80% 0 80%; background: #F0B53A; }
 /* 가을 꽃밭은 그대로 (코스모스) */
 
 .world.theme-winter {
@@ -1148,8 +1134,6 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .theme-winter .snow-cap { display: inline; }
 .theme-winter .plane::before { background: radial-gradient(circle at 20% 30%, rgba(160, 190, 215, 0.35) 0 3px, transparent 4px) 0 0 / 46px 46px, radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.9) 0 3px, transparent 4px) 0 0 / 58px 58px, var(--grass); }
 .theme-winter .road-edge { stroke: #FFFFFF; stroke-width: 150px; }
-.theme-winter .ground-bit.gb-0, .theme-winter .ground-bit.gb-1, .theme-winter .ground-bit.gb-4 { width: 34px; height: 18px; border-radius: 50% 50% 40% 40%; background: #fff; box-shadow: inset 0 -4px 0 rgba(140, 170, 200, 0.4); }
-.theme-winter .ground-bit.gb-3 { background: #fff; box-shadow: 12px -6px 0 -3px #E4EEF4; }
 .theme-winter .decor-flowers { display: none !important; }
 
 /* 테마 게임 (2026-10-29): 가을 낙엽 잡기·겨울 눈싸움 */
@@ -1184,13 +1168,11 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
   --mtn-far: #B9D7EE; --mtn-near: #9DCF8A;
 }
 .world.theme-spring.stage-child, .world.theme-spring.stage-student, .world.theme-spring.stage-young { background: linear-gradient(#A9DDF6, #E8F6FB 22%); }
-.theme-spring .ground-bit.gb-3 { background: #7DBE5C; box-shadow: 12px -6px 0 -3px #8FCB6E; }
 .world.theme-summer {
   --grass: #6CC25A; --tree-a: #2E8B47; --tree-b: #3FA35A; --tree-c: #248040; --pine: #1F6E3A; --bush: #3E9A4E; --tuft: #4FAF57; --pond: #5FB8EE; --lawn: #7ACB66;
   --sun: #FFC93A; --sun-glow: #FFE38A; --mtn-far: #8EC3EA; --mtn-near: #58A867;
 }
 .world.theme-summer.stage-child, .world.theme-summer.stage-student, .world.theme-summer.stage-young { background: linear-gradient(#4FB0EC, #BEE5F8 22%); }
-.theme-summer .ground-bit.gb-0 { background: radial-gradient(circle, #5A3A21 0 22%, #FFD45C 26% 62%, transparent 64%); } /* 해바라기 */
 .sheet.mini.theme-bloom { background: linear-gradient(#ffe0ea, #fdf6e8 70%); }
 .sheet.mini.theme-sun { background: linear-gradient(#cdeefc, #fdf6e8 70%); }
 .leaf-field.fly { background: linear-gradient(#bfe6f8, #f0f9fd); }
@@ -1375,7 +1357,6 @@ button.objection { background: #FFE08A; }
    ② 지도·설정·선택 창처럼 판 위를 덮는 창이 떠 있는 동안은 눈송이·먼 장식을 잠깐 안 그림 (창 뒤에 어둡게 깔린 판이라 거의 티 안 남)
       가위바위보처럼 판을 보여 주는 창(see-board)은 그대로 */
 @media (max-width: 700px) {
-  .far-decor.far-b1 { display: none; }
   body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .weather,
   body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .far-decor { display: none; }
   /* 11-29 사용자 폰 시험: 위만으로는 지도·설정 창에 여전히 띠 → 창이 떠 있는 동안 3D 판을 아예 안 그림 (창 뒤엔 하늘·땅 배경만).

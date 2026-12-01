@@ -49,7 +49,7 @@ function tileLook(t: Tile) {
   return { ...base, label }
 }
 
-const DECOR: Record<string, string[]> = {
+const NAMED_BUILDINGS: Record<string, string[]> = {
   child: ['우리 집', '유치원', '놀이터', '문방구'],
   student: ['학교', '학원', '도서관', '분식집'],
   young: ['회사', '카페', '원룸촌', '헬스장'],
@@ -102,7 +102,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const sideBusy = (d: number, side: number) => st.tiles.some((x) => x.lane === side && Math.abs(x.d - d) < 2.5)
   const decorX = (t: Tile, side: number, near: number, far: number) => xAt(t) + side * (sideBusy(t.d, side) ? far : near) + (side < 0 ? -110 : 0)
 
-  // 흙길: 칸과 다음 칸을 잇는 길 (칸 밑에 깔림) + 길가 꽃·풀·돌 (2026-10-21 사용자: 판 그림을 더 세세하게)
+  // 길: 칸과 다음 칸을 잇는 찻길 (칸 밑에 깔림, 12-01 버스 노선. 예전 흙길·길가 꽃·풀·돌은 없앰)
   const ground: ReactElement[] = []
   // 12-01 사용자: 길을 조각(끝이 둥근 막대)으로 그리니 넓히면 동그라미처럼 보임 → 찻길 하나로 이어 그림 (테두리 → 아스팔트 → 가운데 노란 점선 순서로 겹쳐 이음매가 없게)
   // 12-01 사용자: 길을 깔끔하게 → 칸 가운데에서 꺾이지 않고 둥글게 휘어 지나가게 (앞·뒤 칸 사이 가운데를 잇는 곡선)
@@ -232,7 +232,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         </div>,
       )
     } else if (t.road === 'main' && !t.fork && t.d % 4 === 2) {
-      const name = DECOR[st.id][Math.floor(t.d / 4) % 4]
+      const name = NAMED_BUILDINGS[st.id][Math.floor(t.d / 4) % 4]
       const left = decorX(t, (t.d / 4) % 2 ? 1 : -1, 190, 430)
       items.push(
         <div key={`d${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 200, width: 220, height: 270 }}>
