@@ -3,10 +3,10 @@ import { heightOf } from './height'
 import { useId, type ReactNode } from 'react'
 import { accList, type Outfit } from '../engine/outfit'
 
-export type Expr = 'normal' | 'happy' | 'sad' | 'surprised' | 'angry' | 'love' | 'tease' | 'clap'
+export type Expr = 'normal' | 'happy' | 'sad' | 'surprised' | 'angry' | 'love' | 'tease' | 'clap' | 'sleep'
 // pose: 춤 동작 (left·right = 화면 기준 그쪽 팔 위로, up = 두 팔 위로, out = 두 팔 옆으로)
 export type Pose = 'idle' | 'left' | 'right' | 'up' | 'out' | 'table'
-interface Props { outfit: Outfit; view?: 'front' | 'back'; size?: number; title?: string; age?: number; expr?: Expr; crop?: 'head'; pose?: Pose }
+interface Props { outfit: Outfit; view?: 'front' | 'back'; size?: number; title?: string; age?: number; expr?: Expr; crop?: 'head'; pose?: Pose; noBag?: boolean /* 사건 장면: 학생 책가방 안 그림 */; noShadow?: boolean /* 사건 장면: 뛰어오를 때 그림자는 땅에 따로 */ }
 
 const INK = '#2A2118'
 const SW = 2.2 // 테두리 굵기
@@ -22,15 +22,46 @@ const mix = (a: string, b: string, t: number) => {
   return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`
 }
 
-export type Extra = 'baby' | 'kinder' | 'student' | null
-export function aged(o: Outfit, age?: number): { o: Outfit; scale: number; cane: boolean; extra: Extra } {
-  if (age === undefined) return { o, scale: 1, cane: false, extra: null }
+export type Extra = 'baby' | 'kinder' | 'elem' | 'student' | null
+// 나이별 모습 (12-01 사용자: 8단계) 아기 0~3 · 유치원 4~7 · 초등 8~13(사복+큰 책가방) · 중고등 14~19(교복) · 20~39 자기 옷
+// · 40~60 흰머리 조금+눈가 주름 · 61~ 회색 머리+주름 더+살짝 굽은 자세 (지팡이는 65부터)
+// wrinkle = 주름 0·1·2, stoop = 상체를 앞으로 숙이는 각도(도, 옆모습만)
+export interface Aged { o: Outfit; scale: number; cane: boolean; extra: Extra; wrinkle: 0 | 1 | 2; stoop: number }
+export function aged(o: Outfit, age?: number): Aged {
+  const kidLook = (oo: Outfit, extra: Extra): Aged => ({ o: oo, scale: heightOf(age), cane: false, extra, wrinkle: 0, stoop: 0 })
+  if (age === undefined) return { o, scale: 1, cane: false, extra: null, wrinkle: 0, stoop: 0 }
   const f = o.gender === 'f'
-  if (age < 4) return { o: { ...o, hair: 'buzz', hat: f ? 'ribbon' : 'none', hatColor: '#F3A3C0', top: 'tee', topColor: f ? '#F7D3E2' : '#CFE7F5', outer: 'none', bottom: 'shorts', bottomColor: '#FFFFFF', shoes: 'sneakers', shoesColor: '#FFFFFF', acc: 'none', acc2: 'none', acc3: 'none' }, scale: heightOf(age), cane: false, extra: 'baby' }
-  if (age < 8) return { o: { ...o, hat: 'cap', hatColor: '#F2C230', top: 'tee', outer: 'none', bottom: 'shorts', acc: 'none', acc2: 'none', acc3: 'none' }, scale: heightOf(age), cane: false, extra: 'kinder' }
-  if (age < 20) return { o: { ...o, hat: 'none', top: 'shirt', topColor: '#F4EBD6', outer: 'jacket', outerColor: '#1E2A44', bottom: f ? 'skirt' : 'pants', bottomColor: '#2C3A5C', acc: 'none', acc2: 'none', acc3: 'none' }, scale: heightOf(age), cane: false, extra: 'student' }
-  const hairColor = age >= 60 ? '#A9AEB6' : age >= 45 ? mix(o.hairColor, '#C8C8C8', 0.4) : o.hairColor
-  return { o: { ...o, hairColor }, scale: 1, cane: age >= 65, extra: null }
+  const noAcc = { acc: 'none', acc2: 'none', acc3: 'none' }
+  if (age < 4) return kidLook({ ...o, ...noAcc, hair: 'buzz', hat: f ? 'ribbon' : 'none', hatColor: '#F3A3C0', top: 'tee', topColor: f ? '#F7D3E2' : '#CFE7F5', outer: 'none', bottom: 'shorts', bottomColor: '#FFFFFF', shoes: 'sneakers', shoesColor: '#FFFFFF' }, 'baby')
+  // 사건 장면에서만: 설날 한복 (아이·학생)
+  if (age < 20 && o.wear === 'hanbok') return kidLook({ ...o, ...noAcc, hat: 'none', top: 'hanbok', topColor: f ? '#F7A3C0' : '#7FB7E8', outer: 'none', bottom: f ? 'longskirt' : 'pants', bottomColor: f ? '#E0533F' : '#2E4A7A' }, age < 8 ? 'kinder' : null)
+  if (age < 8) return kidLook({ ...o, ...noAcc, hat: o.wear === 'home' ? 'none' : 'cap', hatColor: '#F2C230', top: 'tee', outer: 'none', bottom: 'shorts' }, 'kinder')
+  // 사건 장면에서만: 학생 체육복 / 집에서는 자기 옷. 가방·넥타이 없이 (extra null)
+  if (age < 20 && o.wear === 'gym') return kidLook({ ...o, ...noAcc, hat: 'none', top: 'sport', topColor: '#2E8A5A', outer: 'none', bottom: 'track', bottomColor: '#2E8A5A', shoes: 'sneakers', shoesColor: '#FFFFFF' }, null)
+  if (age < 20 && o.wear === 'home') return kidLook({ ...o, ...noAcc, hat: 'none', outer: 'none' }, null)
+  // 초등학생: 사복 (내 옷 색, 편한 옷으로) + 큰 책가방
+  if (age < 14) return kidLook({ ...o, ...noAcc, hat: 'none', top: ['tee', 'stripe', 'hoodie'].includes(o.top) ? o.top : 'tee', outer: 'none', bottom: ['pants', 'jeans', 'shorts', 'skirt'].includes(o.bottom) ? o.bottom : 'pants', shoes: 'sneakers' }, 'elem')
+  if (age < 20) return kidLook({ ...o, ...noAcc, hat: 'none', top: 'shirt', topColor: '#F4EBD6', outer: 'jacket', outerColor: '#1E2A44', bottom: f ? 'skirt' : 'pants', bottomColor: '#2C3A5C' }, 'student')
+  const hairColor = age > 60 ? '#A9AEB6' : age >= 40 ? mix(o.hairColor, '#C8C8C8', 0.4) : o.hairColor
+  return { o: { ...o, hairColor }, scale: 1, cane: age >= 65, extra: null, wrinkle: age > 60 ? 2 : age >= 40 ? 1 : 0, stoop: age > 60 ? 6 : 0 }
+}
+
+/** 굽은 자세: 서 있을 때만 다 숙이고, 이미 숙인 자세(인사·건네기)일수록 덜 더함 */
+export const stoopAdd = (stoop: number, lean: number) => stoop * Math.max(0, 1 - Math.max(0, lean) / 12)
+
+/** 초등학생 책가방 색: 윗옷과 겹치지 않게 (붉은 기가 많은 옷이면 파랑, 아니면 빨강) */
+export const elemBag = (topColor: string) => { const n = parseInt(topColor.slice(1), 16); return (n >> 16) > (n & 255) + 30 ? '#2E6FD8' : '#E0533F' }
+
+/** 주름 (앞모습 얼굴, 100×200 좌표): 1 = 눈가, 2 = 눈가 + 눈 밑 + 팔자 (이마는 앞머리에 가려서 안 그림) */
+export function FrontWrinkles({ n }: { n: number }) {
+  if (!n) return null
+  const L = 'rgba(42,33,24,0.3)'
+  return (
+    <g stroke={L} strokeWidth="1.3" strokeLinecap="round" fill="none">
+      <path d="M32 45 l-3 -1.4 M32 48.5 l-3 1.4 M68 45 l3 -1.4 M68 48.5 l3 1.4" />
+      {n >= 2 && <path d="M37 53 q3 1.5 6 0 M57 53 q3 1.5 6 0 M39.5 58 q-1.5 3 0 5.5 M60.5 58 q1.5 3 0 5.5" />}
+    </g>
+  )
 }
 
 // 팔·다리: 굵은 선 두 겹(테두리 + 색)
@@ -71,11 +102,12 @@ const TORSO_SHADE = 'M62 72.5 Q69 92 68.5 117 Q64 119 59 119.5 Q64 96 62 72.5Z'
 const LONG_OUTER = ['coat', 'gown', 'raincoat']
 const DRESS = 'M33 72 Q50 66 67 72 Q70 92 71 104 L79 148 Q50 156 21 148 L29 104 Q30 92 33 72Z'
 
-export function Character({ outfit, view = 'front', size = 100, title, age, expr = 'normal', crop, pose = 'idle' }: Props) {
+export function Character({ outfit, view = 'front', size = 100, title, age, expr = 'normal', crop, pose = 'idle', noBag, noShadow }: Props) {
   const [aL, aR] = armsOf(pose)
   const uid = useId().replace(/:/g, '')
   const a = aged(outfit, age)
-  const { o, cane, extra } = a
+  const { o, cane, extra, wrinkle } = a
+  const bagC = extra === 'kinder' ? '#F2C230' : extra === 'elem' ? elemBag(o.topColor) : outfit.topColor
   const accs = accList(o)
   const hasAcc = (id: string) => accs.some((x) => x.id === id)
   const accC = (id: string) => accs.find((x) => x.id === id)?.color ?? o.accColor
@@ -103,7 +135,7 @@ export function Character({ outfit, view = 'front', size = 100, title, age, expr
         <linearGradient id={`${uid}o`} gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2={outerLong ? 152 : 122}><stop offset="0" stopColor={shade(o.outerColor, 0.35)} /><stop offset="0.4" stopColor={o.outerColor} /><stop offset="1" stopColor={shade(o.outerColor, -0.34)} /></linearGradient>
         <linearGradient id={`${uid}b`} gradientUnits="userSpaceOnUse" x1="0" y1="108" x2="0" y2={o.bottom === 'longskirt' ? 176 : 150}><stop offset="0" stopColor={shade(o.bottomColor, 0.25)} /><stop offset="0.45" stopColor={o.bottomColor} /><stop offset="1" stopColor={shade(o.bottomColor, -0.34)} /></linearGradient>
         <clipPath id={torsoClip}><path d={dress ? DRESS : TORSO} /></clipPath><clipPath id={`${torsoClip}L`}><rect x="0" y="0" width="50" height="200" /></clipPath><clipPath id={`${torsoClip}R`}><rect x="50" y="0" width="50" height="200" /></clipPath></defs>
-      {!crop && <ellipse cx="50" cy="191" rx={24 * scale} ry="4" fill="rgba(42,33,24,0.16)" />}
+      {!crop && !noShadow && <ellipse cx="50" cy="191" rx={24 * scale} ry="4" fill="rgba(42,33,24,0.16)" />}
       <g transform={`translate(${50 - 50 * scale} ${200 - 200 * scale}) scale(${scale})`} strokeLinejoin="round">
         {/* 뒤로 넘어간 머리 (앞모습일 때 몸 뒤) */}
         <g transform={headT}>{!back && <HairBehind o={o} />}</g>
@@ -183,6 +215,7 @@ export function Character({ outfit, view = 'front', size = 100, title, age, expr
           <ellipse cx="50" cy="42" rx="27" ry="25" />
         </g>
         {!back && <Face o={o} expr={expr} layer="face" />}
+        {!back && <FrontWrinkles n={wrinkle} />}
         {hasAcc('earrings') && <g fill={accC('earrings')} stroke={INK} strokeWidth="1.2"><circle cx="22.5" cy="53" r="2.4" /><circle cx="77.5" cy="53" r="2.4" /></g>}
 
         {/* 머리카락 */}
@@ -211,9 +244,10 @@ export function Character({ outfit, view = 'front', size = 100, title, age, expr
 
         <g transform={bodyT}>
         {/* 나이별 */}
-        {(extra === 'kinder' || extra === 'student') && (back
-          ? <g><rect x="31" y="74" width="38" height={extra === 'kinder' ? 34 : 44} rx="10" fill={extra === 'kinder' ? '#F2C230' : outfit.topColor} stroke={INK} strokeWidth={SW} /><rect x="38" y="88" width="24" height="10" rx="3" fill="rgba(255,255,255,0.4)" /></g>
-          : <path d="M37 72 v38 M63 72 v38" stroke={extra === 'kinder' ? '#F2C230' : outfit.topColor} strokeWidth="4" strokeLinecap="round" />)}
+        {((extra === 'kinder' || extra === 'elem' || extra === 'student') && !noBag) && (back
+          ? <g><rect x={extra === 'elem' ? 28 : 31} y="74" width={extra === 'elem' ? 44 : 38} height={extra === 'kinder' ? 34 : extra === 'elem' ? 48 : 44} rx={extra === 'elem' ? 7 : 10} fill={bagC} stroke={INK} strokeWidth={SW} /><rect x="38" y="88" width="24" height="10" rx="3" fill="rgba(255,255,255,0.4)" /></g>
+          : <path d="M37 72 v38 M63 72 v38" stroke={bagC} strokeWidth={extra === 'elem' ? 5 : 4} strokeLinecap="round" />)}
+        {extra === 'elem' && !back && !noBag && <g fill={shade(bagC, -0.25)} stroke={INK} strokeWidth="1"><rect x="34.5" y="96" width="5" height="4" rx="1" /><rect x="60.5" y="96" width="5" height="4" rx="1" /></g>}
         {extra === 'student' && !back && <path d="M46 72 l4 12 4 -12z" fill="#C2452D" stroke={INK} strokeWidth="1.5" />}
         {cane && <g fill="none" strokeLinecap="round"><path d="M85 110 v80 M85 110 q0 -8 8 -8" stroke={INK} strokeWidth="7.5" /><path d="M85 110 v80 M85 110 q0 -8 8 -8" stroke="#9A6A3E" strokeWidth="4" /></g>}
         </g>
@@ -239,6 +273,14 @@ function Face({ o, expr, layer }: { o: Outfit; expr: Expr; layer: 'face' | 'fx' 
   let face: ReactNode
   let fx: ReactNode = null
   switch (expr) {
+    case 'sleep': // 11-30: 눈 감고 새근새근 (집에서 푹 쉬기)
+      face = <>
+        {blush('#F09A8A', 0.45, 5.4)}
+        {B('M34 38 q5.5 -2 10 0 M56 38 q4.5 -2 10 0')}
+        <path d="M35 46 q5 3.5 10 0 M55 46 q5 3.5 10 0" stroke={INK} strokeWidth="2.4" strokeLinecap="round" fill="none" />
+        <ellipse cx="50" cy="58" rx="2.6" ry="2.2" fill={MOUTH} stroke={INK} strokeWidth="1.4" />
+      </>
+      break
     case 'happy':
       face = <>
         {blush('#F07A7A', 0.7, 5.6)}

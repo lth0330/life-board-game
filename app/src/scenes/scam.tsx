@@ -26,7 +26,7 @@ export const scamUsed: SceneDef = {
     const expr = pick<Expr>(t, [[0, 'happy'], [3.6, 'surprised'], [5.6, 'sad']])
     return (
       <g>
-        <Home />
+        <Home art={['calligraphy', 'orchard']} />
         <Parcel x={MEX + 50} y={GROUND} open={open} />
         <Actor c={me} x={MEX} pose={pose} expr={expr} holding={t > 3.5 && t < 5.5 ? <g transform="rotate(-10) scale(1.3)"><Brick /></g> : t > 6.0 && t < 8.2 ? <g transform="rotate(-48) translate(0 12)"><Phone /></g> : undefined} noCane />
         <Exclaim t={t} t0={3.5} x={MEX + 50} y={GROUND - 60} text="!?" />
@@ -88,7 +88,7 @@ export const scam: SceneDef = {
     const sent = t > SEND + 0.8
     return (
       <g>
-        <Home winX={214} frameX={18} />
+        <Home winX={214} frameX={18} art={['calligraphy', 'orchard']} />
         <SideSofa x={SOFA} y={GROUND} />
         {/* 옆 탁자 위 전화 (울릴 때 흔들림) */}
         <SideTable x={SOFA + 73} y={GROUND} />

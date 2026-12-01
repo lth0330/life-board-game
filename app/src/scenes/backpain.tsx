@@ -43,7 +43,7 @@ export const backpain: SceneDef = {
     const zapY = knee ? GROUND - 30 : top + 52
     return (
       <g>
-        <Home />
+        <Home art={['abstract', 'city']} />
         {boxOnFloor && <g transform={`translate(${BOXX + (t > DROPT ? 6 : 0)} ${boxY})`}><CardBox /></g>}
         <Actor c={me} x={x} pose={pose} expr={expr} holding={holding} caneLean={t > 1.8} />
         <Sweat t={t} t0={LIFT + 0.3} x={x + 22} y={top + 22} dur={1.0} />

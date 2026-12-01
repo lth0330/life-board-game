@@ -5,6 +5,7 @@ export type Slot = 'hair' | 'hat' | 'top' | 'outer' | 'bottom' | 'shoes' | 'acc'
 
 export interface Outfit {
   gender?: 'm' | 'f' // 남자 / 여자 (예전 저장엔 없음 → 남자)
+  wear?: 'gym' | 'home' | 'bag' | 'hanbok' // 사건 장면에서만 (11-30): 'gym' 학교 체육복 / 'home' 집에서는 자기 옷 / 'bag' 교복에 책가방 (장면에서 학생 가방은 이때만, 7차 피드백)
   skin: string
   hair: string
   hairColor: string

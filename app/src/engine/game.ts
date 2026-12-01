@@ -1104,7 +1104,7 @@ function land(s: GameState, restLeft = 0) {
             { id: 'small', label: stageOf(s).id === 'child' ? '🧸 소소하게' : '☕ 소소하게', desc: '돈 안 듦 · 행복 +3' },
             { id: 'work', label: HAPPY_WORK[stageOf(s).id][0], desc: `+${won(cost)} · 행복 -1` },
           ],
-          data: { cost, art: sc2.art },
+          data: { cost, art: sc2.art, scene: sc2.text },
         }
         popArt = sc2.art
         popTitle = sc2.title
@@ -1290,14 +1290,10 @@ function drawCard(s: GameState, p: Player) {
       () => { p.stats.str = clampStat(p.stats.str - 1); log(s, p.id, '하루 종일 앉아만 있었다. 체력 -1', 'bad') },
       () => { p.stats.int = clampStat(p.stats.int + 1); p.happy += 2; log(s, p.id, '시험 100점! 지력 +1, 행복 +2', 'good') },
       () => badEvent(s, p, { text: '지각해서 벌을 섰다', loss: 0, happyLoss: 2 }),
-      () => { p.money += sc * 3; log(s, p.id, `아르바이트 월급 +${won(sc * 3)}`, 'good') },
       () => { p.stats.cha = clampStat(p.stats.cha + 1); p.happy += 2; log(s, p.id, '반장 선거 당선! 매력 +1, 행복 +2', 'good') },
-      () => { p.stats.int = clampStat(p.stats.int + 1); p.money -= sc; log(s, p.id, `독서실 등록. 지력 +1, -${won(sc)}`, 'good') },
       () => { p.happy += 4; p.money -= sc * 2; log(s, p.id, `수학여행! 행복 +4, -${won(sc * 2)}`, 'good') },
       () => { p.happy += 3; p.money -= sc * 2; log(s, p.id, `첫 휴대폰이 생겼다. 행복 +3, -${won(sc * 2)}`, 'good') },
       () => badEvent(s, p, { text: '체육복을 놓고 와서 벌점을 받았다', loss: 0, happyLoss: 1 }),
-      () => badEvent(s, p, { text: '사춘기라 괜히 다 싫다', loss: 0, happyLoss: 3 }),
-      () => { badEvent(s, p, { text: '짝사랑에게 고백했다가 차였다', loss: 0, happyLoss: 2 }); p.stats.cha = clampStat(p.stats.cha + 1); log(s, p.id, '그래도 용기를 낸 덕분에 매력 +1', 'good') },
     ],
     young: [
       // 능력치가 떨어지는 일 (2026-10-17 사용자: 오르는 일이 많아서)
@@ -1345,7 +1341,14 @@ function drawCard(s: GameState, p: Player) {
       () => badEvent(s, p, { text: '무릎 수술을 받았다', loss: sc * 2, happyLoss: 2, kind: 'health' }),
     ],
   }
-  deck.push(...stageCards[id], ...stageCards[id]) // 단계 카드가 더 자주 나오게
+  // 학생 단계 중 14세(중학생)부터만 나오는 일 (12-01 사용자: 초등학생 모습으로 알바·사춘기·독서실·고백은 어색함)
+  const teenOnly: (() => void)[] = id === 'student' && ageOf(s, p) >= 14 ? [
+    () => { p.money += sc * 3; log(s, p.id, `아르바이트 월급 +${won(sc * 3)}`, 'good') },
+    () => { p.stats.int = clampStat(p.stats.int + 1); p.money -= sc; log(s, p.id, `독서실 등록. 지력 +1, -${won(sc)}`, 'good') },
+    () => badEvent(s, p, { text: '사춘기라 괜히 다 싫다', loss: 0, happyLoss: 3 }),
+    () => { badEvent(s, p, { text: '짝사랑에게 고백했다가 차였다', loss: 0, happyLoss: 2 }); p.stats.cha = clampStat(p.stats.cha + 1); log(s, p.id, '그래도 용기를 낸 덕분에 매력 +1', 'good') },
+  ] : []
+  deck.push(...stageCards[id], ...teenOnly, ...stageCards[id], ...teenOnly) // 단계 카드가 더 자주 나오게
   const ceo = p.jobId === 'ceo'
   if (adult && p.jobId && id !== 'old') {
     deck.push(() => {
@@ -2149,6 +2152,8 @@ export function choose(s: GameState, optionId: string) {
   resume(s)
   if (resultLines.length && s.popup?.id === popBefore) {
     s.popup = { id: (s.popup?.id ?? 0) + 1, art: TYPE_POP_ART[pd.type] ?? 'card', title: pd.title, text: resultLines.slice(-6).map((l) => l.text).join('\n'), tone: resultLines.some((l) => l.tone === 'bad') ? 'bad' : resultLines[0].tone, playerId: p.id }
+    // 행복 칸에서 크게 놀기·소소하게를 고르면 그 장소 장면 (11-30 사용자. 일하기는 장면 없이)
+    if (pd.type === 'happyPick' && optionId !== 'work') s.popup.scene = (pd.data as { scene?: string }).scene
   }
 }
 // 결과 창을 따로 안 띄우는 선택 (갈림길·상점처럼 다음 화면이 바로 이어지는 것)

@@ -2,10 +2,11 @@
 // 단상 위 졸업생 셋이 정면을 봄 · 단상 아래 가족이 뒷모습으로 카메라를 듦 → "여기 보세요~" → "하나, 둘, 셋!"
 // → 어른: 학사모를 하늘로 던짐 (찰칵) → 받아서 다시 씀 / 학생: 꽃다발 번쩍 → "졸업이다!" → 브이 찰칵 → 색종이
 import { castAt, FrontActor, GROUND, H, isKid, W, type Cast, type SceneDef } from './Stage'
-import { Bubble, Hearts } from './Fx'
+import { Bubble} from './Fx'
 import { Confetti, Flash } from './Fx3'
 import { Bouquet, Diploma, GradCap } from './Props3'
 import { INK, ease, keys, pick, seg } from './kit'
+import { frontHandAt } from './poses'
 import { DEFAULT_OUTFIT } from '../engine/outfit'
 import type { Expr, Pose } from '../art/Character'
 
@@ -24,7 +25,8 @@ function Hall() {
       {Array.from({ length: 8 }, (_, i) => <rect key={i} x={i * 40 + 20} y="72" width="24" height={STAGE_Y - 80} rx="2" fill="none" stroke="#E3D2B4" strokeWidth="1.4" />)}
       <rect y="64" width={W} height="4" fill="#EBDDC2" stroke="rgba(42,33,24,0.3)" strokeWidth="0.8" />
       {[66, 254].map((fx, i) => <g key={fx} transform={`translate(${fx} ${STAGE_Y})`}><path d="M0 0 V-84" stroke="#C9A06A" strokeWidth="2.4" /><circle cy="-86" r="2.6" fill="#F2C230" stroke={INK} strokeWidth="1" /><path d={`M1 -80 H${i ? -24 : 24} V-54 Q${i ? -12 : 12} -50 1 -54Z`} fill={i ? '#2A4A8A' : '#B03A3A'} stroke={INK} strokeWidth="1.2" /><circle cx={i ? -12 : 12} cy="-67" r="5" fill="none" stroke="#FFE27A" strokeWidth="1.4" /><path d={`M${i ? -12 : 12} -70 v6 M${i ? -15 : 9} -67 h6`} stroke="#FFE27A" strokeWidth="1" /><path d={`M${i ? -24 : 24} -80 l${i ? -3 : 3} 4 M${i ? -24 : 24} -54 l${i ? -3 : 3} 4`} stroke="#F2C230" strokeWidth="1.2" /><rect x="-4" y="-4" width="8" height="4" fill="#8A8F98" stroke={INK} strokeWidth="0.8" /></g>)}
-      {[100, 220].map((lx) => <g key={lx} transform={`translate(${lx} 46)`}><path d="M0 -6 V0" stroke={INK} strokeWidth="1.2" /><path d="M-6 0 H6 L4 7 H-4Z" fill="#3A3434" stroke={INK} strokeWidth="1" /><ellipse cy="7.4" rx="3.6" ry="1.3" fill="#FFF3A6" /></g>)}
+      {/* 무대 조명 (10차: 졸업생 머리 바로 위에 떠 있어 모자처럼 보였음 → 천장에서 줄로 매달고 양옆으로) */}
+      {[64, 256].map((lx) => <g key={lx} transform={`translate(${lx} 30)`}><path d="M0 -18 V0" stroke={INK} strokeWidth="1" /><path d="M-6 0 H6 L4 7 H-4Z" fill="#3A3434" stroke={INK} strokeWidth="1" /><ellipse cy="7.4" rx="3.6" ry="1.3" fill="#FFF3A6" /><path d="M-4 8 L-16 40 H16 L4 8Z" fill="#FFF3A6" opacity="0.18" /></g>)}
       <path d="M0 0 Q34 50 6 120 L0 120Z M320 0 Q286 50 314 120 L320 120Z" fill="#B03A3A" stroke={INK} strokeWidth="2" />
       <path d="M4 12 Q22 50 4 112 M12 18 Q26 54 8 100 M316 12 Q298 50 316 112 M308 18 Q294 54 312 100" stroke="#8A2A2A" strokeWidth="1.2" fill="none" />
       <path d="M2 64 Q14 60 22 66 M318 64 Q306 60 298 66" stroke="#F2C230" strokeWidth="2.4" fill="none" strokeLinecap="round" />
@@ -33,7 +35,6 @@ function Hall() {
         <path d="M-40 0 L-34 -8 M40 0 L34 -8" stroke={INK} strokeWidth="0.9" />
         <rect x="-52" y="0" width="104" height="24" rx="4" fill="#2A4A8A" stroke={INK} strokeWidth="2" />
         <rect x="-49" y="3" width="98" height="18" rx="3" fill="none" stroke="#FFE27A" strokeWidth="0.8" />
-        {[-52, 52].map((tx) => <g key={tx}><path d={`M${tx} 22 v6`} stroke="#F2C230" strokeWidth="1.2" /><path d={`M${tx - 2} 28 h4 l-1 5 h-2z`} fill="#F2C230" stroke={INK} strokeWidth="0.6" /></g>)}
         <text textAnchor="middle" y="17" fontSize="14" fill="#FFE27A">졸업식</text>
       </g>
       {/* 꽃 장식 기둥 */}
@@ -70,12 +71,12 @@ export const grad: SceneDef = {
     const people = [cast[0], castAt(cast, 1), castAt(cast, 2)].map((c, i) => dress(c, i))
     const pose = (i: number): Pose => (t > THROW - 0.1 && t < CATCH ? 'up' : t > SNAP2 - 0.6 ? (i === 2 ? 'left' : 'right') : 'idle')
     const jump = (i: number) => (t > THROW && t < THROW + 0.8 ? -Math.sin(seg(t, THROW + i * 0.05, THROW + 0.6 + i * 0.05) * Math.PI) * 10 : 0)
-    const expr = (i: number) => pick<Expr>(t, [[0, 'happy'], [THROW, i === 0 ? 'love' : 'happy'], [CATCH, 'happy'], [SNAP2, i === 0 ? 'love' : 'happy']])
+    const expr = (i: number) => pick<Expr>(t, [[0, 'happy'], [THROW, i === 0 ? 'happy' : 'happy'], [CATCH, 'happy'], [SNAP2, i === 0 ? 'happy' : 'happy']])
     const height = SZ * 1.88
-    // 날아가는 학사모 (어른만)
+    // 날아가는 학사모 (어른만). 10차: 48에서 멈춰 머리 앞에 떠 있었음 → 머리 위 하늘로
     const cap = (i: number) => {
       const k = seg(t, THROW + i * 0.08, CATCH + i * 0.1)
-      return { x: xs[i] + (i - 1) * 14 * Math.sin(k * Math.PI), y: Math.max(48, STAGE_Y - height + 6 - Math.sin(k * Math.PI) * 60), r: k * 720 }
+      return { x: xs[i] + (i - 1) * 14 * Math.sin(k * Math.PI), y: STAGE_Y - height + 2 - Math.sin(k * Math.PI) * 34, r: k * 720 }
     }
     // 가족 (단상 아래, 뒷모습): 카메라를 들고 찍음
     const py = keys(t, [[0, H + 70], [LOOK, H + 46]], ease.out)
@@ -91,7 +92,8 @@ export const grad: SceneDef = {
           </g>
         ))}
         {uni && people.map((_, i) => { const p = cap(i); return !capOn(i) && <GradCap key={i} x={p.x} y={p.y} rot={p.r} /> })}
-        {!uni && pose(0) === 'up' && people.map((_, i) => <g key={i} transform={`translate(${xs[i] + SZ * 0.34} ${STAGE_Y - height - 4 + jump(i)}) scale(1.1)`}><Bouquet /></g>)}
+        {/* 10차: 꽃다발이 머리 위 허공에 떠 던진 것처럼 보였음 → 번쩍 든 오른손에 쥠 */}
+        {!uni && pose(0) === 'up' && people.map((c, i) => { const [hx, hy] = frontHandAt(c, xs[i], STAGE_Y, 'r', 'up', SZ); return <g key={i} transform={`translate(${hx} ${hy + 6 + jump(i)}) scale(1.1)`}><Bouquet /></g> })}
         {/* 사진 찍는 가족: 뒷모습 */}
         <FrontActor c={PARENT} x={262} y={py} size={66} pose={camUp ? 'up' : 'idle'} back />
         {camUp && <Camera x={262} y={py - 66 * 1.88 + 2} />}
@@ -99,7 +101,6 @@ export const grad: SceneDef = {
         <Flash t={t} t0={SNAP2} />
         <clipPath id="gr-clip"><rect y="44" width="320" height="136" /></clipPath>
         <g clipPath="url(#gr-clip)"><Confetti t={t} t0={SNAP2 + 0.2} dur={2.4} /></g>
-        <Hearts t={t} t0={9.4} x={xs[0]} y={headTop + 10} n={3} />
         <Bubble t={t} t0={LOOK + 0.2} t1={COUNT} at={276} tail="left" y={112} text="여기 보세요~" size={13} />
         <Bubble t={t} t0={COUNT} t1={THROW} at={276} tail="left" y={112} text="하나, 둘, 셋!" size={13} />
         <Bubble t={t} t0={SNAP1} t1={SNAP1 + 0.8} at={276} tail="left" y={112} text="찰칵!" />

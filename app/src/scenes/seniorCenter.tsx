@@ -27,7 +27,7 @@ export const seniorCenter: SceneDef = {
     const mePose = poseAt(t, [[0, talk], [NOD - 0.2, talk], [NOD, sit([40, 60])], [LAUGH - 0.2, sit([40, 60])], [LAUGH, laugh], [SHARE - 0.2, laugh], [SHARE, sit([84, 14], 10)], [SHARE + 0.8, sit([84, 14], 10)], [SHARE + 1.2, sip]])
     const aPose = poseAt(t, [[0, sit([40, 60])], [NOD, sit([40, 60], 10, 12)], [NOD + 0.3, sit([40, 60], 4, -4)], [NOD + 0.6, sit([40, 60], 10, 12)], [NOD + 0.9, sit([60, 90], 6, 0)], [LAUGH, laugh], [SHARE, sit([40, 60])], [SHARE + 0.8, sit([84, 14], 10)]])
     const bPose = poseAt(t, [[0, sip], [1.6, sit([40, 60])], [LAUGH, laugh], [SHARE, sit([40, 60])], [SHARE + 1.2, sip]])
-    const expr = (who: number) => pick<Expr>(t, [[0, who === 0 ? 'happy' : 'normal'], [NOD, who === 1 ? 'surprised' : 'happy'], [LAUGH, 'happy'], [SHARE, 'love']])
+    const expr = (who: number) => pick<Expr>(t, [[0, who === 0 ? 'happy' : 'normal'], [NOD, who === 1 ? 'surprised' : 'happy'], [LAUGH, 'happy'], [SHARE, 'happy']])
     const y = GROUND - 4 + DROP
     const top = (c: typeof me) => y - headH(c) + 14
     return (

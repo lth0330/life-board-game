@@ -3,7 +3,7 @@
 // → 시계가 빨리 감기며 창밖이 새벽 → 하품 "하암~" → "한 판만 더!" / 아이(친구네서): 낮에 TV 앞에서 게임기로 둘이
 import { Actor, castAt, GROUND, H, headH, W, type SceneDef } from './Stage'
 import { Home } from './Backdrops2'
-import { Bubble, Hearts, Sparkle } from './Fx'
+import { Bubble, Sparkle } from './Fx'
 import { Zzz } from './Fx3'
 import { Pad } from './Props3'
 import { INK, keys, pick, poseAt, seg } from './kit'
@@ -72,7 +72,7 @@ export const gamenight: SceneDef = {
     const me = cast[0]
     const atFriend = /친구/.test(text)
     const fr = { ...castAt(cast, 1), age: me.age } // 친구는 같은 나이
-    const expr = (who: number) => pick<Expr>(t, [[0, 'normal'], [WIN, who === 0 ? 'happy' : 'surprised'], [WIN + 0.6, 'happy'], [5.0, 'normal'], [7.2, 'surprised'], [8.4, 'happy'], [8.6, 'love']])
+    const expr = (who: number) => pick<Expr>(t, [[0, 'normal'], [WIN, who === 0 ? 'happy' : 'surprised'], [WIN + 0.6, 'happy'], [5.0, 'normal'], [7.2, 'surprised'], [8.4, 'happy'], [8.6, 'happy']])
     if (atFriend) {
       // ── 아이: 친구네 거실, TV 앞 바닥 방석에 나란히 앉아 게임기 ──
       const sitF: SidePose = { lean: 8, head: 2, armN: [50, 80], armF: [44, 80], legN: [80, 150, 0], legF: [76, 150, 0] }
@@ -82,7 +82,7 @@ export const gamenight: SceneDef = {
       const top = GROUND - headH(me) * 0.72
       return (
         <g>
-          <Home winX={20} frameX={110} />
+          <Home winX={20} frameX={110} art={['kids', 'cat']} />
           {/* TV + TV장 */}
           <rect x="226" y={GROUND - 40} width="80" height="40" fill="#B07A44" stroke={INK} strokeWidth="2" />
           <path d="M266 118 V112" stroke={INK} strokeWidth="3" />
@@ -91,7 +91,6 @@ export const gamenight: SceneDef = {
           <Actor c={fr} x={84} y={GROUND - 4} pose={pose(1)} expr={expr(1)} holding={<Pad />} noCane />
           <Actor c={me} x={150} y={GROUND - 4} pose={pose(0)} expr={expr(0)} holding={<Pad />} noCane />
           {[0, 0.2].map((d, i) => <Sparkle key={i} t={t} t0={WIN + d} x={262 + i * 16} y={60} />)}
-          <Hearts t={t} t0={8.6} x={150} y={top} n={2} />
           <Bubble t={t} t0={1.0} t1={2.6} at={154} y={top - 30} text="간다~!" />
           <Bubble t={t} t0={WIN + 0.1} t1={5.0} at={154} y={top - 30} text="이겼다!" />
           <Bubble t={t} t0={5.6} t1={7.4} at={88} y={top - 30} text="한 판 더 해!" />
@@ -200,7 +199,6 @@ export const gamenight: SceneDef = {
         <g transform={`translate(${mouseX + 1.5 * Math.sin(t * 9)} ${TOPY - 1})`}><path d="M-5.5 0 Q-5.5 -5 0 -5 Q5.5 -5 5.5 0Z" fill="#2A2A2A" stroke={INK} strokeWidth="1.2" /><path d="M0 -5 V-2.4" stroke="#7FCBE8" strokeWidth="0.8" /></g>
         {t < 7 && Math.sin(t * 22) > 0.6 && <text x={mouseX + 44} y={TOPY - 4} fontSize="8" fill="#FFE27A">딸깍</text>}
         {[0, 0.2].map((d, i) => <Sparkle key={i} t={t} t0={WIN + d} x={DESK + 4 + i * 14} y={GROUND - 112} />)}
-        <Hearts t={t} t0={8.8} x={MEX + 24} y={top + 10} n={2} />
         {t < 8.5 && <Zzz t={t} t0={7.6} x={MEX - 24} y={top + 6} />}
         <Bubble t={t} t0={0.8} t1={2.6} x={MEX + 10} y={top - 14} text="집중…" />
         <Bubble t={t} t0={WIN + 0.1} t1={4.8} x={MEX + 10} y={top - 14} text="이겼다!" />

@@ -3,7 +3,7 @@
 import { Actor, GROUND, headH, partnerOf, type SceneDef } from './Stage'
 import { Hall } from './wedding'
 import { SideChair } from './Props4'
-import { Bubble, Hearts } from './Fx'
+import { Bubble} from './Fx'
 import { Petals } from './Fx3'
 import { INK, pick, poseAt } from './kit'
 import { BOW, SIT_LEGS, sitLift, STAND } from './poses'
@@ -42,11 +42,10 @@ export const kidWed: SceneDef = {
         <SideChair x={MEX - 4} y={GROUND} h={30} color="#FFFFFF" />
         <SideChair x={SPX - 4} y={GROUND} h={30} color="#FFFFFF" />
         <Actor c={me} x={MEX} y={GROUND - lift} pose={mePose} expr={meExpr} holding={handkerchief} noCane />
-        <Actor c={sp} x={SPX} y={GROUND - spLift} pose={spPose} expr={t > TEAR ? 'love' : 'happy'} noCane />
+        <Actor c={sp} x={SPX} y={GROUND - spLift} pose={spPose} expr={t > TEAR ? 'happy' : 'happy'} noCane />
         <Actor c={groom} x={GX} flip pose={bowK(0)} expr="happy" />
         <Actor c={bride} x={BX} flip pose={bowK(0.15)} expr="happy" holding={t < BOW0 || t > BOW1 + 0.6 ? <g transform="scale(0.9)"><path d="M0 -4 Q-10 -16 0 -22 Q10 -16 0 -4Z" fill="#F7D3E2" stroke={INK} strokeWidth="1" />{[[-4, -16], [0, -20], [4, -16], [0, -13]].map(([a, b], i) => <circle key={i} cx={a} cy={b} r="3" fill={['#F2708A', '#FFFFFF', '#F2708A', '#F7B8C8'][i]} stroke={INK} strokeWidth="0.6" />)}</g> : undefined} />
         <Petals t={t} t0={CHEER - 0.4} n={16} />
-        <Hearts t={t} t0={CHEER + 0.2} x={(GX + BX) / 2} y={GROUND - headH(groom) - 4} n={3} />
         <Bubble t={t} t0={0.3} t1={BOW0 + 0.6} at={GX} tail="right" y={GROUND - headH(groom) - 14} text="잘 살겠습니다!" />
         <Bubble t={t} t0={SPEAK} t1={CHEER} at={MEX + 2} y={top - 12} text="잘 살아라…" />
         <Bubble t={t} t0={CHEER + 0.3} t1={11.4} at={SPX + 2} y={GROUND - spLift - (headH(sp) - 22) - 12} text="축하한다, 얘들아!" size={12} />

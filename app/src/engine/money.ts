@@ -155,9 +155,11 @@ export function lawsuit(s: GameState, plaintiff: Player, defendant: Player, kind
   const a = power(plaintiff)
   const b = power(defendant) - (kind === 'loan' ? 1 + Math.min(3, Math.floor(owe / 1000)) : 0) // 큰돈일수록 빌린 사람이 질 확률↑
   log(s, null, `[법적 공방] ${plaintiff.name}(${a}) vs ${defendant.name}(${b})`, 'info')
-  s.banner = { title: '법적 공방', text: `${plaintiff.name} vs ${defendant.name}`, tone: 'info' }
+  // 배너 글에 판결도 함께 (11-30 9차 사용자: 장면에서 누가 이겼는지까지 보이게)
+  const plaintiffWins = kind === 'loan' ? a >= b : a > b
+  s.banner = { title: '법적 공방', text: `${plaintiff.name} vs ${defendant.name} · ${plaintiffWins ? '원고' : '피고'} 승소`, tone: 'info' }
   if (kind === 'loan') {
-    if (a >= b) {
+    if (plaintiffWins) {
       const pay = Math.round(owe * 1.5)
       defendant.money -= pay
       plaintiff.money += pay
@@ -172,7 +174,7 @@ export function lawsuit(s: GameState, plaintiff: Player, defendant: Player, kind
     }
     return
   }
-  if (a > b) {
+  if (plaintiffWins) {
     defendant.money -= sc * 3
     plaintiff.money += sc * 3
     log(s, plaintiff.id, `소송 승리! ${defendant.name}에게서 ${won(sc * 3)}`, 'good')

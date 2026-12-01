@@ -1,7 +1,7 @@
 // 장면: 자서전 쓰기 (노년, 11초, 11-28). 밤, 스탠드 켠 책상에서 만년필로 한 장씩 씀 → 원고가 쌓임, 시계가 빨리 돎, 창밖이 밝아옴
 // → 마지막 장 "끝." → 기지개 → 완성된 책 '나의 인생'을 들어 보이며 "드디어 다 썼다!" (반짝)
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
-import { Home } from './Backdrops2'
+import { Study } from './Backdrops6'
 import { BookCover, Desk, Manuscript, Pen, SideChair } from './Props4'
 import { Bubble, Sparkle } from './Fx'
 import { INK, ease, keys, pick, poseAt, seg } from './kit'
@@ -24,7 +24,7 @@ export const autobiography: SceneDef = {
     const stretch: SidePose = { ...SIT_LEGS, lean: -10, head: -14, armN: [170, 6], armF: [165, 6] }
     const show: SidePose = { ...STAND, head: -6, armN: [120, 10], armF: [-4, 10] }
     const pose = standing ? poseAt(t, [[SHOW - 0.3, STAND], [SHOW, show], [9.4, show], [9.7, CHEER]]) : poseAt(t, [[0, write], [DONE, write], [STRETCH, stretch], [SHOW - 0.6, stretch]])
-    const expr = pick<Expr>(t, [[0, 'normal'], [DONE - 0.2, 'happy'], [STRETCH, 'surprised'], [SHOW, 'love']])
+    const expr = pick<Expr>(t, [[0, 'normal'], [DONE - 0.2, 'happy'], [STRETCH, 'surprised'], [SHOW, 'happy']])
     const night = 1 - seg(t, 2, 6.4) // 밤 → 새벽
     const pages = Math.floor(2 + 10 * seg(t, WRITE, DONE))
     const y = standing ? GROUND : GROUND - lift
@@ -32,8 +32,8 @@ export const autobiography: SceneDef = {
     const book = standing ? <g transform="scale(1.6) translate(0 6)"><BookCover title="나의 인생" /></g> : t > WRITE && t < DONE ? <Pen /> : undefined
     return (
       <g>
-        <Home winX={206} frameX={16} night={night > 0.5 ? 1 : 0} />
-        <rect width="320" height="180" fill="#1E2A50" opacity={0.35 * night} />
+        <Study night={night} />
+
         {/* 새벽빛 */}
         <rect width="320" height="180" fill="#FFD9A8" opacity={0.12 * seg(t, 5, 7) * (1 - seg(t, 9, 11))} />
         <Desk x={DESK_X} y={GROUND} w={70} h={42} lampOn={!standing} />

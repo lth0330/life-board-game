@@ -4,7 +4,7 @@
 // 각도(도): 어깨·엉덩이 = 앞으로(+) / 뒤로(-) 흔듦, 팔꿈치 = 앞으로 굽힘(+), 무릎 = 뒤로 굽힘(+), lean = 상체를 앞으로 숙임(+)
 import { useId, type ReactNode } from 'react'
 import { accList, type Outfit } from '../engine/outfit'
-import { aged, shade, type Expr } from './Character'
+import { aged, elemBag, shade, stoopAdd, type Expr } from './Character'
 
 const INK = '#2A2118'
 const SW = 2.2
@@ -40,7 +40,8 @@ export function sideHand(outfit: Outfit, age: number | undefined, pose: SidePose
   const P = { ...IDLE, ...pose }
   const footY = ([h, k]: readonly number[]) => THIGH * Math.cos((h * Math.PI) / 180) + SHIN * Math.cos(((k - h) * Math.PI) / 180)
   const bob = P.bob + THIGH + SHIN - Math.max(footY(P.legN), footY(P.legF))
-  const s = aged(outfit, age).scale
+  const ag = aged(outfit, age), s = ag.scale
+  P.lean += stoopAdd(ag.stoop, P.lean)
   const rad = (d: number) => (d * Math.PI) / 180
   const sh = rad(P.armN[0] - P.lean), el = rad(P.armN[0] + P.armN[1] - P.lean)
   const sx = HIP[0] + Math.sin(rad(P.lean)) * (HIP[1] - SHOULDER[1]), sy = HIP[1] - Math.cos(rad(P.lean)) * (HIP[1] - SHOULDER[1])
@@ -57,7 +58,9 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
   const footY = ([h, k]: readonly number[]) => THIGH * Math.cos((h * Math.PI) / 180) + SHIN * Math.cos(((k - h) * Math.PI) / 180)
   P.bob += THIGH + SHIN - Math.max(footY(P.legN), footY(P.legF))
   const a = aged(outfit, age)
-  const { o, cane, extra } = a
+  const { o, cane, extra, wrinkle } = a
+  // 61세부터 살짝 굽은 자세 (손 위치 계산 poses.ts frame·sideHand와 같게)
+  { const st = stoopAdd(a.stoop, P.lean); P.lean += st; P.head -= st * 0.5 }
   const accs = accList(o)
   const hasAcc = (id: string) => accs.some((x) => x.id === id)
   const accC = (id: string) => accs.find((x) => x.id === id)?.color ?? o.accColor
@@ -182,10 +185,12 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
             <g transform={`rotate(${P.lean} ${HIP[0]} ${HIP[1]})`}>{arm(P.armF[0], P.armF[1], true)}</g>
             {leg(P.legF[0], P.legF[1], true, P.legF[2])}
             {/* 가방 (등 뒤) */}
-            {(extra === 'kinder' || extra === 'student' || hasAcc('bag')) && (
+            {(((extra === 'kinder' || extra === 'elem' || extra === 'student') && outfit.wear === 'bag') || hasAcc('bag')) && (
               <g transform={`rotate(${P.lean} ${HIP[0]} ${HIP[1]})`}>
-                <rect x="24" y="76" width="17" height={extra === 'kinder' ? 30 : 38} rx="7" fill={extra === 'kinder' ? '#F2C230' : extra === 'student' ? outfit.topColor : accC('bag')} stroke={INK} strokeWidth={SW} />
-                <rect x="26" y="92" width="13" height="10" rx="3" fill="rgba(255,255,255,0.3)" />
+                {extra === 'elem'
+                  ? <g><rect x="20" y="74" width="22" height="44" rx="5" fill={elemBag(o.topColor)} stroke={INK} strokeWidth={SW} /><path d="M20 84 q11 4 22 0" stroke={INK} strokeWidth="1.4" fill="none" /><rect x="22" y="96" width="5" height="4" rx="1" fill={shade(elemBag(o.topColor), -0.25)} stroke={INK} strokeWidth="1" /></g>
+                  : <g><rect x="24" y="76" width="17" height={extra === 'kinder' ? 30 : 38} rx="7" fill={extra === 'kinder' ? '#F2C230' : extra === 'student' ? outfit.topColor : accC('bag')} stroke={INK} strokeWidth={SW} />
+                    <rect x="26" y="92" width="13" height="10" rx="3" fill="rgba(255,255,255,0.3)" /></g>}
               </g>
             )}
             {leg(P.legN[0], P.legN[1], false, P.legN[2])}
@@ -209,7 +214,8 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
               </g>
               <SideTop o={o} />
               {outerOn && <SideOuter o={o} grad={`url(#${uid}o)`} />}
-              {extra === 'student' && <path d="M46 72 v40" stroke={outfit.topColor} strokeWidth="4" strokeLinecap="round" />}
+              {extra === 'student' && outfit.wear === 'bag' && <path d="M46 72 v40" stroke={outfit.topColor} strokeWidth="4" strokeLinecap="round" />}
+              {extra === 'elem' && outfit.wear === 'bag' && <path d="M46 72 v40" stroke={elemBag(o.topColor)} strokeWidth="5" strokeLinecap="round" />}
               {extra === 'kinder' && <path d="M46 72 v34" stroke="#F2C230" strokeWidth="4" strokeLinecap="round" />}
               {hasAcc('bag') && !extra && <path d="M58 72 L40 104" stroke={shade(accC('bag'), -0.3)} strokeWidth="3.5" strokeLinecap="round" />}
               {hasAcc('necklace') && <path d="M55 72 Q60 80 62 76" stroke="#E2B85C" strokeWidth="2" fill="none" />}
@@ -220,7 +226,7 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
           {/* 머리: 아이는 몸만 줄이고 머리는 크게 (앞모습과 같음) → 몸 줄임(bodyT) 밖에서, 숙이기는 같은 엉덩이 기준 */}
           <g transform={`rotate(${P.lean} 50 ${hipY})`}>
             <g transform={headT}>
-              <g transform={`rotate(${P.head} 50 70)`}><SideHead o={o} expr={expr} extra={extra} hasAcc={hasAcc} accC={accC} /></g>
+              <g transform={`rotate(${P.head} 50 70)`}><SideHead o={o} expr={expr} extra={extra} hasAcc={hasAcc} accC={accC} wrinkle={wrinkle} /></g>
             </g>
           </g>
           {caneT && <g transform={caneT} fill="none" strokeLinecap="round">
@@ -273,7 +279,7 @@ function SideOuter({ o, grad }: { o: Outfit; grad: string }) {
 }
 
 // 옆얼굴: 오른쪽을 봄. 눈 (64,46)
-function SideHead({ o, expr, extra, hasAcc, accC }: { o: Outfit; expr: Expr; extra: string | null; hasAcc: (id: string) => boolean; accC: (id: string) => string }) {
+function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; expr: Expr; extra: string | null; hasAcc: (id: string) => boolean; accC: (id: string) => string; wrinkle?: number }) {
   const brow = shade(o.hairColor, -0.1)
   const RED = '#E5484D', BLUE = '#6FC3EE', MOUTH = '#B3463A'
   const c = o.hairColor
@@ -283,6 +289,9 @@ function SideHead({ o, expr, extra, hasAcc, accC }: { o: Outfit; expr: Expr; ext
   const heart = (x: number, y: number, sz: number) => <path d={`M${x} ${y + sz * 0.9} C${x - sz * 1.4} ${y - sz * 0.1} ${x - sz * 0.7} ${y - sz * 1.1} ${x} ${y - sz * 0.35} C${x + sz * 0.7} ${y - sz * 1.1} ${x + sz * 1.4} ${y - sz * 0.1} ${x} ${y + sz * 0.9}Z`} fill={RED} stroke={INK} strokeWidth="1.2" />
   let face: ReactNode
   switch (expr) {
+    case 'sleep': // 눈 감음 (아래로 둥근 선) + 작게 벌린 입
+      face = <>{blush('#F09A8A', 0.45)}{B('M59 39 q5 -1.5 9 0')}<path d="M60 47 q4 3 8 0" stroke={INK} strokeWidth="2.4" strokeLinecap="round" fill="none" /><ellipse cx="68" cy="58" rx="2.2" ry="1.8" fill={MOUTH} stroke={INK} strokeWidth="1.4" /></>
+      break
     case 'happy': case 'clap':
       face = <>{blush('#F07A7A', 0.7)}{B('M59 36 q5 -3.5 10 -0.5')}<path d="M60 48 q4.5 -6.5 9 0" stroke={INK} strokeWidth="2.8" strokeLinecap="round" fill="none" /><path d="M64 55 q6 0 10 -1 q-1 8 -6 8 q-4 0 -4 -7z" fill={MOUTH} stroke={INK} strokeWidth="1.8" /></>
       break
@@ -354,6 +363,7 @@ function SideHead({ o, expr, extra, hasAcc, accC }: { o: Outfit; expr: Expr; ext
       <path d="M41 45 q2 2 0 4" stroke="rgba(42,33,24,0.35)" strokeWidth="1.5" fill="none" />
       {hasAcc('earrings') && <circle cx="42" cy="55" r="2.4" fill={accC('earrings')} stroke={INK} strokeWidth="1.2" />}
       {face}
+      {wrinkle > 0 && <g stroke="rgba(42,33,24,0.3)" strokeWidth="1.3" strokeLinecap="round" fill="none"><path d="M58 45 l-3 -1.4 M58 48.5 l-3 1.4" />{wrinkle >= 2 && <path d="M61 53 q3 1.5 6 0 M62 58 q-1.5 3 0 5.5" />}</g>}
       {front}
       {hasAcc('hairpin') && <g fill={accC('hairpin')} stroke={INK} strokeWidth="1.2">{[0, 72, 144, 216, 288].map((d) => <circle key={d} cx={60 + 3.4 * Math.cos((d * Math.PI) / 180)} cy={25 + 3.4 * Math.sin((d * Math.PI) / 180)} r="2.6" />)}<circle cx="60" cy="25" r="1.9" fill="#F2C230" /></g>}
       {hasAcc('glasses') && <g stroke={INK} strokeWidth="2" fill="rgba(255,255,255,0.25)"><circle cx="65" cy="47" r="7" /><path d="M58 46 L44 44" fill="none" /></g>}

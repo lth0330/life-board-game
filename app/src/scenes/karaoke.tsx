@@ -1,7 +1,7 @@
 // 장면: 친구들과 노래방 (좋은 일 10초). 마이크 잡고 열창 → 고음 → 100점! → 다 같이 만세
 import { Actor, castAt, GROUND, type SceneDef } from './Stage'
 import { Karaoke } from './Backdrops2'
-import { Bubble, Hearts, Sparkle } from './Fx'
+import { Bubble, Sparkle } from './Fx'
 import { Notes } from './Fx2'
 import { Mic, Sofa, Tambourine } from './Props2'
 import { pick, poseAt } from './kit'
@@ -28,7 +28,7 @@ export const karaoke: SceneDef = {
     const me = cast[0], a = castAt(cast, 1), b = cast[2]
     const mePose = poseAt(t, [[0, STAND], [0.8, sing], [HIGH - 0.2, sing], [HIGH + 0.2, high], [5.6, high], [5.9, sing], [SCORE - 0.4, sing], [SCORE, STAND], [SCORE + 0.8, STAND], [SCORE + 1.1, CHEER]])
     const frPose = poseAt(t, [[0, seatClap], [SCORE + 0.8, seatClap], [SCORE + 1.1, seatCheer]])
-    const meExpr = pick<Expr>(t, [[0, 'happy'], [HIGH, 'surprised'], [5.7, 'happy'], [SCORE, 'surprised'], [SCORE + 0.8, 'love'], [SCORE + 2, 'happy']])
+    const meExpr = pick<Expr>(t, [[0, 'happy'], [HIGH, 'surprised'], [5.7, 'happy'], [SCORE, 'surprised'], [SCORE + 0.8, 'happy'], [SCORE + 2, 'happy']])
     const frExpr = pick<Expr>(t, [[0, 'happy'], [HIGH, 'surprised'], [5.6, 'happy']])
     return (
       <g>
@@ -41,7 +41,6 @@ export const karaoke: SceneDef = {
         <Actor c={me} x={MX} pose={mePose} expr={meExpr} holding={<Mic />} noCane />
         <Notes t={t} t0={0.9} t1={SCORE} x={MX + 30} y={GROUND - 96} n={4} light />
         {[0, 0.2, 0.4, 0.7].map((d, i) => <Sparkle key={i} t={t} t0={SCORE + 0.8 + d} x={[110, 210, 140, 190][i]} y={[30, 40, 100, 96][i]} s={1.2} />)}
-        <Hearts t={t} t0={SCORE + 1.2} x={MX + 6} y={GROUND - 124} />
         <Bubble t={t} t0={HIGH} t1={5.7} x={MX + 40} y={GROUND - 124} text="♪~~~!" />
         <Bubble t={t} t0={SCORE + 1.4} t1={9.7} at={254} y={GROUND - 130} text="최고야!" tail="right" />
       </g>

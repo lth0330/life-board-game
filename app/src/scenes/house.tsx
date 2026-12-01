@@ -3,7 +3,7 @@
 // → 열쇠로 "철컥" → 문이 열리고 불빛 → "드디어 내 집!" 만세 → 색종이·하트
 import { Actor, GROUND, H, headH, W, type Cast, type SceneDef } from './Stage'
 import { DOOR, HOUSE_SIZE, HouseFront } from './Backdrops3'
-import { Bang, Bubble, Hearts, Sparkle } from './Fx'
+import { Bang, Bubble, Sparkle } from './Fx'
 import { Confetti } from './Fx3'
 import { Key } from './Props3'
 import { INK, ease, pick, poseAt, seg } from './kit'
@@ -65,7 +65,7 @@ export const house: SceneDef = {
     const turn: SidePose = { ...STAND, lean: 6, armN: [76, 10] }
     const housePose = poseAt(t, [[ARRIVE, (tt) => ({ ...g.pose(tt), armN: [70, 40] })], [ARRIVE + 0.3, keyUp], [UNLOCK, turn], [OPEN, turn], [OPEN + 0.4, STAND], [8.6, STAND], [9.2, (tt) => g.pose(tt)], [9.5, { ...STAND, head: -16 }], [9.9, CHEER], [11.3, CHEER], [11.5, (tt) => g.pose(tt)]])
     const open = ease.out(seg(t, OPEN, OPEN + 0.8))
-    const expr = pick<Expr>(t, [[0, 'normal'], [STAMP, 'surprised'], [STAMP + 0.6, 'happy'], [KEY + 0.8, 'love'], [CUT, 'happy'], [OPEN, 'surprised'], [8.6, 'love'], [10.5, 'happy']])
+    const expr = pick<Expr>(t, [[0, 'normal'], [STAMP, 'surprised'], [STAMP + 0.6, 'happy'], [KEY + 0.8, 'happy'], [CUT, 'happy'], [OPEN, 'surprised'], [8.6, 'happy'], [10.5, 'happy']])
     const top = GROUND - headH(me, inRealty ? 62 : HOUSE_SIZE)
     if (inRealty) {
       return (
@@ -103,7 +103,6 @@ export const house: SceneDef = {
         <Bang t={t} t0={UNLOCK} x={DOOR.x + 40} y={GROUND - 56} text="철컥" size={13} color="#7A4A2A" dur={0.7} />
         {[0, 0.2, 0.35].map((d, i) => <Sparkle key={i} t={t} t0={OPEN + 0.3 + d} x={DOOR.x + [6, 26, 16][i]} y={DOOR.y + [8, 16, 36][i]} s={1.1} />)}
         <Confetti t={t} t0={9.9} dur={3} />
-        <Hearts t={t} t0={11.0} x={x + 10} y={top + 4} n={3} />
         <Bubble t={t} t0={CUT + 0.4} t1={ARRIVE} x={Math.max(x + 30, 60)} y={top - 14} text="여기가 우리 집!" />
         <Bubble t={t} t0={9.9} t1={11.4} x={x + 30} y={top - 14} text="드디어 내 집!" />
         {fade > 0 && <rect width={W} height={H} fill="#fff" opacity={fade} />}

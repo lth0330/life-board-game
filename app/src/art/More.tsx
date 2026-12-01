@@ -367,12 +367,12 @@ export function EventPopup({ art, title, text, tone, who, hint = 0, onClose, sce
   const file = artFile(`event-${art}`) // 그림 파일이 있으면 그 그림 (2026-11-23)
   return (
     <button className={`event-pop t-${tone}${scene ? ' has-scene' : ''}`} onClick={onClose} aria-label={`${title}: ${text} (눌러서 닫기)`}>
-      {scene ? <div className="pop-scene">{scene}{onSkip && (
-        // 창 전체가 버튼이라 안쪽은 span으로 (버튼 안에 버튼 금지)
+      {scene ? <><div className="pop-scene">{scene}</div>{onSkip && (
+        // 창 전체가 버튼이라 안쪽은 span으로 (버튼 안에 버튼 금지). 장면 밖(아래 오른쪽)에 둬서 말풍선을 가리지 않게 (11-30)
         <span role="button" tabIndex={0} className="scene-skip jua" aria-label="장면 건너뛰기"
           onClick={(e) => { e.stopPropagation(); onSkip() }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onSkip() } }}>건너뛰기 ▶▶</span>
-      )}</div> : file ? <img src={file} width="150" height="125" alt="" draggable={false} style={{ objectFit: 'contain' }} />
+      )}</> : file ? <img src={file} width="150" height="125" alt="" draggable={false} style={{ objectFit: 'contain' }} />
         : draw && <svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">{draw('')}</svg>}
       <b className="jua">{title}</b>
       {who && <span className="muted">{who}</span>}

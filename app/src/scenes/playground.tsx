@@ -2,7 +2,7 @@
 // → 미끄럼틀을 슝 → 모래밭에 내려 친구와 손뼉 "또 타자!"
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { Playground } from './Backdrops3'
-import { Bubble, Hearts, Sparkle, SpeedLines } from './Fx'
+import { Bubble, Sparkle, SpeedLines } from './Fx'
 import { ease, keys, pick, poseAt, seg } from './kit'
 import { CLAP, run, SIT_LEGS, STAND } from './poses'
 import { pal } from './people'
@@ -71,7 +71,6 @@ export const playground: SceneDef = {
         {t > SLIDE + 0.2 && t < LAND && <g transform={`translate(${x - 18} ${y - 16}) rotate(${rot})`}><SpeedLines x={0} y={0} len={14} n={3} /></g>}
         <Actor c={fr} x={frX} flip pose={frPose} expr="happy" />
         {[0, 0.3].map((d, i) => <Sparkle key={i} t={t} t0={TOP + 0.4 + d} x={x + 16 - i * 30} y={top + 6} s={0.8} />)}
-        <Hearts t={t} t0={LAND + 1.6} x={(x + frX) / 2} y={GROUND - headH(me) - 2} n={3} />
         <Bubble t={t} t0={TOP + 0.3} t1={SLIDE} at={x + 2} y={top - 12} text="야호!" />
         <Bubble t={t} t0={SLIDE + 0.2} t1={LAND} at={x + 2} y={Math.max(24, top - 12)} text="슝~" />
         <Bubble t={t} t0={LAND + 1.4} t1={8.6} at={x + 2} y={GROUND - headH(me) - 14} text="진짜 재밌다!" />

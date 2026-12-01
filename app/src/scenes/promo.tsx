@@ -3,7 +3,7 @@
 // → 선물을 건넴 (승진: 팀장 명패 / 취업: 사원증 / 합격: 합격증) → 꾸벅 받고 악수 → 동료 박수 · 만세 · 색종이 · 현수막
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { Office } from './Backdrops3'
-import { Bubble, Hearts, Sweat } from './Fx'
+import { Bubble, Sweat } from './Fx'
 import { Exclaim } from './Fx2'
 import { Confetti } from './Fx3'
 import { Banner } from './Props3'
@@ -54,7 +54,7 @@ export const promo: SceneDef = {
     const bossShake: SidePose = { ...STAND, lean: 6, armN: [70, 10 + 6 * Math.sin(t * 14)] }
     const bossPose = poseAt(t, [[0, { ...STAND, armN: [30, 70], armF: [24, 70] }], [CALL - 0.2, { ...STAND, armN: [30, 70], armF: [24, 70] }], [CALL, point], [ME + 0.4, point], [ME + 0.7, STAND], [GIVE - 0.3, STAND], [GIVE, bossGive], [GIVE + 0.8, bossGive], [GIVE + 1.3, bossShake], [CHEERT - 0.2, bossShake], [CHEERT + 0.2, CLAP]])
     const coPose = (i: number) => (t > GIVE + 1.2 ? CLAP(t + i * 0.3) : t > CALL && t < AT ? { ...STAND, head: -4, armN: [20, 30] } as SidePose : STAND)
-    const meExpr = pick<Expr>(t, [[0, 'normal'], [ME, 'surprised'], [AT, 'normal'], [GIVE + 0.4, 'happy'], [CHEERT, 'love'], [9.5, 'happy']])
+    const meExpr = pick<Expr>(t, [[0, 'normal'], [ME, 'surprised'], [AT, 'normal'], [GIVE + 0.4, 'happy'], [CHEERT, 'happy'], [9.5, 'happy']])
     const top = GROUND - headH(me), btop = GROUND - headH(BOSS)
     const has = t > GIVE + 0.7
     return (
@@ -69,7 +69,6 @@ export const promo: SceneDef = {
         <Exclaim t={t} t0={ME} x={LINE - 16} y={top + 2} />
         <Confetti t={t} t0={CHEERT} dur={3.6} />
         {t > CHEERT && <Banner x={84} y={4} text={L.banner} w={100} />}
-        <Hearts t={t} t0={9.6} x={FRONT - 26} y={top + 20} n={3} />
         <Bubble t={t} t0={0.3} t1={CALL} at={BOSSX - 6} tail="right" y={btop - 14} text={L.call} size={13} />
         <Bubble t={t} t0={CALL} t1={ME + 0.6} at={BOSSX - 6} tail="right" y={btop - 14} text="바로 당신!" />
         <Bubble t={t} t0={ME + 0.2} t1={WALK + 0.6} at={LINE + 8} y={top - 14} text="저요?!" />

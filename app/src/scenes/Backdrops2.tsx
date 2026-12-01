@@ -1,6 +1,7 @@
 // 장면 배경 더: 병원 대기실·노래방·산·공원·집 안
 import { Blossom, Bush, Grass, Lamp, ParkBench, TrashBin, Tree } from './Nature'
 import { INK } from './kit'
+import { WallArt, type ArtKind } from './Decor'
 import { W, H, GROUND } from './Stage'
 
 const wrap = (x: number, span: number) => ((x % span) + span) % span
@@ -189,7 +190,7 @@ export function Park({ cam = 0, sunset = 0 }: { cam?: number; sunset?: number })
 }
 
 /** 집 안 거실 (천장 얼룩 자리 stainX). stain = 얼룩 크기 0~1 */
-export function Home({ stainX = 150, stain = 0, winX = 220, frameX = 30, night = 0 }: { stainX?: number; stain?: number; winX?: number; frameX?: number; night?: number }) {
+export function Home({ stainX = 150, stain = 0, winX = 220, frameX = 30, night = 0, art = ['family', 'mountain'] }: { stainX?: number; stain?: number; winX?: number; frameX?: number; night?: number; art?: [ArtKind, ArtKind] }) {
   const sky = night > 0.5 ? '#2E3A66' : '#BFE4F7'
   // 벽시계: 액자 오른쪽, 창문(커튼 포함)과 겹치면 창문 왼쪽 → 그래도 겹치면 창문 오른쪽
   const clockX = (() => { const hit = (cx: number) => winX >= 0 && cx > winX - 24 && cx < winX + 102; let cx = frameX + 100; if (hit(cx)) cx = winX - 30; if (hit(cx) || cx < frameX + 92) cx = winX + 114; return cx > W - 12 ? -1 : cx })()
@@ -243,25 +244,9 @@ export function Home({ stainX = 150, stain = 0, winX = 220, frameX = 30, night =
         <path d="M-6 4 Q-3 20 -6 34 M84 4 Q81 20 84 34" stroke="#D97F86" strokeWidth="1.3" fill="none" />
         <path d="M-10 40 Q-4 38 0 41 M78 41 Q82 38 88 40" stroke="#C2452D" strokeWidth="2.2" fill="none" strokeLinecap="round" />
       </g>}
-      {/* 액자 2개: 가족사진 · 풍경화 (못에 걸린 끈) */}
-      <g transform={`translate(${frameX} 30)`}>
-        <path d="M6 8 L20 -4 L34 8" stroke="#8A6A4A" strokeWidth="1.2" fill="none" /><circle cx="20" cy="-4" r="1.6" fill={INK} />
-        <rect width="40" height="32" rx="2" fill="#B07A44" stroke={INK} strokeWidth="2" />
-        <rect x="4" y="4" width="32" height="24" fill="#DDEFF8" />
-        <path d="M4 22 H36 V28 H4Z" fill="#B8DDA0" />
-        {/* 세 식구 */}
-        {[[12, '#E0533F', 1], [20, '#5E8FC9', 0.75], [28, '#F2C230', 1]].map(([cx, c, k], i) => <g key={i}><circle cx={cx as number} cy={28 - 15 * (k as number)} r={3.2 * (k as number)} fill="#F6D2B8" stroke={INK} strokeWidth="0.9" /><path d={`M${(cx as number) - 4 * (k as number)} 28 Q${cx} ${28 - 12 * (k as number)} ${(cx as number) + 4 * (k as number)} 28Z`} fill={c as string} stroke={INK} strokeWidth="0.9" /></g>)}
-        <rect x="4" y="4" width="32" height="24" fill="none" stroke={INK} strokeWidth="1" />
-        <path d="M7 7 L14 7 L7 14Z" fill="#fff" opacity="0.45" />
-        <path d="M1.5 2 H38.5" stroke="#D9A066" strokeWidth="1" />
-      </g>
-      <g transform={`translate(${frameX + 50} 44)`}>
-        <rect width="32" height="24" rx="2" fill="#5A4A3A" stroke={INK} strokeWidth="2" />
-        <rect x="3" y="3" width="26" height="18" fill="#FFF1DA" />
-        <circle cx="22" cy="8" r="3" fill="#F2C230" />
-        <path d="M3 21 L11 10 L16 16 L20 12 L29 21Z" fill="#7FB86A" stroke={INK} strokeWidth="0.9" strokeLinejoin="round" />
-        <path d="M9 13 L11 10 L13 13Z" fill="#fff" />
-      </g>
+      {/* 액자 2개 (11-30: 장면마다 다른 그림, 더 자세히) */}
+      <WallArt x={frameX} y={30} w={40} h={32} kind={art[0]} id="home-a1" />
+      <WallArt x={frameX + 50} y={40} w={32} h={26} kind={art[1]} frame="#5A4A3A" id="home-a2" />
       <rect y={GROUND - 6} width={W} height="6" fill="#E3C79A" stroke={INK} strokeWidth="1.6" />
       {[40, 200].map((ox) => <g key={ox} transform={`translate(${ox + frameX} ${GROUND - 12})`}><rect x="-5" y="-4" width="10" height="8" rx="1.2" fill="#FFFDF5" stroke={INK} strokeWidth="0.9" /><circle cx="-1.8" r="0.8" fill={INK} /><circle cx="1.8" r="0.8" fill={INK} /></g>)}
       {/* 마루: 가로 널판 · 엇갈린 이음매 · 결 */}

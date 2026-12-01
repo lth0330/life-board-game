@@ -61,7 +61,7 @@ export const coldKid: SceneDef = {
     const blanketX0 = feetX - hh * 0.56
     return (
       <g>
-        <Home winX={222} frameX={118} />
+        <Home winX={222} frameX={118} art={['kids', 'sea']} />
         <Bed x0={HB} x1={feetX + 18} />
         {/* 누운 아이: 머리 왼쪽, 얼굴 위 */}
         <Actor c={kid} x={feetX} y={bodyY} rot={-90} pose={kidPose} expr={kidExpr} noCane />

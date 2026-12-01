@@ -2,7 +2,7 @@
 // 숲길 비탈을 지팡이(등산 스틱) 짚고 오름 (카메라가 따라감, 나무·통나무 계단·이정표) → 헉헉 쉬었다 → 정상석 도착
 // → 먼 산 보며 "야호~!" (메아리) → 정상석 앞에서 폰 들고 셀카 (사진 틀 → 찰칵 → 찍힌 사진)
 import { Actor, castAt, GROUND, H, headH, W, type SceneDef } from './Stage'
-import { Bubble, Hearts, Sparkle, Sweat } from './Fx'
+import { Bubble, Sparkle, Sweat } from './Fx'
 import { Phone } from './Props2'
 import { Tree } from './Nature'
 import { INK, clamp01, ease, keys, pick, poseAt, seg } from './kit'
@@ -74,7 +74,7 @@ export const hike: SceneDef = {
     const vSign: SidePose = { ...STAND, lean: -6, head: -6, armN: [118, 50], armF: [-4, 10] }
     const mePose = poseAt(t, [[REST0 - 0.1, climb(gm)], [REST0 + 0.2, rest], [REST1 - 0.2, rest], [REST1, climb(gm)], [ARRIVE, climb(gm)], [ARRIVE + 0.3, look], [YAHO - 0.3, look], [YAHO, shout], [8.8, shout], [9.0, CHEER], [SELFIE - 0.1, CHEER], [SELFIE + 0.3, shoot]])
     const frPose = poseAt(t, [[REST0 - 0.1, climb(gf)], [REST0 + 0.2, rest], [REST1 - 0.2, rest], [REST1, climb(gf)], [ARRIVE, climb(gf)], [ARRIVE + 0.3, look], [YAHO + 0.2, look], [YAHO + 0.5, CHEER], [YAHO + 1.3, CHEER], [YAHO + 1.5, gf.pose], [POSE_AT - 0.1, gf.pose], [POSE_AT + 0.2, vSign]])
-    const meExpr = pick<Expr>(t, [[0, 'normal'], [1.8, 'sad'], [ARRIVE, 'surprised'], [ARRIVE + 0.6, 'happy'], [SNAP, 'love'], [11.2, 'happy']])
+    const meExpr = pick<Expr>(t, [[0, 'normal'], [1.8, 'sad'], [ARRIVE, 'surprised'], [ARRIVE + 0.6, 'happy'], [SNAP, 'happy'], [11.2, 'happy']])
     const frExpr = pick<Expr>(t, [[0, 'happy'], [REST0, 'sad'], [REST1 + 0.5, 'normal'], [ARRIVE + 0.4, 'happy']])
     // 사진: 친구가 정상석 옆으로 가서 브이, 나는 뒤로 물러나 폰으로 찍음
     const meX = meWX - keys(t, [[YAHO + 1.4, 0], [SELFIE, 40]])
@@ -152,7 +152,6 @@ export const hike: SceneDef = {
         {frame && <g stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round">
           {[[sx(SX + 64), frTop - 18, 1, 1], [sx(SX + 146), frTop - 18, -1, 1], [sx(SX + 64), sy(SX) + 6, 1, -1], [sx(SX + 146), sy(SX) + 6, -1, -1]].map(([x, y, dx, dy], i) => <path key={i} d={`M${x} ${(y as number) + 12 * (dy as number)} V${y} H${(x as number) + 12 * (dx as number)}`} />)}
         </g>}
-        <Hearts t={t} t0={11.0} x={sx(frX)} y={frTop + 4} n={2} />
         {flash > 0 && <rect width={W} height={H} fill="#fff" opacity={flash * 0.6} />}
         {/* 찍힌 사진 (작게 튀어나옴) */}
         {photo > 0 && (

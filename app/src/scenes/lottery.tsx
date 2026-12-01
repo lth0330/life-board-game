@@ -1,7 +1,7 @@
 // 장면: 복권 당첨 (좋은 일 11초). 소파에서 TV 추첨을 보며 번호 하나씩 확인 → 다 맞음 → 벌떡 "당첨!!" → 돈 비 → 방방 뛰기
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { Home } from './Backdrops2'
-import { Bang, Bubble, Hearts } from './Fx'
+import { Bang, Bubble} from './Fx'
 import { Exclaim } from './Fx2'
 import { Confetti, MoneyRain } from './Fx3'
 import { SideSofa } from './Props2'
@@ -54,12 +54,12 @@ export const lottery: SceneDef = {
     }
     const jump = (tt: number): SidePose => ({ ...CHEER(tt), bob: -Math.abs(Math.sin(tt * 7)) * 14 })
     const pose = poseAt(t, [[0, look], [WIN, look], [WIN + 0.3, { ...STAND, lean: -10, head: -14, armN: [90, 20], armF: [70, 30] }], [6.0, { ...STAND, lean: -10, head: -14, armN: [90, 20], armF: [70, 30] }], [6.3, jump]])
-    const expr = pick<Expr>(t, [[0, 'normal'], [2.6, 'surprised'], [3.6, 'normal'], [4.6, 'surprised'], [6.2, 'love'], [8, 'happy']])
+    const expr = pick<Expr>(t, [[0, 'normal'], [2.6, 'surprised'], [3.6, 'normal'], [4.6, 'surprised'], [6.2, 'happy'], [8, 'happy']])
     const seated = t < WIN + 0.2
     const top = (seated ? seatY + 22 : GROUND) - headH(me)
     return (
       <g>
-        <Home winX={14} frameX={116} />
+        <Home winX={14} frameX={116} art={['wedding', 'cat']} />
         <MoneyRain t={t} t0={WIN + 0.6} n={10} />
         <TV t={t} />
         <SideSofa x={SOFA} y={GROUND} />
@@ -67,7 +67,6 @@ export const lottery: SceneDef = {
         <Actor c={me} x={seated ? SOFA + 10 : SOFA + 40} y={seated ? seatY : GROUND} pose={pose} expr={expr} holding={t < 6.3 ? <Ticket /> : undefined} caneLean={!seated} />
         {BALLS.map((b, i) => <Exclaim key={i} t={t} t0={b + 0.5} x={SOFA + 40} y={top + 2} text={'!'.repeat(i + 1)} dur={0.8} />)}
         <Bang t={t} t0={WIN} x={SOFA + 42} y={top - 12} text="당첨!!" size={22} dur={1.4} />
-        <Hearts t={t} t0={8.0} x={SOFA + 40} y={GROUND - headH(me) + 4} n={3} />
         <Bubble t={t} t0={7.4} t1={10.4} x={SOFA + 4} y={GROUND - headH(me) - 14} text={`${rank}등이다!`} />
       </g>
     )

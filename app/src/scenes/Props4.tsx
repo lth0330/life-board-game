@@ -64,14 +64,25 @@ export function LowTable({ x, y, w = 150, h = 26, cloth = '#FFFFFF' }: { x: numb
 }
 
 /** 용돈 봉투 (흰 봉투 + 빨간 띠 + 글씨). 손에 들게 원점 = 봉투 아래 가운데 */
-export function Envelope({ text = '용돈', open = 0 }: { text?: string; open?: number }) {
+export function Envelope({ text = '용돈', open = 0, kind }: { text?: string; open?: number; kind?: 'money' | 'pay' | 'bonus' | 'gift' }) {
+  // 11-30 사용자: 봉투가 다 똑같음 → 종류마다 종이·띠·글씨·안의 돈이 다르게, 접힌 선·뚜껑·그늘까지
+  const k = kind ?? (/월급|급여/.test(text) ? 'pay' : /보너스|상여/.test(text) ? 'bonus' : /축|선물/.test(text) ? 'gift' : 'money')
+  const paper = { money: '#FFFFFF', pay: '#D9B88A', bonus: '#F7E3A0', gift: '#F7D3E2' }[k]
+  const band = { money: '#E0533F', pay: '#2E8A5A', bonus: '#C2452D', gift: '#E0533F' }[k]
   return (
     <g strokeLinejoin="round">
-      {open > 0 && <g transform={`translate(0 ${-14 - 8 * open})`}>{[-3, 0, 3].map((k, i) => <rect key={i} x={-8 + k} y="-4" width="12" height="8" rx="1" fill="#9BD39B" stroke={INK} strokeWidth="0.8" transform={`rotate(${k * 3})`} />)}</g>}
-      <rect x="-10" y="-16" width="20" height="16" rx="1.5" fill="#FFFFFF" stroke={INK} strokeWidth="1.5" />
-      <path d="M-10 -16 L0 -9 L10 -16" fill="none" stroke={INK} strokeWidth="1" />
-      <rect x="-10" y="-7" width="20" height="3.4" fill="#E0533F" />
-      <text y="-1.2" textAnchor="middle" fontSize="4.6" fill={INK}>{text}</text>
+      {/* 안의 지폐: 열리면 위로 쑥 (만 원권: 초록 + 동그란 초상 + 숫자) */}
+      {open > 0 && <g transform={`translate(0 ${-13 - 9 * open})`}>{[-3, 0, 3].map((d, i) => <g key={i} transform={`translate(${d} 0) rotate(${d * 3})`}><rect x="-9" y="-5" width="18" height="10" rx="0.8" fill="#9BD39B" stroke={INK} strokeWidth="0.7" /><circle cx="4" cy="0" r="2.6" fill="#7FBF6A" stroke="#4E8A3A" strokeWidth="0.5" /><text x="-3.4" y="2" textAnchor="middle" fontSize="3.2" fill="#2E6A3A">10000</text></g>)}</g>}
+      {/* 봉투 몸통 + 아래쪽 접힌 선 + 오른쪽 그늘 */}
+      <rect x="-11" y="-17" width="22" height="17" rx="1.2" fill={paper} stroke={INK} strokeWidth="1.4" />
+      <path d="M-11 0 L-2 -7 M11 0 L2 -7" stroke="rgba(42,33,24,0.25)" strokeWidth="0.7" />
+      <rect x="6" y="-16.4" width="4.4" height="15.8" fill="#000" opacity="0.06" />
+      {/* 뚜껑 (열리면 위로 젖혀짐) */}
+      {open > 0 ? <path d="M-11 -17 L0 -24 L11 -17Z" fill={paper} stroke={INK} strokeWidth="1" /> : <path d="M-11 -17 L0 -9.5 L11 -17" fill={paper} stroke={INK} strokeWidth="1" />}
+      {k === 'money' && <g><rect x="-11" y="-7.6" width="22" height="3.6" fill={band} /><text y="-1.4" textAnchor="middle" fontSize="4.6" fill={INK}>{text}</text><circle cx="7" cy="-12.6" r="2.2" fill="none" stroke={band} strokeWidth="0.7" /><text x="7" y="-11.4" textAnchor="middle" fontSize="2.6" fill={band}>복</text></g>}
+      {k === 'pay' && <g><rect x="-8" y="-12.6" width="12" height="5" rx="0.6" fill="#FFFDF5" stroke={INK} strokeWidth="0.5" /><path d="M-6.6 -10.6 h8 M-6.6 -9 h6" stroke="#9A8A78" strokeWidth="0.5" /><circle cx="7" cy="-10" r="2.4" fill="none" stroke={band} strokeWidth="0.8" /><text x="7" y="-9" textAnchor="middle" fontSize="2.4" fill={band}>급여</text><text y="-2" textAnchor="middle" fontSize="4" fill="#5A3A22">{text}</text></g>}
+      {k === 'bonus' && <g><path d="M-11 -9 H11 M-3 -17 V0" stroke={band} strokeWidth="1.6" /><circle cx="-3" cy="-9" r="2.6" fill={band} stroke={INK} strokeWidth="0.6" /><text x="4" y="-2.4" textAnchor="middle" fontSize="4" fill="#7A3A1A">{text}</text>{[[-8, -13], [8, -13], [7, -4]].map(([sx, sy], i) => <path key={i} d={`M${sx} ${sy - 1.4} l0.5 1 l1 0.4 l-1 0.4 l-0.5 1 l-0.5 -1 l-1 -0.4 l1 -0.4z`} fill="#FFFFFF" />)}</g>}
+      {k === 'gift' && <g><rect x="-11" y="-8" width="22" height="3" fill={band} /><text y="-1.6" textAnchor="middle" fontSize="4.4" fill="#7A2A3A">{text}</text><path d="M5 -13 q2 -3 4 0 q-2 3 -4 0 M5 -13 q-2 -3 -4 0 q2 3 4 0" fill={band} /></g>}
     </g>
   )
 }
@@ -410,8 +421,10 @@ export function TourBus({ x, y, label = '수학여행', door = 0 }: { x: number;
       {[-62, -40, -18, 4, 26].map((wx) => <g key={wx}><rect x={wx} y="-54" width="19" height="16" rx="2" fill="#BFE4F7" stroke={INK} strokeWidth="1.4" /><path d={`M${wx + 3} -51 l5 0 l-5 6z`} fill="#fff" opacity="0.6" /></g>)}
       {/* 앞유리·문 */}
       <path d="M50 -54 H63 Q68 -54 69 -48 L71 -32 H50Z" fill="#BFE4F7" stroke={INK} strokeWidth="1.4" />
-      <rect x={50} y="-36" width="0" height="0" />
-      <g transform={`translate(${50 - door * 14} 0)`}><rect x="48" y="-36" width="0" height="0" /></g>
+      {/* 앞문 (접이문): 열리면 안쪽 계단이 보임 */}
+      <rect x="49" y="-38" width="16" height="30" fill="#3A4250" stroke={INK} strokeWidth="1.2" />
+      <path d="M51 -14 h12 M51 -20 h12" stroke="#8A8F98" strokeWidth="1.4" />
+      <g transform={`translate(${49 + door * 12} 0) scale(${1 - door * 0.75} 1)`}><rect x="0" y="-38" width="16" height="30" fill="#FFFFFF" stroke={INK} strokeWidth="1.2" /><rect x="2.5" y="-35" width="11" height="13" rx="1" fill="#BFE4F7" stroke={INK} strokeWidth="0.8" /><path d="M8 -38 V-8" stroke={INK} strokeWidth="0.8" /></g>
       <rect x="-70" y="-14" width="144" height="6" fill="#3A4250" />
       <text x="-30" y="-31" fontSize="6.4" fill="#fff">{label}</text>
       <rect x="69" y="-20" width="5" height="4" rx="1" fill="#FFF3A6" stroke={INK} strokeWidth="1" />

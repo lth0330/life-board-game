@@ -1,7 +1,7 @@
 // 장면: 반장 선거 당선 (학생, 11.5초, 11-28). 선생님이 투표함에서 쪽지를 한 장씩 꺼내 읽음 → 칠판에 바를 정(正) 획이 하나씩 늘어남
 // (기호 1번 = 나, 기호 2번 = 친구, 엎치락뒤치락) → 마지막 한 표 "1번!" → 당선, 반 친구들 박수 → 일어나 꾸벅 "열심히 하겠습니다!"
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
-import { Classroom, SchoolDesk } from './Backdrops4'
+import { Classroom, SchoolChair, SchoolDesk } from './Backdrops4'
 import { BallotBox } from './Props4'
 import { Bubble, Sweat } from './Fx'
 import { Confetti } from './Fx3'
@@ -45,7 +45,7 @@ export const classPresident: SceneDef = {
     // 선생님: 쪽지를 꺼내 들어 읽음 (표마다 팔 위로)
     const ph = ((t - START) % EACH) / EACH
     const tPose: SidePose = t > START && t < END + 0.3 ? { ...STAND, head: -4, armN: ph < 0.5 ? [40, 40] : [110, 30], armF: [40, 50] } : STAND
-    const expr = pick<Expr>(t, [[0, 'normal'], [END - 1.8, 'surprised'], [END + 0.2, 'happy'], [STANDUP + 1.7, 'love']])
+    const expr = pick<Expr>(t, [[0, 'normal'], [END - 1.8, 'surprised'], [END + 0.2, 'happy'], [STANDUP + 1.7, 'happy']])
     const top = meY - (t < STANDUP - 0.3 ? headH(me) - 22 : headH(me))
     const board = (
       <g fontSize="8" fill="#FFFFFF">
@@ -61,7 +61,8 @@ export const classPresident: SceneDef = {
         <Actor c={TEACHER} x={52} pose={tPose} expr={won ? 'happy' : 'normal'} holding={t > START && t < END + 0.3 && ph > 0.5 ? <g><rect x="-5" y="-12" width="10" height="7" fill="#FFFFFF" stroke={INK} strokeWidth="0.8" /><text y="-6.6" textAnchor="middle" fontSize="5" fill={INK}>{last}</text></g> : undefined} />
         <BallotBox x={82} y={GROUND} />
         {/* 학생 자리: 나 · 경쟁자 · 친구 (다 오른쪽 칠판 반대 → 앞을 봄: 왼쪽) */}
-        {[[rival, 194, 1], [c2, 252, 2]].map(([c, x, k], i) => <g key={i}><Actor c={c as typeof me} x={x as number} y={GROUND - sitLift(c as typeof me, 26)} flip pose={friendPose(k as number)} expr={won ? 'happy' : 'normal'} noCane /><SchoolDesk x={(x as number) - 22} y={GROUND} /></g>)}
+        {[[rival, 194, 1], [c2, 252, 2]].map(([c, x, k], i) => <g key={i}><SchoolChair x={(x as number) + 4} y={GROUND} h={26} /><Actor c={c as typeof me} x={x as number} y={GROUND - sitLift(c as typeof me, 26)} flip pose={friendPose(k as number)} expr={won ? 'happy' : 'normal'} noCane /><SchoolDesk x={(x as number) - 22} y={GROUND} /></g>)}
+        <SchoolChair x={144} y={GROUND} h={26} />
         <Actor c={me} x={t < STANDUP - 0.3 ? 140 : 146} y={meY} flip pose={mePose} expr={expr} noCane />
         <SchoolDesk x={118} y={GROUND} />
         {t > END - 1.8 && t < END && <Sweat t={t} t0={END - 1.8} x={126} y={top + 18} />}

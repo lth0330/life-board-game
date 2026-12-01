@@ -3,7 +3,7 @@
 import { Actor, FrontActor, GROUND, headH, type SceneDef } from './Stage'
 import { FestivalStage } from './Backdrops4'
 import { LightStick } from './Props4'
-import { Bubble, Hearts } from './Fx'
+import { Bubble} from './Fx'
 import { Notes } from './Fx2'
 import { INK, pick, poseAt, seg } from './kit'
 import { STAND } from './poses'
@@ -46,6 +46,26 @@ function Campfire({ x, y, t }: { x: number; y: number; t: number }) {
   )
 }
 
+/** 통기타 (옆에서, 무릎 위에 비스듬히: 넥이 왼쪽 위). (x, y) = 몸통 가운데. strum = 줄 떨림 */
+function Guitar({ x, y, strum }: { x: number; y: number; strum: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(-24)`} strokeLinejoin="round">
+      {/* 넥 + 지판 + 프렛 + 헤드 */}
+      <rect x="-62" y="-3" width="46" height="6" rx="1" fill="#5A3420" stroke={INK} strokeWidth="1.2" />
+      {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${-58 + i * 5.4} -3 V3`} stroke="#C9CED6" strokeWidth="0.7" />)}
+      <path d="M-74 -5 L-62 -4 V4 L-74 5 Q-77 0 -74 -5Z" fill="#3A2214" stroke={INK} strokeWidth="1.2" />
+      {[-72, -68, -64].map((px) => <g key={px}><circle cx={px} cy="-6.4" r="1.4" fill="#E8E2D6" stroke={INK} strokeWidth="0.5" /><circle cx={px} cy="6.4" r="1.4" fill="#E8E2D6" stroke={INK} strokeWidth="0.5" /></g>)}
+      {/* 몸통 (8자 모양, 아래가 큼) */}
+      <path d="M-18 -10 Q-12 -14 -6 -11 Q0 -9 4 -13 Q16 -18 22 -8 Q26 0 22 8 Q16 18 4 13 Q0 9 -6 11 Q-12 14 -18 10 Q-22 0 -18 -10Z" fill="#E0A05A" stroke={INK} strokeWidth="1.6" />
+      <path d="M-14 -7 Q-8 -10 -4 -8 M6 -10 Q14 -13 18 -6" stroke="#F4C88A" strokeWidth="1.2" fill="none" />
+      <circle cx="-4" cy="0" r="4.4" fill="#3A2214" stroke="#8A5A34" strokeWidth="1.2" />
+      <rect x="10" y="-4" width="4" height="8" rx="1" fill="#3A2214" />
+      {/* 줄 6개 (튕기면 살짝 흔들림) */}
+      {[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map((sy, i) => <path key={i} d={`M-74 ${sy * 0.8} Q-30 ${sy * 0.8 + strum * (i % 2 ? 0.8 : -0.8)} 12 ${sy * 0.9}`} stroke="#F4F0E6" strokeWidth="0.45" fill="none" />)}
+    </g>
+  )
+}
+
 export const festival: SceneDef = {
   id: 'festival',
   dur: 12,
@@ -78,10 +98,12 @@ export const festival: SceneDef = {
     const FLOOR = { legN: [84, 150, 0] as [number, number, number], legF: [80, 146, 0] as [number, number, number] }
     const y = GROUND + 18
     const roast: SidePose = { ...FLOOR, lean: 10, head: 6, armN: [84, 10], armF: [60, 30] }
-    const guitar = (tt: number): SidePose => ({ ...FLOOR, lean: 2, head: 6 * Math.sin(tt * 4), armN: [52 + 10 * Math.sin(tt * 12), 70], armF: [70, 40] })
+    // 기타 (7차: 크게·자세히, 줄 튕기는 손 + 줄 잡는 손). 치는 손은 울림구멍 위에서 위아래로
+    const strum = Math.sin(t * 14)
+    const guitar = (tt: number): SidePose => ({ ...FLOOR, lean: 4, head: 8 + 4 * Math.sin(tt * 4), armN: [44 + 6 * strum, 66], armF: [96, 30] })
     const sing = (tt: number): SidePose => ({ ...FLOOR, lean: -4 + 4 * Math.sin(tt * 4), head: -10, armN: [40, 60], armF: [30, 60] })
     const mePose = poseAt(t, [[CUT, roast], [CUT + 2.6, roast], [CUT + 3.0, sing]])
-    const expr = pick<Expr>(t, [[CUT, 'happy'], [CUT + 2.2, 'love'], [CUT + 3, 'happy']])
+    const expr = pick<Expr>(t, [[CUT, 'happy'], [CUT + 2.2, 'happy'], [CUT + 3, 'happy']])
     const stick = <g><path d="M0 0 L26 -6" stroke="#8A5A34" strokeWidth="1.6" /><ellipse cx="27" cy="-6.4" rx="3.4" ry="2.6" fill={t > CUT + 2 ? '#E8B27A' : '#FFFFFF'} stroke={INK} strokeWidth="0.8" /></g>
     const top = y - headH(me) + 14
     return (
@@ -89,10 +111,21 @@ export const festival: SceneDef = {
         <MtNight t={t} />
         <Campfire x={160} y={GROUND} t={t} />
         <Actor c={me} x={96} y={y} pose={mePose} expr={expr} holding={t < CUT + 2.9 ? stick : undefined} noCane />
-        <Actor c={a} x={216} y={y} flip pose={guitar(t)} expr="happy" noCane holding={<g transform="translate(-6 -2) rotate(-20)"><ellipse cx="0" cy="6" rx="9" ry="11" fill="#C98B55" stroke={INK} strokeWidth="1.2" /><circle cy="6" r="3" fill="#5A3420" /><rect x="-2" y="-22" width="4" height="20" fill="#7A4A2A" stroke={INK} strokeWidth="0.8" /></g>} />
+        <Actor c={a} x={216} y={y} flip pose={guitar(t)} expr="happy" noCane />
+        {/* 무릎 위 기타 (왼쪽 = 넥 쪽): 몸통 · 울림구멍 · 브리지 · 줄 6개 · 넥 · 프렛 · 헤드 줄감개. 치는 손보다 뒤가 아니라 앞에 그려 손이 줄 위에 보이게 아래 손은 따로 */}
+        <g transform={`translate(212 ${y - 24}) scale(0.72) translate(-212 ${-(y - 24)})`}><Guitar x={212} y={y - 24} strum={strum} /></g>
         <Actor c={b} x={272} y={y} flip pose={sing(t + 1)} expr="happy" noCane />
-        <Notes t={t} t0={CUT + 0.5} x={216} y={top + 4} n={3} light />
-        <Hearts t={t} t0={CUT + 2.3} x={110} y={top + 6} n={2} />
+        {/* 기타 소리: 울림구멍에서 음표가 튕길 때마다 퐁퐁 */}
+        {Array.from({ length: 6 }, (_, i) => {
+          const q = ((t - CUT) * 0.9 + i / 6) % 1
+          if (t < CUT + 0.3) return null
+          const nx = 200 - q * 50 + Math.sin(q * 9 + i) * 8, ny = y - 34 - q * 70
+          return <g key={i} transform={`translate(${nx} ${ny}) scale(${0.9 + q * 0.5}) rotate(${Math.sin(q * 6) * 15})`} opacity={1 - q}>
+            {i % 2 ? <path d="M0 0 V-10 L7 -12 V-2" stroke={INK} strokeWidth="1.4" fill="none" /> : <path d="M0 0 V-10 q4 1 5 5" stroke={INK} strokeWidth="1.4" fill="none" />}
+            <ellipse cx="-2" cy="0" rx="2.6" ry="2" fill={['#F2C230', '#F2708A', '#7FCBE8'][i % 3]} stroke={INK} strokeWidth="0.8" />
+            {i % 2 ? <ellipse cx="5" cy="-2" rx="2.6" ry="2" fill={['#F2C230', '#F2708A', '#7FCBE8'][(i + 1) % 3]} stroke={INK} strokeWidth="0.8" /> : null}
+          </g>
+        })}
         <Bubble t={t} t0={CUT + 0.6} t1={CUT + 2.6} at={98} y={top - 12} text="마시멜로 다 익었다!" size={12} />
         <Bubble t={t} t0={CUT + 3.2} t1={11.9} at={98} y={top - 12} text="오늘 정말 재밌다~" size={12} />
       </g>

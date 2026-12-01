@@ -4,7 +4,7 @@
 // ③ 광장: 회전목마 · 솜사탕 가게 → 솜사탕과 풍선을 들고 "또 오자!"
 import { Actor, castAt, GROUND, H, headH, W, type Cast, type SceneDef } from './Stage'
 import { Amusement, railY } from './Backdrops3'
-import { Bubble, Hearts, Sparkle } from './Fx'
+import { Bubble, Sparkle } from './Fx'
 import { Notes } from './Fx2'
 import { INK, pick, poseAt, seg } from './kit'
 import { gaitOf, SIT, STAND } from './poses'
@@ -148,14 +148,13 @@ export const amusement: SceneDef = {
     const moving = walk < 1
     const happy = (tt: number): SidePose => ({ ...STAND, armN: [64, 100], head: -4 + 3 * Math.sin(tt * 5), bob: -Math.abs(Math.sin(tt * 5)) * 2 })
     const pose = (who: number) => poseAt(t, [[RIDE_END, (tt: number) => (who ? gk : g).pose(tt)], [RIDE_END + 2.2, (tt: number) => (who ? gk : g).pose(tt)], [RIDE_END + 2.5, who ? { ...STAND, armN: [80, 40] } : happy]])
-    const expr = pick<Expr>(t, [[0, 'happy'], [RIDE_END + 2.5, 'love'], [11.6, 'happy']])
+    const expr = pick<Expr>(t, [[0, 'happy'], [RIDE_END + 2.5, 'happy'], [11.6, 'happy']])
     return (
       <g>
         <Plaza t={t} />
         <Actor c={kidRider} x={x + 30} pose={pose(1)} expr={expr} holding={<g transform="scale(2.6)"><Balloon c="#E0533F" t={t} /></g>} noCane />
         <Actor c={me} x={x} pose={pose(0)} expr={expr} holding={<g transform="scale(1.3)"><Cotton /></g>} caneLean={!moving} />
         <Notes t={t} t0={RIDE_END + 0.4} t1={RIDE_END + 2.4} x={226} y={70} n={3} />
-        <Hearts t={t} t0={10.6} x={x + 14} y={top + 4} n={3} />
         <Sparkle t={t} t0={11.2} x={x + 60} y={top} />
         <Bubble t={t} t0={RIDE_END + 0.5} t1={RIDE_END + 2.2} at={x + 36} y={GROUND - headH(kidRider) - 14} text="솜사탕 맛있다!" size={13} />
         <Bubble t={t} t0={RIDE_END + 2.6} t1={12.8} at={x + 8} y={top - 14} text="또 오자!" />

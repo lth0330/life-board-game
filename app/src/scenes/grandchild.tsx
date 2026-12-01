@@ -3,7 +3,7 @@
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { NurseryHall } from './Backdrops4'
 import { Bassinet } from './Props4'
-import { Bubble, Hearts, Sparkle } from './Fx'
+import { Bubble, Sparkle } from './Fx'
 import { ease, keys, pick, poseAt } from './kit'
 import { gaitOf, STAND } from './poses'
 import { grandName, grownKids } from './people'
@@ -26,7 +26,7 @@ export const grandchild: SceneDef = {
     const wave = (tt: number): SidePose => ({ ...STAND, head: -4, armN: [150 + 16 * Math.sin(tt * 10), 20], armF: [-4, 10] })
     const mePose = walking ? g.pose(t) : poseAt(t, [[ARRIVE, STAND], [PEEK, peek], [WAVE - 0.2, peek], [WAVE, wave]])
     const sonPose = poseAt(t, [[0, STAND], [POINT, STAND], [POINT + 0.3, { ...STAND, head: -10, armN: [130, 0], armF: [-4, 10] }], [PEEK, { ...STAND, head: -10, armN: [130, 0], armF: [-4, 10] }], [PEEK + 0.3, STAND]])
-    const expr = pick<Expr>(t, [[0, 'happy'], [POINT + 0.4, 'surprised'], [PEEK + 0.4, 'love'], [WAVE, 'happy']])
+    const expr = pick<Expr>(t, [[0, 'happy'], [POINT + 0.4, 'surprised'], [PEEK + 0.4, 'happy'], [WAVE, 'happy']])
     const top = GROUND - headH(me), stop = GROUND - headH(son)
     // 우리 손주 아기 침대가 반짝 (이름표 '우리 손주')
     const wiggle = Math.sin(t * 6) * (t > PEEK ? 1.5 : 0.5)
@@ -39,7 +39,6 @@ export const grandchild: SceneDef = {
         <Actor c={son} x={226} flip pose={sonPose} expr="happy" />
         <Actor c={me} x={meX} pose={mePose} expr={expr} caneLean={!walking} />
         {[0, 0.3, 0.6].map((d, i) => <Sparkle key={i} t={t} t0={PEEK + 0.3 + d} x={BABY_X + 8 - i * 14} y={70 + i * 6} s={0.8} />)}
-        <Hearts t={t} t0={PEEK + 0.6} x={BABY_X} y={78} n={3} />
         <Bubble t={t} t0={POINT + 0.3} t1={PEEK + 0.2} at={226} tail="right" y={stop - 12} text={`${grandName(me) === '할머니' ? '어머니' : '아버지'}, 저 아기예요!`} size={12} />
         <Bubble t={t} t0={PEEK + 0.6} t1={WAVE} at={meX + 2} y={top - 12} text="아이고, 예쁘다…" />
         <Bubble t={t} t0={WAVE + 0.1} t1={10.4} at={meX + 2} y={top - 12} text={`${grandName(me)}야~`} />

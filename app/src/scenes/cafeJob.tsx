@@ -3,7 +3,7 @@
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { Cafe, CafeCounter } from './Backdrops4'
 import { EspressoMachine, LatteCup } from './Props4'
-import { Bubble, Hearts, Sparkle, Sweat } from './Fx'
+import { Bubble, Sparkle, Sweat } from './Fx'
 import { MoneyFly } from './Fx2'
 import { INK, ease, keys, pick, poseAt, seg } from './kit'
 import { gaitOf, STAND } from './poses'
@@ -44,12 +44,12 @@ export const cafeJob: SceneDef = {
         <CafeCounter x={140} y={GROUND} w={170} h={50} />
         <EspressoMachine x={MACH_X} y={CTR_TOP} t={t} pour={t > POUR && t < STEAM ? 1 : 0} steam={t > STEAM && t < ART ? 1 : 0} />
         <g transform={`translate(${cupX} ${cupY})`}><LatteCup art={artK > 0.9} /></g>
-        <Actor c={cu} x={cuX} flip pose={cuPose} expr={t > HAND + 0.8 ? 'love' : 'happy'} />
+        <Actor c={cu} x={cuX} flip pose={cuPose} expr={t > HAND + 0.8 ? 'happy' : 'happy'} />
         {/* 라테 아트 확대: 위에서 본 잔에 우유로 하트가 그려짐 */}
         {t > ART + 0.1 && t < HAND + 0.2 && (() => {
           const k = ease.back(seg(t, ART + 0.1, ART + 0.4)) * (t < HAND - 0.1 ? 1 : 1 - seg(t, HAND - 0.1, HAND + 0.2))
           return (
-            <g transform={`translate(${ME_X + 6} 58) scale(${k})`}>
+            <g transform={`translate(40 52) scale(${k})`}>
               <circle r="26" fill="#fff" stroke={INK} strokeWidth="2" />
               <circle r="22" fill="#FFFFFF" stroke="#D8D2C8" strokeWidth="1" />
               <circle r="18" fill="#B07A48" stroke={INK} strokeWidth="1.2" />
@@ -59,8 +59,7 @@ export const cafeJob: SceneDef = {
           )
         })()}
         {t > STEAM && t < ART && <Sweat t={t} t0={STEAM} x={ME_X - 18} y={top + 18} />}
-        <Sparkle t={t} t0={ART + 1.3} x={ME_X + 20} y={46} />
-        <Hearts t={t} t0={HAND + 1.1} x={cuX - 4} y={GROUND - headH(cu) + 4} n={3} />
+        <Sparkle t={t} t0={ART + 1.3} x={58} y={34} />
         <MoneyFly t={t} t0={DONE + 0.3} x={ME_X + 20} y={top + 10} n={2} />
         <Bubble t={t} t0={0.8} t1={ORDER + 1.0} at={cuX} tail="right" y={GROUND - headH(cu) - 14} text="카페라테 한 잔이요!" size={12} />
         <Bubble t={t} t0={ORDER + 1.05} t1={ORDER + 2.0} at={ME_X + 2} y={top - 14} text="네, 잠시만요~" size={12} />

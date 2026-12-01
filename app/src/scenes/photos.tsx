@@ -1,10 +1,10 @@
 // 장면: 옛 사진 정리 (노년, 11초, 11-28). 소파에 앉아 앨범을 펼침 → 사진을 한 장씩 꺼내 봄
 // (젊은 날 바다 → 결혼식 날 → 아이들 어릴 때가 크게 떠오름) → 웃음, 눈가가 촉촉 "이땐 참 젊었지…" → 사진을 앨범에 꽂고 쓰다듬음
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
-import { Home } from './Backdrops2'
+import { GrandRoom } from './Backdrops6'
 import { SideSofa, SideTable } from './Props2'
 import { Album, Photo, TeaCup } from './Props4'
-import { Bubble, Hearts } from './Fx'
+import { Bubble} from './Fx'
 import { INK, ease, pick, poseAt, seg } from './kit'
 import { SIT_LEGS, sitLift } from './poses'
 import type { SidePose } from '../art/SideCharacter'
@@ -33,12 +33,12 @@ export const photos: SceneDef = {
     keysP.push([PUT, look], [PUT + 0.4, stroke])
     const pose = poseAt(t, keysP)
     const cur = [...SHOTS].reverse().find((s) => t > s.t0 && t < s.t0 + 2.0)
-    const expr = pick<Expr>(t, [[0, 'normal'], [1.6, 'happy'], [3.8, 'love'], [6.0, 'happy'], [PUT, 'sad'], [9.2, 'happy']])
+    const expr = pick<Expr>(t, [[0, 'normal'], [1.6, 'happy'], [3.8, 'happy'], [6.0, 'happy'], [PUT, 'sad'], [9.2, 'happy']])
     const y = GROUND - lift
     const top = y - (headH(me) - 22)
     return (
       <g>
-        <Home winX={214} frameX={20} />
+        <GrandRoom />
         <SideSofa x={SOFA} y={GROUND} />
         <Actor c={me} x={SOFA + 6} y={y} pose={pose} expr={expr} noCane caneLean holding={cur ? <g transform="scale(1.6)"><Photo w={14} h={11} kind={cur.kind} old /></g> : undefined} />
         {/* 무릎 위 앨범 */}
@@ -57,7 +57,6 @@ export const photos: SceneDef = {
             </g>
           )
         })}
-        <Hearts t={t} t0={3.9} x={SOFA + 20} y={top + 6} n={2} />
         <Bubble t={t} t0={PUT + 0.4} t1={10.9} at={SOFA + 8} y={top - 12} text="이땐 참 젊었지…" />
       </g>
     )

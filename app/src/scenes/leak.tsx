@@ -61,7 +61,7 @@ export const leak: SceneDef = {
     const holding = carrying ? <BucketHeld /> : t < 3.4 ? <g transform="rotate(-70)"><Phone /></g> : undefined
     return (
       <g>
-        <Home />
+        <Home art={['flowers', 'sea']} />
         <Stain x={SX} k={seg(t, 0.4, 4)} bead={bead} />
         <SideSofa x={SOFA} y={GROUND} />
         {t > BUCKET && <Bucket x={SX} y={GROUND} level={seg(t, BUCKET, 11)} />}

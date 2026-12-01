@@ -46,10 +46,10 @@ export function Actor({ c, x, y = GROUND, size = 62, pose, expr, rot = 0, rotAt,
 }
 
 /** 정면(또는 뒷모습) 캐릭터: (x, y) = 발 가운데. 앞을 보고 앉은 사람·사진사 뒷모습 등에 씀 */
-export function FrontActor({ c, x, y = GROUND, size = 60, expr, pose, back }: { c: Cast; x: number; y?: number; size?: number; expr?: Expr; pose?: Pose; back?: boolean }) {
+export function FrontActor({ c, x, y = GROUND, size = 60, expr, pose, back, noShadow }: { c: Cast; x: number; y?: number; size?: number; expr?: Expr; pose?: Pose; back?: boolean; noShadow?: boolean }) {
   return (
     <g transform={`translate(${x - size / 2} ${y - size * 1.88})`}>
-      <Character outfit={c.outfit} age={c.age} size={size} expr={expr} pose={pose} view={back ? 'back' : 'front'} />
+      <Character outfit={c.outfit} age={c.age} size={size} expr={expr} pose={pose} view={back ? 'back' : 'front'} noBag={c.outfit.wear !== 'bag'} noShadow={noShadow} />
     </g>
   )
 }

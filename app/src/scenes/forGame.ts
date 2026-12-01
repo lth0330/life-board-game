@@ -12,6 +12,8 @@ export interface Picked { entry: SceneEntry; line: string }
 export function pickScene(text: string, stageId: string): Picked | null {
   const g = GROUP_OF[stageId]
   if (!g) return null
+  // 미니게임 결과 창('[슬롯머신] 대성공' 등)은 방금 미니게임을 했으니 장면 없이 (11-30 사용자: 상으로 받은 찬스 카드 장면이 나오던 것)
+  if (/^\[[^\]]+\] (대성공|성공|실패)$/.test(text.split('\n')[0])) return null
   for (const line of text.split('\n')) {
     const entry = SCENES.find((s) => s.ages.includes(g) && s.match.test(line))
     if (entry) return { entry, line }

@@ -87,6 +87,18 @@ export function SchoolDesk({ x, y }: { x: number; y: number }) {
   )
 }
 
+/** 학생 의자 (옆에서: 철 다리 · 나무 좌판 · 등받이). (x, y) = 바닥 가운데, h = 앉는 면 높이, back = 등받이 쪽 ('right' = 왼쪽을 보고 앉음) */
+export function SchoolChair({ x, y, h = 26, back = 'right' }: { x: number; y: number; h?: number; back?: 'left' | 'right' }) {
+  const d = back === 'left' ? -1 : 1
+  return (
+    <g transform={`translate(${x} ${y}) scale(${d} 1)`} strokeLinejoin="round">
+      <path d={`M-10 0 L-9 ${-h} M10 0 L9 ${-h} M9 ${-h} L11 ${-h - 30}`} stroke={INK} strokeWidth="3.4" fill="none" /><path d={`M-10 0 L-9 ${-h} M10 0 L9 ${-h} M9 ${-h} L11 ${-h - 30}`} stroke="#8A95A3" strokeWidth="1.8" fill="none" />
+      <rect x="-13" y={-h - 3} width="26" height="5" rx="1.5" fill="#D9B080" stroke={INK} strokeWidth="1.4" />
+      <rect x="6" y={-h - 30} width="9" height="14" rx="2" fill="#D9B080" stroke={INK} strokeWidth="1.4" transform={`rotate(4 10 ${-h - 23})`} />
+    </g>
+  )
+}
+
 /** 대학 캠퍼스: 시계탑 본관·잔디·은행나무·벤치·보도. cam = 옆으로 흐름 */
 export function Campus({ cam = 0, night = false }: { cam?: number; night?: boolean }) {
   const o = -(cam % 320)
@@ -131,15 +143,17 @@ export function SchoolYard({ dusk = 0.6 }: { dusk?: number }) {
       <defs><linearGradient id="sy-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F6B48A" /><stop offset="1" stopColor="#FCE3C0" /></linearGradient></defs>
       <rect width={W} height={H} fill="#BFE4F7" />
       <rect width={W} height={H} fill="url(#sy-sky)" opacity={dusk} />
-      {/* 학교 건물 (크림 벽 + 창 줄 + 현관 지붕 + 시계) */}
+      {/* 학교 건물 (크림 벽 + 창 줄) + 가운데 시계탑 (11-30 사용자: 시계가 허공에 떠 있었음 → 건물 탑에 붙임) */}
       <rect x="150" y="20" width="180" height="104" fill="#F2E6CC" stroke={INK} strokeWidth="2" />
-      {[0, 1, 2].map((r) => Array.from({ length: 6 }, (_, i) => <g key={`${r}${i}`}><rect x={160 + i * 28} y={30 + r * 30} width="20" height="18" fill="#BFE4F7" stroke={INK} strokeWidth="1.2" /><path d={`M${170 + i * 28} ${30 + r * 30} V${48 + r * 30}`} stroke={INK} strokeWidth="0.8" /></g>))}
+      {[0, 1, 2].map((r) => Array.from({ length: 6 }, (_, i) => <g key={`${r}${i}`}><rect x={160 + i * 28} y={30 + r * 30} width="20" height="18" fill="#BFE4F7" stroke={INK} strokeWidth="1.2" /><path d={`M${170 + i * 28} ${30 + r * 30} V${48 + r * 30}`} stroke={INK} strokeWidth="0.8" /><rect x={158 + i * 28} y={48 + r * 30} width="24" height="2.4" fill="#E2D4B4" stroke={INK} strokeWidth="0.6" /></g>))}
       <rect x="150" y="16" width="180" height="6" fill="#C9B89A" stroke={INK} strokeWidth="1.6" />
-      <WallClock x={240} y={10} r={7} />
-      {/* 벚나무 (분홍 꽃 덩어리) */}
-      <path d="M70 124 Q66 96 72 70 M72 86 Q56 78 46 66 M72 80 Q90 70 98 58" stroke="#7A5232" strokeWidth="7" fill="none" strokeLinecap="round" />
-      <path d="M70 124 Q66 96 72 70" stroke={INK} strokeWidth="1.4" fill="none" />
-      {[[48, 60, 18], [72, 50, 22], [98, 54, 18], [60, 74, 14], [88, 72, 14]].map(([cx, cy, r], i) => <g key={i}><circle cx={cx} cy={cy} r={r} fill="#F7C6D6" stroke={INK} strokeWidth="1.6" />{Array.from({ length: 5 }, (_, j) => <circle key={j} cx={cx - r / 2 + ((j * 7) % r)} cy={cy - r / 3 + ((j * 5) % (r * 0.8))} r="1.6" fill="#FFFFFF" />)}</g>)}
+      <rect x="222" y="-2" width="36" height="20" fill="#E9DCC0" stroke={INK} strokeWidth="1.8" />
+      <path d="M218 0 H262" stroke="#C9B89A" strokeWidth="4" />
+      <WallClock x={240} y={9} r={7} />
+      {/* 벚나무: 공원 나무 모양 그대로 분홍 꽃 + 꽃잎 점 (11-30 사용자: 동그라미 나무가 대충이었음) */}
+      <Tree x={74} y={124} s={1.15} c="#F7C6D6" trunk="#7A5232" />
+      {[[52, 52], [66, 40], [84, 46], [96, 58], [60, 66], [78, 62], [70, 30], [90, 34], [48, 62]].map(([bx, by], i) => <g key={i}>{Array.from({ length: 5 }, (_, k) => <ellipse key={k} cx={bx + Math.cos(k * 1.26) * 1.8} cy={by + Math.sin(k * 1.26) * 1.8} rx="1.3" ry="0.9" fill="#FFFFFF" transform={`rotate(${k * 72} ${bx + Math.cos(k * 1.26) * 1.8} ${by + Math.sin(k * 1.26) * 1.8})`} />)}<circle cx={bx} cy={by} r="0.7" fill="#E0708A" /></g>)}
+      <Bush x={120} y={124} s={0.7} c="#6FAF5E" flowers="#F7A3C0" />
       <rect y="124" width={W} height={H - 124} fill="#9BCB7F" />
       <path d={`M0 124 H${W}`} stroke={INK} strokeWidth="2" />
       {/* 꽃밭 (벽돌 테두리) */}

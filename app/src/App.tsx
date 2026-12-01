@@ -416,7 +416,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     if (!aiMini) sfx(game.popup.tone === 'bad' ? 'bad' : game.popup.art === 'money' ? 'coin' : 'pop')
   }, [game.popup, game.players])
   // 사건 창에 맞는 장면 ('지난 차례 뒤 일어난 일'은 모아 보여 주는 글이라 장면 없음). 장면 코드를 늦게 불러와도 뜨게 계산으로
-  const popScene = useMemo(() => (popShow && popShow.id > 0 && sceneMod ? sceneMod.pickScene(popShow.text, stageOf(game).id) : null), [popShow, sceneMod]) // eslint-disable-line react-hooks/exhaustive-deps
+  const popScene = useMemo(() => (popShow && popShow.id > 0 && sceneMod ? sceneMod.pickScene(popShow.scene ?? popShow.text, stageOf(game).id) : null), [popShow, sceneMod]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (popScene && popShow) scenePlayed.current.add(`${game.turn}|${popShow.playerId}|${popScene.entry.scene.id}`) }, [popScene, popShow]) // eslint-disable-line react-hooks/exhaustive-deps
   // 건너뛰기 (11-28 사용자): 장면 주인공이 누르면 모든 기기에서 장면 없이 결과만 (게임 상태 sceneSkip으로 알림)
   const popKey = popShow ? `p:${popShow.id}` : ''
@@ -928,7 +928,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {banner && bannerScene && sceneMod && (
         <EventPopup art="" title={banner.title} text={banner.text} tone={banner.tone} who="" hint={bannerMine ? bannerMs : 0} onClose={() => setBanner(null)}
           onSkip={canSkip(bannerPid) ? () => run(['skipScene', bannerKey, bannerPid]) : undefined}
-          scene={<sceneMod.ScenePlayer key={banner.title + game.turn} scene={bannerScene.entry.scene} cast={sceneCast(bannerPid)} text={bannerScene.line} speed={sceneSpeed(bannerPid)} />} />
+          scene={<sceneMod.ScenePlayer key={banner.title + game.turn} scene={bannerScene.entry.scene} cast={sceneCast(bannerPid)} text={`${bannerScene.line}\n${banner.text}`} speed={sceneSpeed(bannerPid)} />} />
       )}
       {banner && (!busy || bannerScene) && CELEBRATE.includes(banner.title) && <Confetti key={banner.title + game.turn} />}
 

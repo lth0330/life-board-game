@@ -1,10 +1,10 @@
 // 장면: 친구들과 맛집 (어른, 11초, 11-28). 고깃집 불판에 고기 "지글지글" → 집게로 뒤집기(색이 익어 감)
 // → 친구가 상추쌈 싸서 냠 → 나도 한 쌈 "음~ 맛있다!" → 음료 잔 "짠!"
 import { Actor, GROUND, headH, type Cast, type SceneDef } from './Stage'
-import { Restaurant } from './Backdrops'
+import { BbqHouse } from './Backdrops6'
 import { Stool, Table } from './Props'
 import { Grill, Tongs, Wrap } from './Props4'
-import { Bang, Bubble, Hearts, Sparkle } from './Fx'
+import { Bang, Bubble, Sparkle } from './Fx'
 import { INK, pick, poseAt, seg } from './kit'
 import { SIT_LEGS, sitLift } from './poses'
 import { pal } from './people'
@@ -36,14 +36,15 @@ export const bbq: SceneDef = {
       : t > CHEERS - 0.3 && t < CHEERS + 1.3 ? <g transform="scale(1.6)"><Glass /></g> : undefined
     const frHold = t > FR_EAT - 0.6 && t < FR_EAT + 0.5 ? <g transform="scale(1.6)"><Wrap /></g> : t > CHEERS - 0.3 && t < CHEERS + 1.3 ? <g transform="scale(1.6)"><Glass /></g> : undefined
     const chew = (t0: number) => t > t0 + 0.4 && t < t0 + 1.6
-    const meExpr = pick<Expr>(t, [[0, 'happy'], [FLIP, 'normal'], [ME_EAT + 0.3, 'love'], [CHEERS, 'happy']])
-    const frExpr = pick<Expr>(t, [[0, 'happy'], [FR_EAT + 0.3, 'love'], [FR_EAT + 1.6, 'happy']])
+    const meExpr = pick<Expr>(t, [[0, 'happy'], [FLIP, 'normal'], [ME_EAT + 0.3, 'happy'], [CHEERS, 'happy']])
+    const frExpr = pick<Expr>(t, [[0, 'happy'], [FR_EAT + 0.3, 'happy'], [FR_EAT + 1.6, 'happy']])
     const meTop = GROUND - lift(me) - (headH(me) - 22), frTop = GROUND - lift(fr) - (headH(fr) - 22)
     return (
       <g>
-        <Restaurant menu={['삼겹살', '목살', '된장찌개']} prices={['15,000', '16,000', '8,000']} />
-        <Stool x={MX - 6} y={GROUND} h={28 + lift(me)} />
-        <Stool x={FX + 6} y={GROUND} color="#5E8FC9" h={28 + lift(fr)} />
+        <BbqHouse />
+
+        <Stool x={MX - 6} y={GROUND} h={28} />
+        <Stool x={FX + 6} y={GROUND} color="#5E8FC9" h={28} />
         <Actor c={me} x={MX} y={GROUND - lift(me) - (chew(ME_EAT) ? 1.5 * Math.max(0, Math.sin(t * 18)) : 0)} pose={mePose} expr={meExpr} holding={meHold} noCane />
         <Actor c={fr} x={FX} y={GROUND - lift(fr) - (chew(FR_EAT) ? 1.5 * Math.max(0, Math.sin(t * 18)) : 0)} flip pose={frPose} expr={frExpr} holding={frHold} noCane />
         <Table x={162} y={GROUND} w={150} h={TH} />
@@ -55,7 +56,6 @@ export const bbq: SceneDef = {
         <Bang t={t} t0={0.4} x={162} y={TOP - 30} text="지글지글" size={13} color="#E0833F" dur={1.4} />
         <Bang t={t} t0={CHEERS + 0.1} x={162} y={meTop - 4} text="짠!" size={18} color="#2E6FD8" dur={0.9} />
         <Sparkle t={t} t0={CHEERS + 0.1} x={162} y={meTop + 14} />
-        <Hearts t={t} t0={ME_EAT + 0.6} x={MX + 10} y={meTop + 4} n={2} />
         <Bubble t={t} t0={0.5} t1={FLIP} at={MX + 2} y={meTop - 12} text="잘 익어라~" />
         <Bubble t={t} t0={FR_EAT + 0.5} t1={ME_EAT - 0.2} at={FX} tail="right" y={frTop - 12} text="이 집 진짜 맛집이다!" size={12} />
         <Bubble t={t} t0={ME_EAT + 0.5} t1={CHEERS - 0.2} at={MX + 2} y={meTop - 12} text="음~ 맛있다!" />

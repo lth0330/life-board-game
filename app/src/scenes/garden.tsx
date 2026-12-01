@@ -1,7 +1,7 @@
 // 장면: 텃밭 (좋은 일 10초). 물뿌리개로 물 주기 → 상추가 쑥쑥 → 쪼그려 앉아 뽑기 → 바구니 들고 "싱싱하다!"
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { Garden } from './Backdrops3'
-import { Bubble, Hearts, Sparkle } from './Fx'
+import { Bubble, Sparkle } from './Fx'
 import { Basket, Lettuce, WateringCan } from './Props3'
 import { INK, ease, pick, poseAt, seg } from './kit'
 import { gaitOf, SQUAT, STAND } from './poses'
@@ -27,7 +27,7 @@ export const garden: SceneDef = {
     const grow = (i: number) => (i === 0 ? 1.1 : 0.4 + 0.8 * ease.back(seg(t, 2.4 + i * 0.4, 3.2 + i * 0.4)))
     const pulled = t > PULL + 0.6
     const lift = seg(t, PULL + 0.3, PULL + 0.9)
-    const expr = pick<Expr>(t, [[0, 'happy'], [3, 'love'], [PULL, 'normal'], [PULL + 0.6, 'happy'], [7.2, 'love']])
+    const expr = pick<Expr>(t, [[0, 'happy'], [3, 'happy'], [PULL, 'normal'], [PULL + 0.6, 'happy'], [7.2, 'happy']])
     const top = GROUND - headH(me)
     const pour = t > 2.0 && t < 4.6
     return (
@@ -70,7 +70,6 @@ export const garden: SceneDef = {
         {/* 나비 (밭 위를 팔랑팔랑) */}
         {(() => { const bx = 200 + Math.sin(t * 0.9) * 60, by = 96 + Math.sin(t * 1.7) * 10, f = Math.abs(Math.sin(t * 14)); return <g transform={`translate(${bx} ${by})`}><ellipse cx="-2.4" cy="0" rx={3.4 * (0.3 + 0.7 * f)} ry="2.6" fill="#FFD23F" stroke={INK} strokeWidth="0.7" /><ellipse cx="2.4" cy="0" rx={3.4 * (0.3 + 0.7 * f)} ry="2.6" fill="#FFD23F" stroke={INK} strokeWidth="0.7" /><path d="M0 -2.4 V2.4 M0 -2.4 l-1.6 -2 M0 -2.4 l1.6 -2" stroke={INK} strokeWidth="0.7" /></g> })()}
         {[1, 2, 3].map((i) => <Sparkle key={i} t={t} t0={3.0 + i * 0.4} x={ROW[i]} y={GROUND - 30} />)}
-        <Hearts t={t} t0={7.6} x={MEX + 30} y={top + 6} n={3} />
         <Bubble t={t} t0={3.2} t1={4.6} x={MEX + 30} y={top - 14} text="쑥쑥 자라라~" />
         <Bubble t={t} t0={7.3} t1={9.6} x={MEX + 40} y={top - 14} text="싱싱하다!" />
       </g>

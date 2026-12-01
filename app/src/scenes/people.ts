@@ -30,3 +30,26 @@ export const CUSTOMER: Cast = { outfit: { ...DEFAULT_OUTFIT, gender: 'f', hair: 
 
 export const grandName = (me: Cast) => (me.outfit.gender === 'f' ? '할머니' : '할아버지')
 export const parentName = (me: Cast) => (me.outfit.gender === 'f' ? '엄마' : '아빠')
+
+// 11-30 추가
+/** 체육 선생님 (트레이닝복 + 모자) */
+export const GYM_TEACHER: Cast = { outfit: { ...DEFAULT_OUTFIT, hair: 'short', hairColor: '#2A1E17', top: 'sport', topColor: '#2E4A7A', bottom: 'track', bottomColor: '#2E4A7A', shoes: 'sneakers', shoesColor: '#FFFFFF', hat: 'cap', hatColor: '#E0533F' }, age: 40 }
+/** 편의점 사장님 */
+export const STORE_BOSS: Cast = { outfit: { ...DEFAULT_OUTFIT, hair: 'short', hairColor: '#3A2A1A', top: 'shirt', topColor: '#FFFFFF', outer: 'vest', outerColor: '#2E8A5A', bottomColor: '#3A3A44', shoes: 'loafers', shoesColor: '#2A2118', acc: 'glasses' }, age: 50 }
+/** 독서실 총무 (대학생) */
+export const DESK_STAFF: Cast = { outfit: { ...DEFAULT_OUTFIT, gender: 'f', hair: 'pony', hairColor: '#2A1E17', top: 'hoodie', topColor: '#C9B8E8', bottom: 'jeans', bottomColor: '#3E5F9A' }, age: 22 }
+/** 내 부모님 둘 (중년인 나의 칠순 부모님): 아버지·어머니 */
+export const elderParents = (): Cast[] => [
+  { outfit: { ...DEFAULT_OUTFIT, hair: 'short', hairColor: '#D8D4CC', top: 'shirt', topColor: '#FFFFFF', outer: 'jacket', outerColor: '#3A3A44', bottomColor: '#3A3A44', shoes: 'loafers', shoesColor: '#2A2118' }, age: 70 },
+  { outfit: { ...DEFAULT_OUTFIT, gender: 'f', hair: 'bun', hairColor: '#CFCAC2', top: 'dress', topColor: '#C77FA8', shoes: 'loafers', shoesColor: '#7A4A2A' }, age: 68 },
+]
+/** 정장 입은 어른 (투자자·인수 회사 대표) */
+export const SUIT: Cast[] = [
+  { outfit: { ...DEFAULT_OUTFIT, hair: 'short', hairColor: '#2A1E17', top: 'tie', topColor: '#FFFFFF', outer: 'jacket', outerColor: '#2A2A3A', bottomColor: '#2A2A3A', shoes: 'loafers', shoesColor: '#2A2118', acc: 'glasses' }, age: 52 },
+  { outfit: { ...DEFAULT_OUTFIT, gender: 'f', hair: 'bob', hairColor: '#3A2A1A', top: 'shirt', topColor: '#FFFFFF', outer: 'jacket', outerColor: '#5A3E5A', bottom: 'skirt', bottomColor: '#2A2A3A', shoes: 'loafers', shoesColor: '#2A2118' }, age: 45 },
+]
+
+/** 집에 있는 학생: 교복·가방 대신 자기 옷 (11-30 사용자: 집인데 교복에 가방을 메고 있으면 이상함) */
+export const atHome = (c: Cast): Cast => ({ ...c, outfit: { ...c.outfit, wear: 'home' } })
+/** 가방을 멘 학생·아이 (학교 가는 길·소풍·수학여행만, 7차 피드백: 늘 가방을 메지 않게) */
+export const withBag = (c: Cast): Cast => ({ ...c, outfit: { ...c.outfit, wear: 'bag' } })

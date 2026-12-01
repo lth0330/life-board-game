@@ -1,7 +1,7 @@
 // 장면: 반려동물과 공원 산책 (좋은 일 10초). 강아지가 앞서 걷다 꽃 냄새 → 폴짝 안김 → 쓰다듬기 → 다시 산책
 import { Actor, GROUND, headH, type SceneDef } from './Stage'
 import { Park } from './Backdrops2'
-import { Bubble, Hearts, Sparkle } from './Fx'
+import { Bubble, Sparkle } from './Fx'
 import { Dog } from './Props2'
 import { INK, ease, keys, pick, poseAt, seg } from './kit'
 import { gaitOf, SQUAT, STAND } from './poses'
@@ -31,7 +31,7 @@ export const pet: SceneDef = {
     const kidS = (me.age ?? 30) < 13
     const jump = (Math.sin(Math.PI * seg(t, 5.0, 5.6)) * (t < 5.6 ? 1 : 0) + (t > 5.8 && t < GO ? 0.25 * Math.abs(Math.sin(t * 6)) : 0)) * (kidS ? 0.4 : 1)
     const dogBack = t > 4.9 && t < GO // 사람 쪽을 봄
-    const expr = pick<Expr>(t, [[0, 'happy'], [5.4, 'love'], [GO, 'happy']])
+    const expr = pick<Expr>(t, [[0, 'happy'], [5.4, 'happy'], [GO, 'happy']])
     // 줄: 손(대략) → 목줄
     const kid = (me.age ?? 30) < 8
     const hand: [number, number] = t > 5.4 && t < GO ? [X + 26, GROUND - (kid ? 26 : 40)] : [X + 18, GROUND - (kid ? 34 : 54)]
@@ -45,7 +45,6 @@ export const pet: SceneDef = {
         <g transform={`translate(${dogX} ${GROUND}) scale(1.25) translate(${-dogX} ${-GROUND})`}><Dog x={dogX} y={GROUND} t={t} walk={moving || (t > 5.0 && t < 5.4)} jump={jump} sniff={t > STOP + 0.2 && t < 4.8} flip={dogBack} /></g>
         {/* 꽃 */}
         {t > 2.6 && t < GO + 1.5 && <g transform={`translate(${X + 96 - (cam - STOP * g.v)} ${GROUND - 2})`}><path d="M0 0 V-12" stroke="#5E8F6A" strokeWidth="2" /><circle cy="-14" r="4.5" fill="#F2708A" stroke={INK} strokeWidth="1.4" /><circle cy="-14" r="1.6" fill="#FFD23F" /></g>}
-        <Hearts t={t} t0={5.8} x={X + near + 4} y={GROUND - 50} />
         <Sparkle t={t} t0={GO + 0.5} x={X + 70} y={GROUND - 90} />
         <Sparkle t={t} t0={GO + 0.9} x={X - 20} y={GROUND - 110} s={0.8} />
         <Bubble t={t} t0={STOP + 0.4} t1={4.8} x={X + 96} y={GROUND - 60} text="킁킁" tail="right" size={12} />

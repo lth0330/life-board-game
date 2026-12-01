@@ -2,7 +2,7 @@
 // 병실: 엄마가 병원 침대(등받이 세움·링거·심장 모니터)에서 갓 태어난 아기를 안고 있음 → 아빠가 꽃다발 들고 문으로 헐레벌떡
 // → "여보!" → 꽃다발은 침대 끝(이불 위)에 내려놓고 → 아기를 보고 "우리 아기…!" → 엄마가 건네줌 → 아빠가 조심조심 안음 → 아기가 방긋 → "고생했어" 하트
 import { Actor, GROUND, H, headH, partnerOf, W, type Cast, type SceneDef } from './Stage'
-import { Bubble, Hearts, Sparkle, Sweat } from './Fx'
+import { Bubble, Sparkle, Sweat } from './Fx'
 import { Notes } from './Fx2'
 import { Zzz } from './Fx3'
 import { Baby, Bouquet } from './Props3'
@@ -128,8 +128,8 @@ export const baby: SceneDef = {
     const dadPose = poseAt(t, [[RUSH, runP], [ARR - 0.1, runP], [ARR + 0.3, { ...STAND, lean: 18, head: 4, armN: [50, 40], armF: [40, 40] }], [PUT - 0.1, { ...STAND, lean: 34, head: 14, armN: [58, 6], armF: [36, 30] }], [PUT + 0.2, { ...STAND, lean: 34, head: 14, armN: [58, 6], armF: [36, 30] }], [LOOK, { ...STAND, lean: 18, head: 8, armN: [40, 50] }], [LOOK + 0.6, { ...STAND, lean: 22, head: 14, armN: [30, 90], armF: [26, 90] }], [HAND - 0.2, { ...STAND, lean: 22, head: 14, armN: [30, 90], armF: [26, 90] }], [HAND + 0.2, { ...STAND, lean: 24, head: 12, armN: [70, 30], armF: [62, 30] }], [HOLD, { ...STAND, lean: 24, head: 12, armN: [70, 30], armF: [62, 30] }], [HOLD + 0.5, cradle]])
     const baby = t < HOLD ? 'mom' : 'dad'
     const crying = t > HOLD && t < SMILE2
-    const momExpr = pick<Expr>(t, [[0, 'love'], [RUSH + 0.6, 'happy'], [HAND, 'love']])
-    const dadExpr = pick<Expr>(t, [[0, 'surprised'], [LOOK, 'love'], [HOLD, 'surprised'], [SMILE2, 'love']])
+    const momExpr = pick<Expr>(t, [[0, 'happy'], [RUSH + 0.6, 'happy'], [HAND, 'happy']])
+    const dadExpr = pick<Expr>(t, [[0, 'surprised'], [LOOK, 'happy'], [HOLD, 'surprised'], [SMILE2, 'happy']])
     const momY = MT + 2
     const dadTop = GROUND - headH(dad)
     const momTop = momY - headH(mom) * 0.78
@@ -156,8 +156,6 @@ export const baby: SceneDef = {
         <Sweat t={t} t0={HOLD + 0.2} x={dadX - 22} y={dadTop + 18} />
         <Notes t={t} t0={SMILE2 + 0.2} t1={11.5} x={babyX} y={babyY - 10} n={2} />
         <Sparkle t={t} t0={SMILE2} x={babyX - 8} y={babyY - 4} />
-        <Hearts t={t} t0={SMILE2 + 0.3} x={babyX} y={babyY - 18} n={3} />
-        <Hearts t={t} t0={10.2} x={HIPX + 60} y={momTop - 4} n={4} />
         <Bubble t={t} t0={0.3} t1={RUSH} at={HIPX + 22} y={momTop - 18} text="쌔근쌔근…" size={12} />
         <Bubble t={t} t0={RUSH + 0.5} t1={ARR + 0.4} at={Math.min(dadX - 6, 300)} tail="right" y={dadTop - 14} text="여보!" />
         <Bubble t={t} t0={LOOK + 0.2} t1={HAND - 0.3} at={DADX - 6} tail="right" y={dadTop - 14} text="우리 아기…!" />

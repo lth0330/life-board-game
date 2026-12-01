@@ -2,7 +2,7 @@
 import { Actor, FrontActor, GROUND, castAt, headH, type Cast, type SceneDef } from './Stage'
 import { Restaurant } from './Backdrops'
 import { Chopsticks, FrontStool, Plate, SeatedLegs, Stool, Table } from './Props'
-import { Bubble, Hearts, Sparkle, Steam, Sweat } from './Fx'
+import { Bubble, Sparkle, Steam, Sweat } from './Fx'
 import { ease, keys, pick, seg } from './kit'
 import type { SidePose } from '../art/SideCharacter'
 import { sitLift } from './poses'
@@ -54,7 +54,7 @@ export const eat: SceneDef = {
     }
     const S = people.map((_, i) => st(i))
     const seatTop = (c: Cast) => GROUND - lift(c) - (headH(c) - 22)
-    const expr = (i: number): Expr => S[i].blow ? 'surprised' : pick<Expr>(t, [[0, 'happy'], [START, 'normal'], [3.4 + i * 0.7, i === 0 ? 'love' : 'happy'], [STOP, 'happy']])
+    const expr = (i: number): Expr => S[i].blow ? 'surprised' : pick<Expr>(t, [[0, 'happy'], [START, 'normal'], [3.4 + i * 0.7, i === 0 ? 'happy' : 'happy'], [STOP, 'happy']])
     const stick = (i: number) => {
       const k = S[i].pose.armN?.[1] ?? 0
       // 손이 접시 쪽이면 끝이 아래로, 입 쪽이면 입을 향해
@@ -68,8 +68,8 @@ export const eat: SceneDef = {
         <clipPath id="eat-mid"><rect x="0" y="0" width="320" height={GROUND - 27} /></clipPath>
         <g clipPath="url(#eat-mid)"><g transform={`translate(0 ${S[2].chew ? -1.5 * Math.max(0, Math.sin(t * 18)) : 0})`}><FrontActor c={people[2]} x={MX} y={GROUND + 12} size={60} expr={expr(2)} pose="table" /></g></g>
         <SeatedLegs c={people[2]} x={MX} y={GROUND} />
-        <Stool x={seat[0].x - 6} y={GROUND} h={28 + lift(people[0])} />
-        <Stool x={seat[1].x + 6} y={GROUND} color="#5E8FC9" h={28 + lift(people[1])} />
+        <Stool x={seat[0].x - 6} y={GROUND} h={28} />
+        <Stool x={seat[1].x + 6} y={GROUND} color="#5E8FC9" h={28} />
         <Actor c={people[0]} x={seat[0].x} y={GROUND - lift(people[0])} size={SIZE} pose={S[0].pose} expr={expr(0)} holding={stick(0)} noCane />
         <Actor c={people[1]} x={seat[1].x} y={GROUND - lift(people[1])} size={SIZE} flip pose={S[1].pose} expr={expr(1)} holding={stick(1)} noCane />
         <Table x={165} y={GROUND} w={150} h={TH} />
@@ -99,8 +99,6 @@ export const eat: SceneDef = {
         {/* 매워서 땀 */}
         <Sweat t={t} t0={4.6} x={seat[1].x - 14} y={seatTop(people[1]) + 14} />
         <Sweat t={t} t0={5.2} x={seat[1].x - 18} y={seatTop(people[1]) + 18} />
-        <Hearts t={t} t0={3.6} x={seat[0].x - 20} y={seatTop(people[0]) + 10} />
-        <Hearts t={t} t0={7.6} x={seat[1].x + 10} y={seatTop(people[1]) + 6} n={2} />
         <Bubble t={t} t0={0.2} t1={1.4} x={seat[0].x + 20} y={seatTop(people[0]) - 14} text="와, 떡볶이!" />
         <Bubble t={t} t0={2.2} t1={3.3} x={seat[0].x + 18} y={seatTop(people[0]) - 14} text="후~ 후~" size={13} />
         <Bubble t={t} t0={3.5} t1={4.6} x={seat[0].x + 16} y={seatTop(people[0]) - 14} text="맛있다!" />
