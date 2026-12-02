@@ -38,7 +38,9 @@ export function rememberAccount(loginId: string | null) {
 }
 
 export const makeSlot = (state: GameState): SaveSlot => ({ version: SAVE_VERSION, savedAt: Date.now(), state })
-const valid = (s: SaveSlot | null | undefined): SaveSlot | null => (s && s.version === SAVE_VERSION && s.state ? (fixOldGame(s.state), s) : null) // 예전 저장도 가방으로 (2026-11-02)
+// 한 기기에서 사람 여럿이 하던 예전 저장은 버림 (12-02 사용자: 한 기기 여럿 하기를 없앰. 온라인 게임은 이 기기에 저장 안 함)
+const localMulti = (st: GameState) => !st.settings?.online && st.players.filter((p) => p.human).length > 1
+const valid = (s: SaveSlot | null | undefined): SaveSlot | null => (s && s.version === SAVE_VERSION && s.state && !localMulti(s.state) ? (fixOldGame(s.state), s) : null) // 예전 저장도 가방으로 (2026-11-02)
 
 // 로그인 없이(손님) 하는 게임은 이 기기에만 저장 (11-29 사용자: 와이파이 없이 폰으로 하다 새로고침하면 게임 밖으로 나가짐). 아이디엔 @를 못 써서 계정 저장과 안 겹침
 export const GUEST = '@guest'

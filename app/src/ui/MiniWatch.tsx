@@ -8,7 +8,7 @@ import { WATCHABLE, type MiniView } from './miniView'
 // remote: 다른 기기 사람 (받은 장면) · ai: 이 기기에서 흉내 내는 장면 (결과는 이미 정해짐) · local: 이 기기 다음 차례 사람
 export interface Watcher {
   id: number; name: string; color: string; outfit: Outfit; age?: number
-  kind: 'remote' | 'ai' | 'local'
+  kind: 'remote' | 'ai'
   view?: MiniView | null // remote
   grade?: number // 끝난 결과 (remote·local은 끝났을 때, ai는 정해진 결과)
   level: number
@@ -255,8 +255,6 @@ export function MiniWatch({ game, people, startAt, seed, duel = false }: { game:
           grade = p.grade
         }
         const status = grade !== undefined ? (duel ? `${grade}점` : GRADE[grade] ?? '')
-          // 같은 기기 사람은 내가 끝난 뒤 차례로 함 → '준비 중…'이 아니라 '내 다음에 해요' (12-01 실사이트 시험)
-          : p.kind === 'local' ? '내 다음에 해요'
           : !p.go ? (p.ready ? '✅ 준비 완료' : view?.phase === 'help' ? '📖 설명서 보는 중' : view?.practice ? '🔁 연습 중' : '준비 중…') : !view || view.phase !== 'play' ? '시작!' : '하는 중…'
         const scene = p.go && view && view.phase !== 'ready' && view.phase !== 'help' && !view.practice && WATCHABLE.includes(game) && Object.keys(view).some((k) => k !== 'phase' && k !== 'practice' && k !== 'k')
         return (

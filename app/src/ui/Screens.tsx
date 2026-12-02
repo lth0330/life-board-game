@@ -12,7 +12,7 @@ import { Dresser } from './Dresser'
 import { Manual } from './Manual'
 
 export type Speed = 'fast' | 'normal' | 'slow'
-export interface SetupResult { name: string; names: string[]; humans: number; ai: number; difficulty: Difficulty; outfit: Outfit; teams?: (0 | 1)[]; theme?: MapTheme }
+export interface SetupResult { name: string; ai: number; difficulty: Difficulty; outfit: Outfit; teams?: (0 | 1)[]; theme?: MapTheme }
 
 // 왼쪽 위에 늘 같은 자리에 있는 뒤로 가기 버튼 (2026-10-22 사용자: 모든 화면에서)
 // 폰의 뒤로 버튼·뒤로 쓸기(브라우저 뒤로)도 지금 보이는 '‹' 버튼과 똑같이 (2026-10-22)
@@ -129,7 +129,7 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
           <div className="row"><button className="grow" onClick={onNew}>새로 하기</button><button className="grow" onClick={() => setConfirm(false)}>취소</button></div>
         </div>
       ) : (
-        <button className={`wide ${st ? 'secondary' : 'big'}`} onClick={() => (st ? setConfirm(true) : onNew())}>한 기기로 하기</button>
+        <button className={`wide ${st ? 'secondary' : 'big'}`} onClick={() => (st ? setConfirm(true) : onNew())}>혼자 하기 (AI와)</button>
       )}
       <button className="wide secondary" onClick={onOnline}>🌐 온라인으로 하기</button>
       {profile && <button className="wide secondary" onClick={onDress}>캐릭터 꾸미기</button>}
@@ -161,27 +161,25 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
   defaultName: string; outfit: Outfit; onStart: (o: SetupResult) => void; onBack: () => void; onOutfit: (o: Outfit) => void
 }) {
   const [name, setName] = useState(defaultName)
-  const [humans, setHumans] = useState(1)
-  const [names, setNames] = useState(['', '', ''])
   const [ai, setAi] = useState(3)
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [outfit, setOutfit] = useState(initialOutfit)
   const [dress, setDress] = useState(false)
   const [manual, setManual] = useState(false)
-  const maxAi = 4 - humans
-  const aiCount = Math.min(ai, maxAi)
-  // 팀전 (4명일 때): 자리마다 A/B. 처음엔 사람 2·AI 2면 사람 vs AI, 아니면 번갈아 (2026-10-21)
+  // 12-02 사용자: 한 기기에서 여럿이 하는 것은 없앰 → 늘 나 1명 + AI 1~3명
+  const aiCount = ai
+  // 팀전 (4명일 때 = AI 3명): 자리마다 A/B, 처음엔 번갈아 (2026-10-21)
   const [teamOn, setTeamOn] = useState(false)
   const [theme, setTheme] = useState<MapTheme | ''>('')
   const [teamPick, setTeamPick] = useState<(0 | 1)[] | null>(null)
-  const four = humans + aiCount === 4
-  const seatNames = [name || '나', ...Array.from({ length: humans - 1 }, (_, i) => names[i] || `친구${i + 1}`), ...Array.from({ length: aiCount }, (_, i) => `AI ${i + 1}`)]
-  const teams: (0 | 1)[] = teamPick && teamPick.length === 4 ? teamPick : humans === 2 ? [0, 0, 1, 1] : [0, 1, 0, 1]
+  const four = aiCount === 3
+  const seatNames = [name || '나', ...Array.from({ length: aiCount }, (_, i) => `AI ${i + 1}`)]
+  const teams: (0 | 1)[] = teamPick && teamPick.length === 4 ? teamPick : [0, 1, 0, 1]
   const teamOk = teams.filter((t) => t === 0).length === 2
   return (
     <Frame onBack={onBack}>
       <div className="setup-head">
-        <h1 className="jua">한 기기로 하기</h1>
+        <h1 className="jua">혼자 하기</h1>
         <button className="ghost-btn" onClick={() => setManual(true)}>설명서</button>
       </div>
       <div className="setup-me">
@@ -191,18 +189,8 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
         </button>
         <label className="field grow"><span>내 이름</span><input value={name} maxLength={8} onChange={(e) => setName(e.target.value)} /></label>
       </div>
-      <div className="field"><span>이 폰으로 같이 할 사람 (나 포함)</span>
-        <Choice value={humans} options={[[1, '혼자'], [2, '2명'], [3, '3명'], [4, '4명']]} onChange={(v) => { setHumans(v); setAi(Math.min(ai, 4 - v)) }} />
-      </div>
-      {humans > 1 && (
-        <div className="field"><span>같이 할 사람 이름</span>
-          {Array.from({ length: humans - 1 }, (_, i) => (
-            <input key={i} value={names[i]} maxLength={8} placeholder={`${i + 2}번 이름 (비우면 친구${i + 1})`} onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))} />
-          ))}
-        </div>
-      )}
       <div className="field"><span>AI 수</span>
-        <Choice value={aiCount} options={([0, 1, 2, 3] as number[]).filter((n) => n <= maxAi && n + humans >= 2).map((n) => [n, `${n}명`] as [number, string])} onChange={setAi} />
+        <Choice value={aiCount} options={[[1, '1명'], [2, '2명'], [3, '3명']]} onChange={setAi} />
       </div>
       {four && (
         <div className="field"><span>팀전 (2 대 2, 팀 점수 합계로 승부)</span>
@@ -225,8 +213,8 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
       <div className="field"><span>AI 난이도</span>
         <Choice value={difficulty} options={[['normal', '보통'], ['hard', '어려움']]} onChange={setDifficulty} />
       </div>
-      <button className="wide big" disabled={humans + aiCount < 2 || (four && teamOn && !teamOk)} onClick={() => onStart({ name, names: names.slice(0, humans - 1), humans, ai: aiCount, difficulty, outfit, teams: four && teamOn ? teams : undefined, theme: theme || undefined })}>게임 시작</button>
-      <button className="wide ghost" onClick={onBack}>뒤로</button>
+      <button className="wide big" disabled={four && teamOn && !teamOk} onClick={() => onStart({ name, ai: aiCount, difficulty, outfit, teams: four && teamOn ? teams : undefined, theme: theme || undefined })}>게임 시작</button>
+      {/* 뒤로는 왼쪽 위 화살표 하나만 (12-02: 로그인 화면과 같게) */}
       {dress && <Dresser value={outfit} onChange={(o) => { setOutfit(o); onOutfit(o) }} onDone={() => setDress(false)} />}
       {manual && <Manual onClose={() => setManual(false)} />}
     </Frame>

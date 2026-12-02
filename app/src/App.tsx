@@ -258,7 +258,7 @@ export default function App() {
           if (profile) { deleteLocalGame(profile.loginId); pending.current = null; flush() } else deleteLocalGame(GUEST)
           setSlot(null)
           setGame(createGame({
-            humanName: o.name, humanNames: o.names, humans: o.humans, aiCount: o.ai, outfits: [o.outfit], teams: o.teams,
+            humanName: o.name, humans: 1, aiCount: o.ai, outfits: [o.outfit], teams: o.teams,
             settings: { startAdult: false, difficulty: o.difficulty, theme: o.theme },
           }))
           setScreen('play')
@@ -322,7 +322,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     next.banner = null
     next.speech = null
     fn(next)
-    // 같은 순간에 여러 번 부르면(한 기기 여럿이 대회 '준비 완료' 등) 앞의 결과 위에 이어서 적용 (12-01: 마지막 사람만 남아 대회가 시작 안 되던 것)
+    // 같은 순간에 여러 번 부르면 앞의 결과 위에 이어서 적용 (12-01: 한 기기 여럿이 대회 '준비 완료'를 누를 때 마지막 사람만 남아 대회가 시작 안 되던 것)
     gameRef.current = next
     setGame(next)
   }, [setGame])
@@ -518,7 +518,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     if (!contest || !game.mini) return []
     return game.players.filter((q) => q.id !== me && !(me === null && isMine(q.id)) && (!duelIds || duelIds.includes(q.id))).map((q) => ({
       id: q.id, name: q.name, color: q.color, outfit: q.outfit, age: ageOf(game, q),
-      kind: !q.human ? 'ai' : isMine(q.id) ? 'local' : 'remote',
+      kind: !q.human ? 'ai' : 'remote',
       view: online?.miniViews?.[q.id]?.k === contest.seed ? online?.miniViews?.[q.id] : null,
       grade: !q.human || !contest.queue.includes(q.id) ? contest.results[q.id] : undefined,
       ready: !q.human || !!contest.ready?.includes(q.id), go: !!contest.go,
