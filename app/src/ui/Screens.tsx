@@ -85,8 +85,8 @@ export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { 
   const [manual, setManual] = useState(false)
   return (
     // 12-01 사용자: 설명서·설명 문장·버전이 화면을 너무 차지함 → 설명 문장은 빼고, 설명서·설치·버전은 화면 맨 아래 작은 한 줄로
-    <Frame foot={<><div className="menu-links"><button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button><InstallButton /></div><p className="app-version">버전 {APP_VERSION}</p></>}>
-      <button className="admin-gear" aria-label="관리자 설정" onClick={onAdmin}>⚙️</button>
+    <Frame foot={<><div className="menu-links"><button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button><InstallButton /></div><span className="foot-ver"><p className="app-version">버전 {APP_VERSION}</p><button className="admin-gear" aria-label="관리자 설정" title="관리자" onClick={onAdmin}>⚙</button></span></>}>
+      {/* 관리자 톱니: 오른쪽 위에 떠 있으면 뜻 모를 회색 점 같아서 맨 아래 버전 옆으로 (12-01 실사이트 시험) */}
       <div className="title-logo"><Logo size={340} /></div>
       {gameNotice && <p className="game-notice">📢 {gameNotice}</p>}
       {notice && <p className="bad center">{notice}</p>}
@@ -137,7 +137,8 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
       <div className="menu-links">
         {profile && <button className="wide ghost" onClick={onAccount}>내 계정</button>}
         <button className="wide ghost" onClick={() => setManual(true)}>게임 설명서</button>
-        <button className="wide ghost" onClick={onLogout}>{profile ? '로그아웃' : '처음 화면으로'}</button>
+        {/* 손님은 왼쪽 위 뒤로 화살표가 처음 화면으로 (12-01: 같은 일을 하는 '처음 화면으로'가 둘이었음) */}
+        {profile && <button className="wide ghost" onClick={onLogout}>로그아웃</button>}
         <InstallButton />
       </div>
       {manual && <Manual onClose={() => setManual(false)} />}

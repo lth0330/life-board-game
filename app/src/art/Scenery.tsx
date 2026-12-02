@@ -59,7 +59,8 @@ export function TitleScenery() {
       ))}
       <g transform="translate(950 410)"><path d="M0 40V0" stroke={K} strokeWidth="4" /><path d="M2 2h30l-8 9 8 9H2z" fill="#E2553B" stroke={K} strokeWidth="3" strokeLinejoin="round" /></g>
       {tree(40, 590, 1.3, 't4')}{tree(470, 600, 1.1, 't5')}{tree(980, 590, 1.2, 't6')}
-      {[[180, 600, '#FF7AA2'], [350, 590, '#FFD45C'], [640, 605, '#fff'], [820, 596, '#FF7AA2']].map(([x, y, c], i) => (
+      {/* 꽃: 폰(세로)에선 가운데 360~640만 보여서 끝에 걸린 꽃이 잘린 동그라미로 보였음 → 안쪽으로 (12-01) */}
+      {[[180, 600, '#FF7AA2'], [420, 596, '#FFD45C'], [575, 606, '#fff'], [820, 596, '#FF7AA2']].map(([x, y, c], i) => (
         <g key={i} transform={`translate(${x} ${y})`}><circle r="6" fill={c as string} stroke={K} strokeWidth="1.8" /><circle r="2.4" fill="#E2A92C" /></g>
       ))}
     </svg>

@@ -255,8 +255,9 @@ export function MiniWatch({ game, people, startAt, seed, duel = false }: { game:
           grade = p.grade
         }
         const status = grade !== undefined ? (duel ? `${grade}점` : GRADE[grade] ?? '')
-          : !p.go ? (p.ready ? '✅ 준비 완료' : view?.phase === 'help' ? '📖 설명서 보는 중' : view?.practice ? '🔁 연습 중' : '준비 중…')
-          : p.kind === 'local' ? '차례 기다리는 중' : !view || view.phase !== 'play' ? '시작!' : '하는 중…'
+          // 같은 기기 사람은 내가 끝난 뒤 차례로 함 → '준비 중…'이 아니라 '내 다음에 해요' (12-01 실사이트 시험)
+          : p.kind === 'local' ? '내 다음에 해요'
+          : !p.go ? (p.ready ? '✅ 준비 완료' : view?.phase === 'help' ? '📖 설명서 보는 중' : view?.practice ? '🔁 연습 중' : '준비 중…') : !view || view.phase !== 'play' ? '시작!' : '하는 중…'
         const scene = p.go && view && view.phase !== 'ready' && view.phase !== 'help' && !view.practice && WATCHABLE.includes(game) && Object.keys(view).some((k) => k !== 'phase' && k !== 'practice' && k !== 'k')
         return (
           <div key={p.id} className={`watch-card${grade !== undefined ? ` done g${duel ? (grade >= 80 ? 2 : grade >= 50 ? 1 : 0) : grade}` : ''}`} style={{ borderColor: p.color }}>

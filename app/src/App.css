@@ -1415,3 +1415,13 @@ button.objection { background: #FFE08A; }
 /* 배경 건물: 이름 있는 건물(우리 집·학교)보다 흐리고 살짝 푸르게 = 멀리 있는 배경 느낌 (12-01 사용자) */
 .street-bld img { filter: saturate(0.55) brightness(1.06) contrast(0.9); opacity: 0.92; }
 .sky-deco .sky-forest { position: absolute; left: 0; right: 0; top: calc(19% - 46px); height: 52px; background-repeat: repeat-x; background-position: 0 100%; background-size: auto 100%; }
+
+/* 로그인·회원가입: 칸 바로 아래 오류 (12-01) */
+.field .field-err { font-style: normal; font-size: 13px; margin: 0; }
+.title-foot .admin-gear { position: static; width: 26px; height: 32px; padding: 0; margin-left: -6px; font-size: 14px; opacity: 0.45; }
+.title-foot .menu-links button.wide.ghost { padding: 0 6px; }
+/* 게임 아래 기록 줄: 글은 작아도 누르는 곳은 40px쯤 (12-01 실사이트 시험: 높이 23) */
+.logbox-lines::before { content: ''; position: absolute; inset: -9px -4px; }
+/* 미니게임·대회 창이 떠 있을 땐 판 옆 버튼(지도·사람들…)을 숨김: 폰에서 창 옆으로 삐져나와 보였음 (12-01) */
+body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
+.title-foot .foot-ver { display: inline-flex; align-items: center; white-space: nowrap; }

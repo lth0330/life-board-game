@@ -216,7 +216,7 @@ export default function App() {
   if (screen === 'auth') {
     return (
       <Suspense fallback={<Frame><p className="center muted">불러오는 중…</p></Frame>}>
-        <AuthScreen initial={authMode} onDone={(me) => void onAuthed(me)} onBack={() => setScreen(afterAuth === 'online' ? 'menu' : 'title')} />
+        <AuthScreen initial={authMode} reason={afterAuth === 'online' ? '온라인은 로그인이 필요해요. 로그인 없이 하던 게임은 이 기기에 그대로 있어요' : undefined} onDone={(me) => void onAuthed(me)} onBack={() => setScreen(afterAuth === 'online' ? 'menu' : 'title')} />
       </Suspense>
     )
   }
