@@ -226,7 +226,6 @@ export default function App() {
         <MenuScreen
           profile={profile}
           slot={slot}
-          gameNotice={gameNotice}
           onContinue={() => { if (slot) { setGame(slot.state); setScreen('play') } }}
           onNew={() => setScreen('setup')} // 저장은 새 게임을 실제로 시작할 때 지움 (설정 화면에서 뒤로 가면 그대로)
           onOnline={() => (profile ? setScreen('online') : askLogin('login', 'online'))}

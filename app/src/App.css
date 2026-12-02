@@ -1399,7 +1399,7 @@ button.objection { background: #FFE08A; }
   .setup:has(.menu-hello) { padding-top: 12px; padding-bottom: 12px; }
   .setup.has-back:has(.menu-hello) { padding-top: 60px; }
   .setup-card:has(.menu-hello) { gap: 10px; padding: 16px 16px; }
-  .setup-card:has(.menu-hello) .logo-art { width: 200px !important; }
+  .setup-card:has(.menu-hello) .logo-art { width: min(100%, 320px) !important; }
   .menu-hello { padding: 6px 12px; }
   /* 꾸미기 옷 종류 7개를 두 줄로 (한 줄이면 오른쪽이 잘려 밀어야 보였음) */
   .dresser .scroll-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }

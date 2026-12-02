@@ -99,8 +99,8 @@ export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { 
 }
 
 // 메뉴: 이어 하기 / 새로 하기
-export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnline, onLogout, onDress, onAccount }: {
-  profile: Profile | null; slot: SaveSlot | null; gameNotice?: string; onContinue: () => void; onNew: () => void; onOnline: () => void; onLogout: () => void; onDress: () => void; onAccount: () => void
+export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogout, onDress, onAccount }: {
+  profile: Profile | null; slot: SaveSlot | null; onContinue: () => void; onNew: () => void; onOnline: () => void; onLogout: () => void; onDress: () => void; onAccount: () => void
 }) {
   const [manual, setManual] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -108,8 +108,8 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
   const p0 = st?.players[0]
   return (
     <Frame onBack={profile ? undefined : onLogout}>
-      <div className="title-logo"><Logo size={260} /></div>
-      {gameNotice && <p className="game-notice">📢 {gameNotice}</p>}
+      {/* 12-02 사용자: 메뉴(로그인 뒤)에선 공지 없이 그 자리까지 로고를 크게 (공지는 처음 화면에서 이미 봄) */}
+      <div className="title-logo"><Logo size={340} /></div>
       <div className="menu-hello">
         {profile && <Character outfit={profile.outfit} size={36} />}
         <div>
@@ -129,7 +129,7 @@ export function MenuScreen({ profile, slot, gameNotice, onContinue, onNew, onOnl
           <div className="row"><button className="grow" onClick={onNew}>새로 하기</button><button className="grow" onClick={() => setConfirm(false)}>취소</button></div>
         </div>
       ) : (
-        <button className={`wide ${st ? 'secondary' : 'big'}`} onClick={() => (st ? setConfirm(true) : onNew())}>혼자 하기 (AI와)</button>
+        <button className={`wide ${st ? 'secondary' : 'big'}`} onClick={() => (st ? setConfirm(true) : onNew())}>혼자 하기</button>
       )}
       <button className="wide secondary" onClick={onOnline}>🌐 온라인으로 하기</button>
       {profile && <button className="wide secondary" onClick={onDress}>캐릭터 꾸미기</button>}
@@ -171,11 +171,9 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
   // 팀전 (4명일 때 = AI 3명): 자리마다 A/B, 처음엔 번갈아 (2026-10-21)
   const [teamOn, setTeamOn] = useState(false)
   const [theme, setTheme] = useState<MapTheme | ''>('')
-  const [teamPick, setTeamPick] = useState<(0 | 1)[] | null>(null)
   const four = aiCount === 3
   const seatNames = [name || '나', ...Array.from({ length: aiCount }, (_, i) => `AI ${i + 1}`)]
-  const teams: (0 | 1)[] = teamPick && teamPick.length === 4 ? teamPick : [0, 1, 0, 1]
-  const teamOk = teams.filter((t) => t === 0).length === 2
+  const teams: (0 | 1)[] = [0, 1, 0, 1] // 나·AI 2 = A팀, AI 1·AI 3 = B팀
   return (
     <Frame onBack={onBack}>
       <div className="setup-head">
@@ -195,16 +193,8 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
       {four && (
         <div className="field"><span>팀전 (2 대 2, 팀 점수 합계로 승부)</span>
           <Choice value={teamOn} options={[[false, '각자'], [true, '팀전']]} onChange={setTeamOn} />
-          {teamOn && (
-            <div className="team-pick">
-              {seatNames.map((n, k) => (
-                <button key={k} className={`team-seat t${teams[k]}`} onClick={() => setTeamPick(teams.map((t, j) => (j === k ? (t ? 0 : 1) : t)) as (0 | 1)[])}>
-                  <b>{n}</b><span>{teams[k] ? 'B팀' : 'A팀'}</span>
-                </button>
-              ))}
-              {!teamOk && <p className="bad">두 명씩 나눠 주세요 (누르면 팀이 바뀌어요)</p>}
-            </div>
-          )}
+          {/* 12-02 사용자: 혼자 하기라 나 빼고 다 AI → 팀 고르는 칸은 없애고 정해진 팀만 보여 줌 */}
+          {teamOn && <p className="note center">{seatNames[0]} + {seatNames[2]} 팀 vs {seatNames[1]} + {seatNames[3]} 팀</p>}
         </div>
       )}
       <div className="field"><span>판 테마 (계절 미니게임·사건이 나와요)</span>
@@ -213,7 +203,7 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
       <div className="field"><span>AI 난이도</span>
         <Choice value={difficulty} options={[['normal', '보통'], ['hard', '어려움']]} onChange={setDifficulty} />
       </div>
-      <button className="wide big" disabled={four && teamOn && !teamOk} onClick={() => onStart({ name, ai: aiCount, difficulty, outfit, teams: four && teamOn ? teams : undefined, theme: theme || undefined })}>게임 시작</button>
+      <button className="wide big" onClick={() => onStart({ name, ai: aiCount, difficulty, outfit, teams: four && teamOn ? teams : undefined, theme: theme || undefined })}>게임 시작</button>
       {/* 뒤로는 왼쪽 위 화살표 하나만 (12-02: 로그인 화면과 같게) */}
       {dress && <Dresser value={outfit} onChange={(o) => { setOutfit(o); onOutfit(o) }} onDone={() => setDress(false)} />}
       {manual && <Manual onClose={() => setManual(false)} />}
