@@ -1,5 +1,6 @@
 // 미니게임·단계 끝 대회·같은 칸 만남(대결) (2026-10-29 game.ts에서 나눔)
 import { josa } from './josa'
+import { chipsOf, snapOf, type Snap } from './brief'
 import { STAT_NAMES, JOB_AFFINITY } from './data'
 import type { Rng } from './rng'
 import type { DuelId, GameState, MiniId, Player, StageId, StatKey, Suitor } from './types'
@@ -127,20 +128,23 @@ export function finishMini(s: GameState, value: number, who?: number) {
     }
     s.mini = null
     const p = s.players[id]
-    const start = s.logCount
+    const start = s.logCount, snap = snapOf(p)
     if (m.duel) { // 같은 칸 대결: 모두 끝나면 결과를 보이고 하던 차례를 이어감
       if (m.duel.coop) resolveCoop(s, m.duel.ids, results)
       else resolveDuel(s, 'timing', m.duel.ids, results)
-      showPop(s, p, start, 'medal', m.duel.coop ? '함께하기 결과' : '대결 결과')
+      showPop(s, p, start, 'medal', m.duel.coop ? '함께하기 결과' : '대결 결과', snap)
       resume(s)
       return
     }
+    const snaps = s.players.map(snapOf)
     resolveContest(s, m.game as MiniId, results, scores)
     // 결과 창은 모두의 등수를 보여 줌 (showPop은 한 사람 것만 모음). 다음 단계 첫 사건 창보다 먼저 보이게 나중에 넣음
     const lines = s.log.slice(-(s.logCount - start))
     const title = `${contestName(s, m.game)} 결과`
+    const rows = contestRows(s, lines, results, snaps) // 다음 단계 시작 돈(입학 축하금 등)이 섞이지 않게 먼저
     nextStage(s)
-    s.popup = { id: (s.popup?.id ?? 0) + 1, art: 'trophy', title, text: lines.map((l) => (l.playerId === null ? l.text : `${s.players[l.playerId].name}: ${l.text}`)).join('\n'), tone: 'good', playerId: p.id }
+    const raw = lines.map((l) => (l.playerId === null ? l.text : `${s.players[l.playerId].name}: ${l.text}`)).join('\n')
+    s.popup = { id: (s.popup?.id ?? 0) + 1, art: 'trophy', title, ...rows, raw, tone: 'good', playerId: p.id }
     return
   }
   const p = s.players[m.playerId]
@@ -151,10 +155,10 @@ export function finishMini(s: GameState, value: number, who?: number) {
     resume(s)
     return
   }
-  const miniStart = s.logCount
+  const miniStart = s.logCount, miniSnap = snapOf(p)
   if (m.duel) resolveDuel(s, m.game as DuelId, m.duel.ids, { ...m.duel.results, [p.id]: value })
   else miniReward(s, p, m.as ?? (m.game as MiniId), Math.max(0, Math.min(2, Math.round(value))), m.stake, m.target, m.game as MiniId, m.pay)
-  showPop(s, p, miniStart, 'medal', m.duel ? '대결 결과' : '미니게임 결과')
+  showPop(s, p, miniStart, 'medal', m.duel ? '대결 결과' : '미니게임 결과', miniSnap)
   resume(s)
 }
 
@@ -251,6 +255,23 @@ function resolveScored(s: GameState, game: MiniId, res: Record<number, number>, 
     } else if (rank === 3) { q.happy += 1; log(s, q.id, '3등! 행복 +1', 'good') }
     else log(s, q.id, `${rank}등`, 'info')
   })
+}
+
+// 대회 결과 창: 사람마다 한 줄 (12-03 사용자: '이태형 실패, 보리 실패, …' 한 줄로는 누가 됐는지 한눈에 안 보임)
+// 등수는 각자 기록('1등! …')에서, 결과는 성공·실패 또는 춤은 맞힌 비율, 상은 대회 전후로 바뀐 것
+function contestRows(s: GameState, lines: { playerId: number | null; text: string }[], res: Record<number, number>, snaps: Snap[]) {
+  const names = ['실패', '성공', '대성공']
+  const all = lines.filter((l) => l.playerId === null).map((l) => l.text).join(' ')
+  const rows = s.players.map((q) => {
+    const mine = lines.find((l) => l.playerId === q.id && /^\d등/.test(l.text))?.text
+    const pct = all.match(new RegExp(`${q.name} (\\d+)%`))?.[1]
+    return {
+      id: q.id, name: q.name, rank: mine ? Number(mine.match(/^(\d)/)![1]) : 0,
+      res: pct !== undefined ? `${pct}%` : names[res[q.id] ?? 0],
+      prize: chipsOf(snaps[q.id], q).map((c) => c.t).join(' '),
+    }
+  }).sort((a, b) => (a.rank || 9) - (b.rank || 9))
+  return { rows, text: rows.some((r) => r.rank > 0 && r.prize) ? '' : '상 받은 사람 없음' }
 }
 
 function resolveContest(s: GameState, game: MiniId, res: Record<number, number>, scores?: Record<number, number>) {

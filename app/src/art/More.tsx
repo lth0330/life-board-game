@@ -362,7 +362,8 @@ export function Roulette({ title, chance, ok, who, manual, onDone }: { title: st
 // hint: 내 사건이면 몇 초 뒤 닫히는지 줄어드는 막대로 (ms, 2026-10-31 사용자)
 // scene: 캐릭터 장면(11-28)이 있으면 그림 대신 장면. 누르면 장면을 넘기고 창을 닫음
 // onSkip: 장면 주인공만 보이는 '건너뛰기' (누르면 모든 기기에서 장면 없이 결과만, 11-28)
-export function EventPopup({ art, title, text, tone, who, hint = 0, onClose, scene, onSkip }: { art: string; title: string; text: string; tone: string; who: string; hint?: number; onClose: () => void; scene?: ReactNode; onSkip?: () => void }) {
+// chips: 바뀐 돈·행복·능력치 (12-03), rows: 대회 결과를 사람마다 한 줄 (12-03)
+export function EventPopup({ art, title, text, tone, who, hint = 0, onClose, scene, onSkip, chips, rows }: { art: string; title: string; text: string; tone: string; who: string; hint?: number; onClose: () => void; scene?: ReactNode; onSkip?: () => void; chips?: { t: string; good: boolean }[]; rows?: { name: string; res: string; prize: string; rank: number; me: boolean }[] }) {
   const draw = ART[art]
   const file = artFile(`event-${art}`) // 그림 파일이 있으면 그 그림 (2026-11-23)
   return (
@@ -375,8 +376,18 @@ export function EventPopup({ art, title, text, tone, who, hint = 0, onClose, sce
       )}</> : file ? <img src={file} width="150" height="125" alt="" draggable={false} style={{ objectFit: 'contain' }} />
         : draw && <svg viewBox="0 0 120 100" width="150" height="125" aria-hidden="true">{draw('')}</svg>}
       <b className="jua">{title}</b>
-      {who && <span className="muted">{who}</span>}
-      {text.split('\n').map((l, i) => <span key={i}>{l}</span>)}
+      {who && !rows && <span className="muted">{who}</span>}
+      {rows && (
+        <span className="pop-rows">
+          {rows.map((r) => (
+            <span key={r.name} className={`pop-row${r.rank > 0 && r.prize ? ' won' : ''}${r.me ? ' me' : ''}`}>
+              <i>{['', '🥇', '🥈', '🥉'][r.rank] ?? ''}</i><b>{r.name}</b><em>{r.res}</em><small>{r.prize}</small>
+            </span>
+          ))}
+        </span>
+      )}
+      {text && text.split('\n').map((l, i) => <span key={i}>{l}</span>)}
+      {chips && <span className="pop-chips">{chips.map((c) => <span key={c.t} className={c.good ? 'up' : 'down'}>{c.t}</span>)}</span>}
       {hint > 0 && <small className="pop-hint">닫기</small>}
       {hint > 0 && <i className="pop-timer" style={{ animationDuration: `${hint}ms` }} />}
     </button>

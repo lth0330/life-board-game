@@ -344,33 +344,47 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
 
 // 전체 지도 (2026-10-22 다시: 길이 이어진 진짜 지도 + 내 위치·다른 사람 위치·내 앞 칸 이동 숫자)
 // 판과 같은 자리 계산(갈래·지그재그)을 줄여서 그림. 아래에서 위로 걸어감
-const MAP_ROW = 80 // 깊이 1당 세로 px
+// 12-03 사용자: 지도가 너무 길어 스크롤해야 했음 → 창 높이에 맞춰 길 전체를 한 화면에 (칸을 작게, 글씨는 빼고 오른쪽에 색 설명)
 export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onClose: () => void }) {
   const st = s.stages[s.stageIdx]
   const zig = useMemo(() => zigOffsets(st), [st])
   const me = s.players[meId]
   const steps = useMemo(() => distancesFrom(st, me.pos, 999), [st, me.pos]) // 끝까지 몇 칸인지 (2026-10-22 사용자)
   const maxD = Math.max(...st.tiles.map((t) => t.d))
-  const height = maxD * MAP_ROW + 110
+  const span = Math.max(1, maxD - Math.min(0, ...st.tiles.map((t) => t.d))) // 청년은 대학 길이 0보다 아래(-9)에서 시작
+  // 지도 칸 높이를 재서 깊이 1당 세로 px를 정함
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [boxH, setBoxH] = useState(0)
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setBoxH(el.clientHeight))
+    ro.observe(el)
+    setBoxH(el.clientHeight)
+    return () => ro.disconnect()
+  }, [])
+  const pad = 22
+  const row = Math.max(6, Math.min(80, (Math.max(200, boxH) - 6 - pad * 2) / span)) // 6: 테두리
+  const height = span * row + pad * 2
+  const node = Math.max(14, Math.min(44, row * 0.9)) // 칸 크기 (px)
   // 가로: 판의 칸 자리(px)를 지도 폭(%)으로 줄임
   const xs = st.tiles.map((t) => tileX(t, zig) + 60)
   const minX = Math.min(...xs), maxX = Math.max(...xs)
-  const xOf = (i: number) => 14 + ((xs[i] - minX) / Math.max(1, maxX - minX)) * 70 // % (양 끝 칸의 숫자·얼굴 동그라미가 폰에서 잘리지 않게 14~84%)
-  const yOf = (i: number) => (maxD - st.tiles[i].d) * MAP_ROW + 60 // px
-  const meRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { meRef.current?.scrollIntoView({ block: 'center' }) }, [])
-  // 마우스로 눌러 끌어도 지도가 움직이게 (손가락은 원래 스크롤로 움직임, 2026-11-29 사용자)
-  const grab = useRef<{ y: number; top: number } | null>(null)
-  const onGrab = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return
-    e.preventDefault()
-    e.currentTarget.setPointerCapture(e.pointerId)
-    grab.current = { y: e.clientY, top: e.currentTarget.scrollTop }
-  }
-  const onGrabMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (grab.current) e.currentTarget.scrollTop = grab.current.top - (e.clientY - grab.current.y)
-  }
-  const onGrabEnd = () => { grab.current = null }
+  const xOf = (i: number) => 12 + ((xs[i] - minX) / Math.max(1, maxX - minX)) * 76 // %
+  const yOf = (i: number) => (maxD - st.tiles[i].d) * row + pad // px
+  // 오른쪽 색 설명: 이번 단계에 있는 칸 종류만 (이름이 같으면 하나로)
+  const legend = useMemo(() => {
+    // 색·그림이 같은 칸은 한 줄로 (미니게임은 게임 이름이 달라도 '미니게임')
+    const seen = new Map<string, { label: string; bg: string; fg: string; icon: string }>()
+    for (const t of st.tiles) {
+      const l = tileLook(t), icon = iconOf(t), key = `${l.bg}|${icon}`
+      const label = t.kind === 'mini' ? '미니게임' : l.label
+      const had = seen.get(key)
+      if (!had) seen.set(key, { label, bg: l.bg, fg: l.fg, icon })
+      else if (had.label !== label && !had.label.split(' · ').includes(label)) had.label += ` · ${label}`
+    }
+    return [...seen.values()].map((v) => [v.label, v] as const)
+  }, [st])
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet map-sheet" onClick={(e) => e.stopPropagation()}>
@@ -381,41 +395,49 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
         <div className="map-legend">
           <span><i className="lg-me" />나</span>
           <span><i className="lg-other" />다른 사람</span>
-          <span><b className="map-step">3</b>내 앞 칸 수 (점선: 주사위 한 번에 닿는 칸)</span>
+          <span><b className="map-step">3</b>내 앞 칸 수</span>
           <span className="muted">아래에서 위로 가요</span>
         </div>
-        <div className="map-scroll" onPointerDown={onGrab} onPointerMove={onGrabMove} onPointerUp={onGrabEnd} onPointerCancel={onGrabEnd}>
-        <div className="map-board" style={{ height }}>
-          <svg className="map-roads" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
-            {st.tiles.flatMap((t, i) => t.next.map((n) => (
-              <line key={`${i}-${n}`} x1={xOf(i)} y1={yOf(i)} x2={xOf(n)} y2={yOf(n)} className={`map-road${st.tiles[n].road === 'main' ? '' : ' side'}`} vectorEffect="non-scaling-stroke" />
-            )))}
-          </svg>
-          {st.tiles.map((t, i) => {
-            const look = tileLook(t)
-            const here = s.players.filter((p) => p.pos === i)
-            const mine = i === me.pos
-            const n = steps.get(i)
-            return (
-              <div key={i} ref={mine ? meRef : undefined} className={`map-node${mine ? ' me' : ''}${n && n <= 6 ? ' reach' : ''}${xOf(i) < 35 ? ' at-left' : ''}`} style={{ left: `${xOf(i)}%`, top: yOf(i), background: look.bg, color: look.fg }} title={look.label}>
-                <TileIcon kind={iconOf(t)} size={28} />
-                <span className="map-label">{look.label}</span>
-                {n && <b className="map-step">{n}</b>}
-                {t.point && t.kind !== 'point' && <em className="map-point">{t.point === 'shop' ? '상점' : '결혼식장'}</em>}
-                {here.length > 0 && (
-                  <span className="map-people">
-                    {here.map((p) => (
-                      <span key={p.id} className={`map-face${p.id === meId ? ' me' : ''}`} style={{ borderColor: p.color }} title={p.name}>
-                        <Character outfit={p.outfit} size={20} age={ageOf(s, p)} crop="head" />
+        <div className="map-body">
+          <div className="map-fit" ref={boxRef}>
+            <div className="map-board" style={{ height, ['--n' as string]: `${node}px` }}>
+              <svg className="map-roads" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
+                {st.tiles.flatMap((t, i) => t.next.map((n) => (
+                  <line key={`${i}-${n}`} x1={xOf(i)} y1={yOf(i)} x2={xOf(n)} y2={yOf(n)} className={`map-road${st.tiles[n].road === 'main' ? '' : ' side'}`} style={{ strokeWidth: Math.max(4, node * 0.35) }} vectorEffect="non-scaling-stroke" />
+                )))}
+              </svg>
+              {st.tiles.map((t, i) => {
+                const look = tileLook(t)
+                const here = s.players.filter((p) => p.pos === i)
+                const mine = i === me.pos
+                const n = steps.get(i)
+                // 상점·결혼식장은 크게 + 이름표 (12-03 사용자: 중요한 곳은 표시)
+                const place = t.point ? (t.point === 'shop' ? '상점' : '결혼식장') : null
+                return (
+                  <div key={i} className={`map-node${mine ? ' me' : ''}${n && n <= 6 ? ' reach' : ''}${xOf(i) < 35 ? ' at-left' : ''}${place ? ' place' : ''}${xOf(i) > 70 ? ' at-right' : ''}`} style={{ left: `${xOf(i)}%`, top: yOf(i), background: look.bg, color: look.fg }} title={look.label}>
+                    <TileIcon kind={iconOf(t)} size={Math.round(node * 0.72)} />
+                    {n && n <= 6 && <b className="map-step">{n}</b>}
+                    {place && <em className="map-point">{place}</em>}
+                    {here.length > 0 && (
+                      <span className="map-people">
+                        {here.map((p) => (
+                          <span key={p.id} className={`map-face${p.id === meId ? ' me' : ''}`} style={{ borderColor: p.color }} title={p.name}>
+                            <Character outfit={p.outfit} size={20} age={ageOf(s, p)} crop="head" />
+                          </span>
+                        ))}
                       </span>
-                    ))}
-                  </span>
-                )}
-                {mine && <span className="map-me-tag jua">나</span>}
-              </div>
-            )
-          })}
-        </div>
+                    )}
+                    {mine && <span className="map-me-tag jua">나</span>}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+          <ul className="map-key">
+            {legend.map(([label, l]) => (
+              <li key={label}><i style={{ background: l.bg, color: l.fg }}><TileIcon kind={l.icon} size={16} /></i>{label}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

@@ -328,10 +328,6 @@ function HoldKeys({ down, up }: { down: () => void; up: () => void }) {
   useKeys({ Space: down }, { Space: up })
   return <KeyHint>스페이스바를 꾹 누르고 있다가 떼요</KeyHint>
 }
-function ArrowKeys({ pick }: { pick: (a: string) => void }) {
-  useKeys({ ArrowUp: () => pick('↑'), ArrowDown: () => pick('↓'), ArrowLeft: () => pick('←'), ArrowRight: () => pick('→') })
-  return <KeyHint>방향키 ↑ ↓ ← →</KeyHint>
-}
 
 // 줄다리기 장면. pos 100이면 내가 이김
 function TugScene({ pos, left }: { pos: number; left: number }) {
@@ -558,16 +554,22 @@ function Dance({ level, outfit, age, onDone, report, exact }: { level: number; o
   }, [shown, len])
   const showing = shown < len
   useEffect(() => { report?.({ show: showing, seq: (showing ? [seq[shown]] : picked).map((a) => POSE_OF[a]), n: shown, m: len }) }, [showing, shown, picked, seq, len, report])
+  // 12-03 사용자: 잘못 고르면 되돌릴 수 없었음 → 되돌리기, 다 고르면 '완료'를 눌러야 끝 (마지막 것도 고칠 수 있게)
+  const [done, setDone] = useState(false)
   const pick = (a: string) => {
-    if (showing || picked.length >= len) return
-    const next = [...picked, a]
-    setPicked(next)
-    if (next.length === len) {
-      const right = next.filter((v, i) => v === seq[i]).length
-      const grade = right === len ? 2 : right >= len - 1 ? 1 : 0
-      setTimeout(() => onDone(exact ? grade + (right / len) * 0.5 : grade), 400)
-    }
+    if (showing || done || picked.length >= len) return
+    setPicked([...picked, a])
   }
+  const undo = () => { if (!done) setPicked(picked.slice(0, -1)) }
+  const finish = () => {
+    if (done || picked.length < len) return
+    setDone(true)
+    const right = picked.filter((v, i) => v === seq[i]).length
+    const grade = right === len ? 2 : right >= len - 1 ? 1 : 0
+    setTimeout(() => onDone(exact ? grade + (right / len) * 0.5 : grade), 400)
+  }
+  const key = (a: string) => () => { if (!showing) pick(a) }
+  useKeys({ ArrowUp: key('↑'), ArrowDown: key('↓'), ArrowLeft: key('←'), ArrowRight: key('→'), Backspace: () => { if (!showing) undo() }, Enter: () => { if (!showing) finish() } })
   return (
     <div className="mini-body">
       <p>{showing ? '춤 동작을 잘 보세요' : '본 순서대로 따라 하세요!'}</p>
@@ -575,11 +577,17 @@ function Dance({ level, outfit, age, onDone, report, exact }: { level: number; o
         {showing && <span className="dance-step">{shown + 1}번째 / {len}</span>}
         {showing
           ? <Character outfit={outfit} age={age} pose={POSE_OF[seq[shown]]} expr="happy" size={70} title={POSE_NAME[seq[shown]]} />
-          : picked.length < len ? <Character outfit={outfit} age={age} pose="idle" size={70} title="따라 할 차례" /> : <b className="jua mini-big">끝!</b>}
+          : !done ? <Character outfit={outfit} age={age} pose={picked.length ? POSE_OF[picked[picked.length - 1]] : 'idle'} size={70} title="따라 할 차례" /> : <b className="jua mini-big">끝!</b>}
       </div>
       <div className="mini-seq dance-seq">{Array.from({ length: len }, (_, i) => <span key={i}>{picked[i] ? <Character outfit={outfit} pose={POSE_OF[picked[i]]} size={14} /> : ''}</span>)}</div>
-      <div className="mini-grid dance-btns">{ARROWS.map((a) => <button key={a} disabled={showing} onClick={() => pick(a)} aria-label={POSE_NAME[a]}><Character outfit={outfit} pose={POSE_OF[a]} size={20} /><small>{POSE_NAME[a]}</small></button>)}</div>
-      <ArrowKeys pick={(a) => { if (!showing) pick(a) }} />
+      <div className="mini-grid dance-btns">{ARROWS.map((a) => <button key={a} disabled={showing || done || picked.length >= len} onClick={() => pick(a)} aria-label={POSE_NAME[a]}><Character outfit={outfit} pose={POSE_OF[a]} size={20} /><small>{POSE_NAME[a]}</small></button>)}</div>
+      {!showing && (
+        <div className="row dance-ctl">
+          <button className="grow secondary" disabled={done || !picked.length} onClick={undo}>↩ 되돌리기</button>
+          <button className="grow" disabled={done || picked.length < len} onClick={finish}>완료</button>
+        </div>
+      )}
+      <KeyHint>방향키 ↑↓←→ · ⌫ 지우기 · 엔터 완료</KeyHint>
     </div>
   )
 }

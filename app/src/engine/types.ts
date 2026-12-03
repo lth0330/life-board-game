@@ -265,7 +265,9 @@ export interface GameState {
   log: LogEntry[]
   logCount: number // 지금까지 남긴 기록 수 (팝업에 이번 칸 기록만 모으려고)
   sceneSkip?: string | null // 사건 장면을 주인공이 건너뜀 (11-28): 이 장면 키면 모든 기기에서 장면 없이 결과만
-  popup: { id: number; art: string; title: string; text: string; tone: 'good' | 'bad' | 'info'; playerId: number; scene?: string } | null // 칸 사건 팝업 (scene: 장면을 고를 문장이 글과 다를 때, 예: 행복 칸에서 고른 결과)
+  popup: { id: number; art: string; title: string; text: string; tone: 'good' | 'bad' | 'info'; playerId: number; scene?: string // 칸 사건 팝업 (scene: 장면을 고를 문장이 글과 다를 때, 예: 행복 칸에서 고른 결과)
+    raw?: string; chips?: { t: string; good: boolean }[] // 12-03: text는 핵심만 줄인 글, raw는 원래 기록, chips는 바뀐 돈·행복·능력치 등
+    rows?: { id: number; name: string; res: string; prize: string; rank: number }[] } | null // 대회 결과 표 (12-03)
   news?: { id: number; art: string; title: string; text: string; tone: 'good' | 'bad' | 'info'; playerId: number } | null // '지난 차례 뒤 일어난 일' 창 (칸 사건 창 뒤에 뜸)
   stockPrev: Record<Sector, number>
   summary?: string | null

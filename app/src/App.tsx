@@ -417,7 +417,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     if (!aiMini) sfx(game.popup.tone === 'bad' ? 'bad' : game.popup.art === 'money' ? 'coin' : 'pop')
   }, [game.popup, game.players])
   // 사건 창에 맞는 장면 ('지난 차례 뒤 일어난 일'은 모아 보여 주는 글이라 장면 없음). 장면 코드를 늦게 불러와도 뜨게 계산으로
-  const popScene = useMemo(() => (popShow && popShow.id > 0 && sceneMod ? sceneMod.pickScene(popShow.scene ?? popShow.text, stageOf(game).id) : null), [popShow, sceneMod]) // eslint-disable-line react-hooks/exhaustive-deps
+  const popScene = useMemo(() => (popShow && popShow.id > 0 && sceneMod ? sceneMod.pickScene(popShow.scene ?? popShow.raw ?? popShow.text, stageOf(game).id) : null), [popShow, sceneMod]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (popScene && popShow) scenePlayed.current.add(`${game.turn}|${popShow.playerId}|${popScene.entry.scene.id}`) }, [popScene, popShow]) // eslint-disable-line react-hooks/exhaustive-deps
   // 건너뛰기 (11-28 사용자): 장면 주인공이 누르면 모든 기기에서 장면 없이 결과만 (게임 상태 sceneSkip으로 알림)
   const popKey = popShow ? `p:${popShow.id}` : ''
@@ -855,8 +855,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       {popVisible && popShow && (
         suspense
-          ? <EventPopup art={popShow.art} title={popShow.text.match(/^\[(.+?)\]/)?.[1] ?? popShow.title} text="도전 중…" tone="info" who={game.players[popShow.playerId].name} onClose={() => setSuspense(false)} />
-          : <EventPopup art={popShow.art} title={popShow.title} text={popShow.text} tone={popShow.tone} who={game.players[popShow.playerId].name}
+          ? <EventPopup art={popShow.art} title={(popShow.raw ?? popShow.text).match(/^\[(.+?)\]/)?.[1] ?? popShow.title} text="도전 중…" tone="info" who={game.players[popShow.playerId].name} onClose={() => setSuspense(false)} />
+          : <EventPopup art={popShow.art} title={popShow.title} text={popShow.text} tone={popShow.tone} who={game.players[popShow.playerId].name} chips={popShow.chips} rows={popShow.rows?.map((r) => ({ ...r, me: isMine(r.id) && game.players[r.id].human }))}
               hint={popMine ? (popSceneOn && sceneMod ? sceneMod.sceneMs(popSceneOn.entry.scene.dur, 1, true, MY_POP_MS) : MY_POP_MS) : 0} onClose={() => setPopShow(null)}
               onSkip={popSceneOn && canSkip(popShow.playerId) ? () => run(['skipScene', popKey, popShow.playerId]) : undefined}
               scene={popSceneOn && sceneMod ? <sceneMod.ScenePlayer key={popShow.id} scene={popSceneOn.entry.scene} cast={sceneCast(popShow.playerId)} text={popSceneOn.line} speed={sceneSpeed(popShow.playerId)} /> : undefined} />

@@ -1,5 +1,6 @@
 import { bagFull, bagKind, bagLabel, bagName, bagOf, diceIn, fixOldBag, has, put, sabotagesIn, take } from './bag'
 import { josa } from './josa'
+import { briefPop, chipsOf, snapOf, type Snap } from './brief'
 import { BIZ_OPP, findBizEvent } from './bizEvents'
 import { buildStages, isEnd, maxDepth, walkAhead } from './board'
 import {
@@ -679,7 +680,7 @@ export function roll(s: GameState, bonus = 0, useCar = false, item: DiceItem | n
   const rng = rngOf(s)
   const st = stageOf(s)
   if (st.rolls && isEnd(tileOf(s, p))) {
-    const restStart = s.logCount
+    const restStart = s.logCount, restSnap = snapOf(p)
     s.lastRoll = rng.int(1, 6)
     s.dice = { value: s.lastRoll, id: (s.dice?.id ?? 0) + 1 }
     const k = rng.pick(STATS)
@@ -687,7 +688,7 @@ export function roll(s: GameState, bonus = 0, useCar = false, item: DiceItem | n
     p.money += scaleOf(s)
     log(s, p.id, `휴식 칸에서 쉬었다: ${STAT_NAMES[k]} +1, +${won(scaleOf(s))}`, 'good')
     if (rng.chance(0.25) && !bagFull(p)) giveChance(s, p, randomChance(rng)) // 가방이 꽉 찼으면 안 줌 (차례가 끝나는 중이라 묻지 않게)
-    showPop(s, p, restStart, 'rest', '휴식 칸')
+    showPop(s, p, restStart, 'rest', '휴식 칸', restSnap)
     endTurn(s)
     return
   }
@@ -1024,12 +1025,12 @@ const POP_ART: Record<string, string> = { work: 'money', special: 'card', dilemm
 const POP_TITLE: Record<string, string> = { work: '업무 칸', special: '특별 이벤트', dilemma: '양심 선택', money: '돈 칸', risk: '위기 칸', card: '랜덤이벤트', happy: '행복 칸', date: '연애 칸', mini: '미니게임' }
 
 // 사건 팝업: start 이후 남은 기록(내 것 + 모두에게 일어난 것)을 그림과 함께. 고를 게 있으면 선택 창이 대신 뜸
-export function showPop(s: GameState, p: Player, start: number, art: string, title: string) {
+export function showPop(s: GameState, p: Player, start: number, art: string, title: string, before?: Snap) {
   const n = s.logCount - start
   if (n <= 0 || s.pending || s.mini) return
   const lines = s.log.slice(-n).filter((l) => l.playerId === p.id || l.playerId === null)
   if (!lines.length) return
-  s.popup = { id: (s.popup?.id ?? 0) + 1, art, title, text: lines.map((l) => l.text).join('\n'), tone: lines.some((l) => l.tone === 'bad') ? 'bad' : lines[0].tone, playerId: p.id }
+  s.popup = { id: (s.popup?.id ?? 0) + 1, art, title, ...briefPop(lines.map((l) => l.text), before && chipsOf(before, p)), tone: lines.some((l) => l.tone === 'bad') ? 'bad' : lines[0].tone, playerId: p.id }
 }
 
 // 좋은 일 칸에서 나올 것: 청년 전에는 행복·능력치, 청년·중년은 돈·능력치·행복, 노년은 돈·행복
@@ -1048,7 +1049,7 @@ function land(s: GameState, restLeft = 0) {
   const rng = rngOf(s)
   const sc = scaleOf(s)
   const road = t.road
-  const logStart = s.logCount
+  const logStart = s.logCount, logSnap = snapOf(p)
   const theme = s.settings.theme
   // 테마 맵: 좋은 일·랜덤이벤트 칸의 약 1/4은 테마 사건 (2026-10-29 사용자)
   const kind = theme && (t.kind === 'good' || t.kind === 'card') && rng.chance(THEME_EVENT_CHANCE) ? 'theme' : t.kind === 'good' ? pickGood(s) : t.kind
@@ -1151,7 +1152,7 @@ function land(s: GameState, restLeft = 0) {
   }
   // 칸 사건 팝업: 고를 게 없으면 이번 칸 기록을 그림과 함께 보여 줌 (화면에서 저절로 꺼짐)
   if (kind === 'money') popTitle = isAdultStage(s) ? '보너스!' : '용돈!'
-  if (popArt) showPop(s, p, logStart, popArt, popTitle)
+  if (popArt) showPop(s, p, logStart, popArt, popTitle, logSnap)
   s.meetCheck = true
   resume(s)
 }
@@ -1671,7 +1672,7 @@ export function choose(s: GameState, optionId: string) {
   const sc = scaleOf(s)
   s.pending = null
   const spent0 = p.record.spent
-  const chooseStart = s.logCount
+  const chooseStart = s.logCount, chooseSnap = snapOf(p)
   switch (pd.type) {
     case 'afterRoll': {
       const d = (pd.data ?? {}) as { item?: DiceItem | null; bonus?: number }
@@ -2151,7 +2152,7 @@ export function choose(s: GameState, optionId: string) {
   const popBefore = s.popup?.id
   resume(s)
   if (resultLines.length && s.popup?.id === popBefore) {
-    s.popup = { id: (s.popup?.id ?? 0) + 1, art: TYPE_POP_ART[pd.type] ?? 'card', title: pd.title, text: resultLines.slice(-6).map((l) => l.text).join('\n'), tone: resultLines.some((l) => l.tone === 'bad') ? 'bad' : resultLines[0].tone, playerId: p.id }
+    s.popup = { id: (s.popup?.id ?? 0) + 1, art: TYPE_POP_ART[pd.type] ?? 'card', title: pd.title, ...briefPop(resultLines.slice(-6).map((l) => l.text), chipsOf(chooseSnap, p)), tone: resultLines.some((l) => l.tone === 'bad') ? 'bad' : resultLines[0].tone, playerId: p.id }
     // 행복 칸에서 크게 놀기·소소하게를 고르면 그 장소 장면 (11-30 사용자. 일하기는 장면 없이)
     if (pd.type === 'happyPick' && optionId !== 'work') s.popup.scene = (pd.data as { scene?: string }).scene
   }
@@ -2348,13 +2349,13 @@ function endTurn(s: GameState) {
     p.finished = true
     s.finishCount++
     p.finishOrder = s.finishCount
-    const goalStart = s.logCount
+    const goalStart = s.logCount, goalSnap = snapOf(p)
     const bonus = [0, 500, 300, 100, 0][s.finishCount] ?? 0
     p.money += bonus
     if (p.jobId === 'ceo' && p.bizKeep) sellCompany(s, p)
     payDebtsAtGoal(s, p)
     log(s, p.id, `${s.finishCount}번째로 골인!${bonus ? ` +${won(bonus)}` : ''}`, 'good')
-    showPop(s, p, goalStart, 'trophy', `${s.finishCount}등으로 골인!`)
+    showPop(s, p, goalStart, 'trophy', `${s.finishCount}등으로 골인!`, goalSnap)
     say(s, p, 'goal')
   }
   s.pending = null

@@ -554,6 +554,20 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .event-pop .pop-scene { width: 100%; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; }
 .event-pop .pop-scene svg { animation: none; }
 .event-pop .pop-scene { position: relative; }
+/* 12-03 사용자: 사건 창은 핵심만 → 바뀐 것은 작은 표시(칩), 대회 결과는 사람마다 한 줄 */
+.event-pop .pop-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+.event-pop .pop-chips span { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 15px; }
+.event-pop .pop-chips .up { background: #E3F4E6; color: #1F7A3A; }
+.event-pop .pop-chips .down { background: #FBE6E2; color: #B23A2A; }
+.event-pop .pop-rows { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 4px 0; }
+.event-pop .pop-row { display: grid; grid-template-columns: 26px 1fr auto; grid-template-areas: 'm n r' 'm p p'; align-items: center; column-gap: 6px; padding: 5px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.05); text-align: left; color: var(--ink-soft); }
+.event-pop .pop-row i { grid-area: m; font-style: normal; font-size: 20px; }
+.event-pop .pop-row b { grid-area: n; font-size: 17px; color: inherit; }
+.event-pop .pop-row em { grid-area: r; font-style: normal; font-weight: 700; }
+.event-pop .pop-row small { grid-area: p; font-size: 13px; }
+.event-pop .pop-row small:empty { display: none; }
+.event-pop .pop-row.won { background: #FFF3C9; color: var(--ink); }
+.event-pop .pop-row.me { outline: 3px solid #3B6FD9; }
 .event-pop .scene-skip { align-self: flex-end; margin: 3px 0 -6px; padding: 4px 10px; border-radius: 999px; background: rgba(42, 33, 24, 0.78); color: #fff; font-size: 14px; line-height: 1.2; cursor: pointer; }
 .event-pop .scene-skip:hover, .event-pop .scene-skip:focus-visible { background: var(--ink); outline: 2px solid #fff; }
 /* 상점 카테고리 */
@@ -1433,3 +1447,27 @@ button.objection { background: #FFE08A; }
 /* 미니게임·대회 창이 떠 있을 땐 판 옆 버튼(지도·사람들…)을 숨김: 폰에서 창 옆으로 삐져나와 보였음 (12-01) */
 body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .title-foot .foot-ver { display: inline-flex; align-items: center; white-space: nowrap; }
+/* 댄스 따라 하기: 되돌리기·완료 (12-03 사용자) */
+.dance-ctl { margin-top: 6px; }
+.dance-ctl button:disabled { opacity: 0.45; }
+/* 전체 지도 한 화면에 (12-03 사용자): 칸 크기는 --n(창 높이에 맞춰 계산), 글씨 없이 오른쪽에 색 설명 */
+.map-sheet { height: 90%; }
+.map-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 8px; margin-top: 6px; }
+.map-fit { flex: 1 1 auto; min-width: 0; min-height: 0; position: relative; overflow-y: auto; }
+.map-fit > .map-board { position: absolute; left: 0; right: 0; top: 0; } /* 지도 크기가 칸 높이를 키우지 않게 (재는 높이가 늘어나 아래가 잘렸음) */
+.map-board .map-node { width: var(--n); height: var(--n); margin: calc(var(--n) / -2) 0 0 calc(var(--n) / -2); border-radius: calc(var(--n) / 4); border-width: 2px; box-shadow: 0 2px 0 rgba(42, 33, 24, 0.4); }
+.map-board .map-node.reach { outline-width: 2px; outline-offset: 1px; }
+.map-board .map-node.me { outline-width: 3px; outline-offset: 2px; }
+.map-board .map-step { top: -8px; left: -8px; min-width: 16px; height: 16px; font-size: 10px; border-width: 2px; }
+.map-board .map-face { width: 20px; height: 20px; border-width: 2px; margin-left: -6px; }
+.map-board .map-face.me { width: 24px; height: 24px; }
+.map-board .map-people { top: -10px; right: -12px; }
+.map-board .map-me-tag { font-size: 11px; padding: 0 4px; left: -28px; }
+.map-board .map-node.at-left .map-me-tag { left: auto; right: -28px; }
+.map-board .map-node.place { width: calc(var(--n) * 1.5); height: calc(var(--n) * 1.5); margin: calc(var(--n) * -0.75) 0 0 calc(var(--n) * -0.75); border-width: 3px; z-index: 2; }
+.map-board .map-node.place svg { transform: scale(1.4); }
+.map-board .map-point { bottom: auto; top: 50%; left: calc(100% + 4px); transform: translateY(-50%); font-size: 12px; padding: 1px 6px; border-radius: 8px; border: 2px solid #fff; z-index: 3; }
+.map-board .map-node.place.at-right .map-point { left: auto; right: calc(100% + 4px); }
+.map-key { list-style: none; margin: 0; padding: 0; width: 92px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; font-size: 12px; overflow-y: auto; }
+.map-key li { display: flex; align-items: center; gap: 5px; line-height: 1.15; }
+.map-key i { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 6px; border: 2px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; }

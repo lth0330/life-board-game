@@ -16,7 +16,7 @@ it('단계가 끝날 때마다 대회를 하고, 끝나면 다음 단계로 간�
       finishMini(s, s.mini.game === 'dance' ? 2.5 : 2) // 대성공이면 1등 (춤은 맞힌 비율 점수: 2.5 = 100%)
       expect(s.stageIdx).toBe(stage + 1)
       expect(s.mini?.contest).toBeFalsy()
-      expect(s.popup?.text).toContain('나: 1등!')
+      expect(s.popup?.raw).toContain('나: 1등!')
       continue
     }
     if (s.pending && s.players[s.pending.playerId].human) { choose(s, aiChoose(s)); continue }
@@ -44,7 +44,8 @@ it('사람이 여럿이면 차례대로 하고, 모두 실패하면 상이 없�
   expect(s.stageIdx).toBe(0)
   finishMini(s, 0)
   expect(s.stageIdx).toBe(1)
-  expect(s.popup?.text).toContain('상이 없어요')
+  expect(s.popup?.raw).toContain('상이 없어요')
+  expect(s.popup?.rows?.length).toBe(s.players.length) // 12-03: 대회 결과는 사람마다 한 줄
 })
 
 it('사람이 여럿이면 동시에: 누가 먼저 끝내도 되고, 끝낸 사람은 다시 못 보냄', () => {
