@@ -154,7 +154,7 @@ const DECOR: Record<string, { w: number; h: number; body: ReactElement }> = {
   fence: { w: 190, h: 60, body: <g stroke={K} strokeWidth="3" strokeLinejoin="round" fill="#E9D3A8"><path d="M6 26h178M6 44h178" strokeWidth="8" stroke={K} /><path d="M6 26h178M6 44h178" strokeWidth="4" stroke="#E9D3A8" />{[10, 50, 90, 130, 170].map((x) => <path key={x} d={`M${x} 56V14l6-8 6 8v42z`} />)}</g> },
   rocks: { w: 110, h: 50, body: <g stroke={K} strokeWidth="3" strokeLinejoin="round"><path d="M8 44q2-22 24-26 20 2 22 26z" fill="#B9B5A6" /><path d="M48 44q4-30 32-32 22 6 22 32z" fill="#A5A294" /><path d="M60 22q8-6 16-4" stroke="#fff" strokeWidth="2.6" fill="none" opacity="0.6" /></g> },
   // 12-01 도시 배경: 길가 소품 (그림 파일 decor-*.webp, 코드 그림은 그림이 없을 때만 쓰는 단순한 자리표시)
-  lamp: { w: 70, h: 94, body: CITY_STUB },
+  lamp: { w: 36, h: 94, body: CITY_STUB }, // 12-03: 그림 오른쪽에 붙어 있던 옆 그림 조각(파란 지붕·검은 테두리)을 잘라 내 폭이 좁아짐
   busstop: { w: 160, h: 142, body: CITY_STUB },
   bench: { w: 120, h: 99, body: CITY_STUB },
   planter: { w: 110, h: 133, body: CITY_STUB },

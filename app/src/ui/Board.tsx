@@ -193,8 +193,10 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         put(`pk${i}${side}`, PARK[(dd * 7 + (side > 0 ? 3 : 0)) % PARK.length], side, t.d < fd + panD + 1 ? 420 : 330, 0.75)
       }
       // 갈림길 바로 앞 칸에만 신호등 하나 (12-01 사용자: 갈림길이 이어지는 곳에 여러 개 몰려 보였음)
-      if (!nearCam && !t.fork && t.next.some((n) => st.tiles[n].fork)) put(`tl${i}`, 'traffic', 1, 150, 0.8)
-      if (!nearCam && dd % 8 === 4) { const side = (dd / 8) % 2 ? 1 : -1; put(`bs${i}`, 'busstop', side, 200, 0.7); put(`bn${i}`, 'bench', -side, 190, 0.6) }
+      const light = !nearCam && !t.fork && t.next.some((n) => st.tiles[n].fork)
+      if (light) put(`tl${i}`, 'traffic', 1, 150, 0.8)
+      // 신호등 칸엔 정류장·벤치를 두지 않음 (12-03: 같은 자리에 겹쳐 신호등 머리만 지붕 위로 삐져나왔음)
+      if (!nearCam && !light && dd % 8 === 4) { const side = (dd / 8) % 2 ? 1 : -1; put(`bs${i}`, 'busstop', side, 200, 0.7); put(`bn${i}`, 'bench', -side, 190, 0.6) }
     }
   })
 
