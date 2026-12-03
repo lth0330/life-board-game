@@ -129,6 +129,16 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const w = Math.max(...xs) - ox + 120, h = Math.max(...ys) - oy + 120
     const seg = (r: { pts: [number, number][] }) => { const [a, b, c] = r.pts.map((q) => [q[0] - ox, q[1] - oy]); return c ? `M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}` : `M${a[0]} ${a[1]}L${b[0]} ${b[1]}` }
     const d = (k?: string) => roads.filter((r) => !k || r.kind === k).map(seg).join('')
+    // 횡단보도: 신호등이 서는 칸(갈림길 바로 앞)과 갈림길 사이 찻길에 흰 줄무늬 (12-03, 도시 판만)
+    const zebras: ReactElement[] = []
+    if (!theme) st.tiles.forEach((t, i) => {
+      if (!visible(t) || t.road !== 'main' || t.fork || t.d < fd + panD + 0.5) return
+      const f = t.next.find((n) => st.tiles[n].fork)
+      if (f === undefined) return
+      const [mx, my] = mid(C(t), C(st.tiles[f])), [fx, fy] = C(st.tiles[f]), [tx, ty] = C(t)
+      const ang = (Math.atan2(fy - ty, fx - tx) * 180) / Math.PI
+      zebras.push(<g key={`zb${i}`} transform={`translate(${mx - ox} ${my - oy}) rotate(${ang})`}>{[-52, -31, -10, 11, 32].map((y) => <rect key={y} x={-20} y={y} width={40} height={13} rx={2} className="road-zebra" />)}</g>)
+    })
     ground.push(
       <svg key="roads" className="road-net" style={{ left: ox, top: oy }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
@@ -139,6 +149,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         <path d={d()} className="road-asphalt" />
         <path d={d('main') + d('side')} className="road-line" />
         <path d={d('event')} className="road-line event" />
+        {zebras}
       </svg>,
     )
   }
@@ -318,6 +329,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       </div>
       <div className="camera">
         <div className="plane" style={{ transform: `rotateX(${TILT}deg)` }}>
+          {/* 12-03: 넓은 화면은 잔디가 하늘 대부분을 가려 숲 띠가 안 보임 → 잔디 양옆 끝에 숲 띠를 세움 (폰은 CSS로 숨김) */}
+          {!theme && artFile('backdrop-forest') && ['l', 'r'].map((k) => <div key={k} className={`plane-forest ${k}`} style={{ backgroundImage: `url(${artFile('backdrop-forest')})` }} />)}
           <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}{items}</div>
         </div>
       </div>

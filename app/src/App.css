@@ -800,6 +800,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .road-asphalt { stroke: #6E7584; stroke-width: 128px; }
 .road-line { stroke: #FFFFFF; stroke-width: 5px; stroke-dasharray: 26 22; stroke-linecap: butt !important; }
 .road-line.event { stroke: #FFD45C; } /* 이벤트 길은 노란 점선 */
+.road-net .road-zebra { fill: #F4F4F0; opacity: .92; } /* 횡단보도 (도시 판) */
 /* 칸: 진한 테두리 + 두께 + 윗면 반짝임 */
 /* 칸: 둥근 네모 정류장 판 (12-01 사용자: 반짝이·두꺼운 3D 대신 흰 띠 + 진한 선, 찻길 안에 들어오게 90%) */
 .tile { border: 6px solid var(--ink); border-radius: 26px; box-shadow: inset 0 0 0 7px #FFFFFF, 0 7px 0 var(--ink); transform: scale(0.9); }
@@ -895,7 +896,14 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
   .logbox { right: auto; width: max-content; max-width: 460px; } /* 짧은 기록이면 ▲ 버튼이 글 바로 옆에 */
   .logbox.open { width: 460px; }
   .hud.mini ~ .side-buttons, .side-buttons { top: 16px; }
+  /* 12-03: 잔디 먼 끝에 세운 숲 띠 (도시 판). 하늘 쪽 띠는 잔디에 가려 숨김 */
+  .board .plane-forest, .plane-forest.l, .plane-forest.r { display: block; }
+  .sky-deco .sky-forest { display: none; }
 }
+/* 잔디 옆 끝(판 앞뒤 방향)을 따라 세운 벽: 그림 가로 → 판의 앞뒤, 그림 세로 → 땅에서 위로 */
+.plane-forest { display: none; position: absolute; top: 0; width: 2280px; height: 150px; transform-origin: 0 0; transform: matrix3d(0,1,0,0, 0,0,-1,0, -1,0,0,0, 0,0,150,1); background-repeat: repeat-x; background-position: 0 100%; background-size: auto 100%; pointer-events: none; }
+.plane-forest.l { left: -900px; }
+.plane-forest.r { left: 2100px; }
 /* 넓은 화면에서 잔디가 판 밖에서 끊기지 않게 양옆으로 늘림 (2026-10-22) */
 .plane::before { content: ''; position: absolute; top: 0; bottom: -520px; left: -900px; right: -900px; background: var(--grass); pointer-events: none; }
 /* 11-29: 2400px → 900px. 사용자 폰에서 화면 일부가 가로 띠로 안 그려지던 것 = 폰 그래픽 메모리 부족
