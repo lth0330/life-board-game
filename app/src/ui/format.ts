@@ -11,4 +11,6 @@ export function playerLine(s: GameState, p: Player) {
 }
 
 // 테마 맵 고르기: 한 기기로 하기 설정·방 대기실 (2026-10-29). ''은 기본 판
+// 12-04 사용자: 계절 판은 보류(다시 할지 모름), 기본 판부터 완성 → 고르는 버튼만 숨김. 계절 판 코드는 그대로, true로 바꾸면 다시 보임
+export const THEME_PICK = false
 export const THEMES: [MapTheme | '', string][] = [['', '기본'], ['spring', '🌸 봄'], ['summer', '☀️ 여름'], ['autumn', '🍂 가을'], ['winter', '❄️ 겨울']]

@@ -64,7 +64,8 @@ const LANE = 250
 const OLD_DECOR = ['bush', 'flowers', 'pond', 'fence', 'rocks', 'tuft']
 const PARK = ['grove', 'bushes', 'flowerbed', 'fountain', 'slide', 'swing', 'grove', 'bushes']
 const STREET = ['bakery', 'office', 'mart', 'apt', 'cafe', 'villa', 'flower', 'clothes']
-const STREET_H: Record<string, number> = { bakery: 1.31, mart: 1.28, cafe: 1.37, apt: 1.71, flower: 1.35, office: 1.62, clothes: 1.46, villa: 1.57 }
+// 12-04: 이름 있는 건물처럼 비스듬히 본 그림(앞면 왼쪽 앞·오른쪽 옆면)으로 바꿈 → 좌우 뒤집지 않음(뒤집으면 방향이 어긋남)
+const STREET_H: Record<string, number> = { bakery: 1.17, mart: 1.04, cafe: 1.17, apt: 1.62, flower: 1.16, office: 1.42, clothes: 1.22, villa: 1.41 }
 const stand: CSSProperties = { transformOrigin: '50% 100%', transform: `rotateX(-${TILT}deg)` }
 
 interface Props {
@@ -183,8 +184,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         const kind = STREET[((dd / 5) | 0) * 2 % STREET.length + (bgSide > 0 ? 1 : 0)]
         const file = artFile(`street-${kind}`)
         const w = 190, h = w * STREET_H[kind]
-        const flip = ((dd / 5) | 0) % 2 === 1
-        if (file) items.push(<div key={`sb${i}`} className="bld street-bld" style={{ ...stand, left: cx + bgSide * 330 - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
+        if (file) items.push(<div key={`sb${i}`} className="bld street-bld" style={{ ...stand, left: cx + bgSide * 330 - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} /></div>)
       }
       // 빈 자리(이름 있는 건물·배경 건물·갈래 길이 없는 쪽)에 작은 공원 소품: 반쯤만 채워 숨통 (12-01 사용자)
       for (const side of [-1, 1]) {

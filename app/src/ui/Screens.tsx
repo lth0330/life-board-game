@@ -5,7 +5,7 @@ import { Logo } from '../art/Art'
 import { Character } from '../art/Character'
 import type { Outfit } from '../engine/outfit'
 import type { Difficulty, MapTheme } from '../engine/types'
-import { THEMES } from './format'
+import { THEMES, THEME_PICK } from './format'
 import type { Profile, SaveSlot } from '../storage'
 import { TitleScenery } from '../art/Scenery'
 import { Dresser } from './Dresser'
@@ -198,13 +198,13 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
           {teamOn && <p className="note center">{seatNames[0]} + {seatNames[2]} 팀 vs {seatNames[1]} + {seatNames[3]} 팀</p>}
         </div>
       )}
-      <div className="field"><span>판 테마 (계절 미니게임·사건이 나와요)</span>
+      {THEME_PICK && <div className="field"><span>판 테마 (계절 미니게임·사건이 나와요)</span>
         <Choice value={theme} options={THEMES} onChange={setTheme} tight />
-      </div>
+      </div>}
       <div className="field"><span>AI 난이도</span>
         <Choice value={difficulty} options={[['normal', '보통'], ['hard', '어려움']]} onChange={setDifficulty} />
       </div>
-      <button className="wide big" onClick={() => onStart({ name, ai: aiCount, difficulty, outfit, teams: four && teamOn ? teams : undefined, theme: theme || undefined })}>게임 시작</button>
+      <button className="wide big" onClick={() => onStart({ name, ai: aiCount, difficulty, outfit, teams: four && teamOn ? teams : undefined, theme: THEME_PICK ? theme || undefined : undefined })}>게임 시작</button>
       {/* 뒤로는 왼쪽 위 화살표 하나만 (12-02: 로그인 화면과 같게) */}
       {dress && <Dresser value={outfit} onChange={(o) => { setOutfit(o); onOutfit(o) }} onDone={() => setDress(false)} />}
       {manual && <Manual onClose={() => setManual(false)} />}
