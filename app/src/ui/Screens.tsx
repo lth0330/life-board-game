@@ -195,7 +195,8 @@ export function SetupScreen({ defaultName, outfit: initialOutfit, onStart, onBac
         <div className="field"><span>팀전 (2 대 2, 팀 점수 합계로 승부)</span>
           <Choice value={teamOn} options={[[false, '각자'], [true, '팀전']]} onChange={setTeamOn} />
           {/* 12-02 사용자: 혼자 하기라 나 빼고 다 AI → 팀 고르는 칸은 없애고 정해진 팀만 보여 줌 */}
-          {teamOn && <p className="note center">{seatNames[0]} + {seatNames[2]} 팀 vs {seatNames[1]} + {seatNames[3]} 팀</p>}
+          {/* 12-04 사용자: AI 번호 대신 '나 + AI vs AI 2명'처럼 짧게 */}
+          {teamOn && <p className="note center">{seatNames[0]} + AI vs AI 2명</p>}
         </div>
       )}
       {THEME_PICK && <div className="field"><span>판 테마 (계절 미니게임·사건이 나와요)</span>
