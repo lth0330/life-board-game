@@ -1496,3 +1496,11 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .map-board .map-point { z-index: 5; font-size: 13px; pointer-events: none; }
 /* 12-04 사용자: 노트북에서 좌우 잔디가 쓸데없이 넓음 → 넓은 화면은 판을 당겨 크게 (지평선을 기준으로 키워 하늘은 그대로, 아래쪽이 조금 잘림) */
 @media (min-width: 900px) and (min-aspect-ratio: 7/5) { .camera { transform: scale(1.22); transform-origin: 50% 12%; } }
+/* 하늘 그림(빌딩 줄)의 아래 끝을 판의 먼 끝(--hz, Board에서 잼)에 맞춤. 높이는 그대로 두고 위로 올려 윗부분 하늘만 잘림 (12-04) */
+.world .sky-deco .sky-scenery { top: calc(var(--hz, 19%) - 19%); }
+/* 폰이 아니면 잔디는 판 앞쪽만(먼 450px = 칸 3개쯤은 비움) → 그 위로 하늘 빌딩 줄이 보임. .horizon-mark가 잔디 끝 (12-04) */
+.horizon-mark { position: absolute; left: 0; right: 0; top: 450px; height: 0; pointer-events: none; }
+@media (min-width: 601px) {
+  .plane { background: transparent; }
+  .plane::before { top: 450px; }
+}

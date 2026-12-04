@@ -92,10 +92,27 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   useEffect(() => { setPan({ x: 0, y: 0 }) }, [focus.id, focusPos, s.stageIdx])
   useEffect(() => { if (!canPan) { drag.current = null; setDragging(false); setPan({ x: 0, y: 0 }) } }, [canPan])
   const panD = pan.y / 150 // 끌어서 옮긴 깊이
+  // 12-04 사용자: 판(잔디)의 먼 끝이 화면 맨 위까지 올라가 하늘의 빌딩 줄을 가림 → 폰이 아니면 잔디를 앞쪽 7.6칸까지만 깔고(.horizon-mark 자리)
+  // 그 높이를 재서 하늘 그림 아래 끝(지평선)을 맞춤. 잔디 밖으로 나가는 칸·건물은 그리지 않음 (폰은 예전 그대로)
+  const worldRef = useRef<HTMLDivElement>(null), planeRef = useRef<HTMLDivElement>(null)
+  const [hz, setHz] = useState<number | null>(null)
+  const [wideView, setWideView] = useState(() => window.innerWidth > 600)
+  useEffect(() => {
+    const fit = () => {
+      const w = worldRef.current, p = planeRef.current
+      const wide = window.innerWidth > 600
+      setWideView(wide)
+      if (!w || !p || !wide) { setHz(null); return }
+      setHz(Math.round(p.getBoundingClientRect().top - w.getBoundingClientRect().top))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
   const zig = useMemo(() => zigOffsets(st), [st])
   const xAt = (t: Tile) => tileX(t, zig) // 좁은 옆길은 지그재그 (칸끼리 안 겹치게)
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
-  const visible = (t: Tile) => t.d >= fd + panD - 2.5 && t.d <= fd + panD + 11
+  const visible = (t: Tile) => t.d >= fd + panD - 2.5 && t.d <= fd + panD + (wideView ? 7.2 : 11)
   const steps = showSteps ? distancesFrom(st, focusPos, 6) : new Map<number, number>()
   const items: ReactElement[] = []
   // 갈라진 길이 지나는 쪽에는 건물·나무를 더 바깥으로 밀어냄
@@ -216,8 +233,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       // → 한쪽마다 2칸에 하나(양쪽 번갈아), 이름 있는 건물과 같은 줄(보도 바로 뒤)에 세워 가게가 줄지어 선 거리처럼. 흐리게는 그대로)
       const namedAt = (x: Tile | undefined, side: number) => !!x && ((Math.round(x.d) % 4 === 2 && !x.fork && ((x.d / 4) % 2 ? 1 : -1) === side) || (!!x.point && (x.d % 2 ? 1 : -1) === side))
       const named = (side: number) => namedAt(t, side)
-      // 바로 뒤 칸에 이름 있는 건물이 있으면 그 앞을 가리지 않게 비움 (이름표가 가려졌음)
-      const namedBehind = (side: number) => namedAt(st.tiles.find((x) => x.road === 'main' && Math.round(x.d) === dd + 1), side)
+      // 바로 앞·뒤 칸에 이름 있는 건물이 있으면 비움 (앞이면 이름표를 가렸고, 뒤면 이름 있는 건물 뒤에 겹쳐 박혀 보였음 12-04 사용자)
+      const mainAt = (d: number) => st.tiles.find((x) => x.road === 'main' && Math.round(x.d) === d)
+      const namedBehind = (side: number) => namedAt(mainAt(dd + 1), side) || namedAt(mainAt(dd - 1), side)
       const bgSide = dd % 2 ? 1 : -1
       if (!named(bgSide) && !namedBehind(bgSide) && !sideBusy(t.d, bgSide) && t.d >= fd + panD) {
         const kind = STREET[(dd * 3 + (bgSide > 0 ? 1 : 0)) % STREET.length]
@@ -364,8 +382,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     setPan({ x, y })
   }
   const panned = Math.abs(pan.x) > 20 || Math.abs(pan.y) > 40
+  const worldStyle = { ...(groundFile ? { '--ground-img': `url(${groundFile})` } : {}), ...(hz !== null ? { '--hz': `${hz}px` } : {}) } as CSSProperties
   return (
-    <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}`} style={groundFile ? ({ '--ground-img': `url(${groundFile})` } as CSSProperties) : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
+    <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}`} ref={worldRef} style={worldStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
       <div className="sky-deco">
         <SkyScenery theme={theme} />
         {/* 12-04 사용자: 판 끝 숲 띠가 이상하게 붙어 보임 → 뺌 (하늘 그림의 먼 빌딩 줄만) */}
@@ -373,6 +392,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       </div>
       <div className="camera">
         <div className="plane" style={{ transform: `rotateX(${TILT}deg)` }}>
+          <div className="horizon-mark" ref={planeRef} />
           <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}{items}</div>
         </div>
       </div>
