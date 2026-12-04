@@ -8,6 +8,12 @@ import { KeyHint, rand, shuffle, useKeys } from './MiniGames'
 
 type GameProps = { level: number; onDone: (v: number) => void }
 const L3 = <T,>(level: number, a: [T, T, T]) => a[Math.max(0, Math.min(2, level))]
+// 12-04 사용자: 게임이 너무 쉬움 → 화면에서 한 단계 어렵게(level + 1, 3 = '어려움'보다 더). 성공 기준(gradeOf 등)은 L3 그대로, 속도·시간·개수는 LX
+export const LX = (level: number, a: number[]) => {
+  if (level < 3 || a.length > 3) return a[Math.max(0, Math.min(a.length - 1, level))]
+  const d = a[2] + (a[2] - a[1]) * 0.6
+  return a.every(Number.isInteger) ? Math.round(d) : Math.round(d * 1000) / 1000
+}
 const gradeOf = (n: number, goal: number, great: number) => (n >= great ? 2 : n >= goal ? 1 : 0)
 
 export const JOB_HOW: Record<string, string> = {
@@ -93,7 +99,7 @@ function useClock(end: number, onEnd: () => void) {
 // ── 운동선수: 복싱 ──
 function Boxing({ level, onDone }: GameProps) {
   const TOTAL = 8
-  const limit = L3(level, [1.3, 1.0, 0.8])
+  const limit = LX(level, [1.3, 1.0, 0.8])
   const moves = useMemo(() => Array.from({ length: TOTAL }, () => (Math.random() < 0.3 ? 'open' : Math.random() < 0.5 ? 'L' : 'R') as 'L' | 'R' | 'open'), [])
   const r = useRounds(TOTAL, limit, (n) => onDone(gradeOf(n, L3(level, [5, 6, 6]), L3(level, [7, 7, 8]))), 500)
   const m = moves[Math.min(r.i, TOTAL - 1)]
@@ -124,7 +130,7 @@ const SIDES = ['왼쪽', '가운데', '오른쪽']
 const PATTERNS = [[0, 1, 0, 1, 0, 1], [0, 1, 2, 0, 1, 2], [0, 0, 1, 0, 0, 1], [0, 1, 1, 0, 1, 1], [0, 0, 1, 1, 0, 0], [0, 1, 2, 1, 0, 1]]
 function Tactic({ level, onDone }: GameProps) {
   const TOTAL = 5
-  const limit = L3(level, [9, 7, 5])
+  const limit = LX(level, [9, 7, 5])
   const qs = useMemo(() => shuffle(PATTERNS).slice(0, TOTAL).map((pt) => { const map = shuffle([0, 1, 2]); return pt.map((x) => map[x]) }), [])
   const r = useRounds(TOTAL, limit, (n) => onDone(gradeOf(n, L3(level, [3, 3, 4]), 5)))
   const q = qs[Math.min(r.i, TOTAL - 1)]
@@ -149,8 +155,8 @@ function Tactic({ level, onDone }: GameProps) {
 const COLORS = [['빨간', '#E0503A'], ['파란', '#3A7BE0'], ['초록', '#3AA65A'], ['노란', '#F2C230'], ['보라', '#8A5AD0']] as const
 function Suspect({ level, onDone }: GameProps) {
   const TOTAL = 5
-  const limit = L3(level, [7, 5, 4])
-  const size = L3(level, [6, 9, 12])
+  const limit = LX(level, [7, 5, 4])
+  const size = LX(level, [6, 9, 12])
   const qs = useMemo(() => Array.from({ length: TOTAL }, () => {
     const hat = rand(5), shirt = rand(5)
     const people: [number, number][] = [[hat, shirt]]
@@ -183,8 +189,8 @@ function Suspect({ level, onDone }: GameProps) {
 // ── 소방관: 불 끄기 ──
 const FIRE_T = 12
 function Fire({ level, onDone }: GameProps) {
-  const every = L3(level, [0.95, 0.75, 0.6])
-  const life = L3(level, [3.0, 2.4, 1.9])
+  const every = LX(level, [0.95, 0.75, 0.6])
+  const life = LX(level, [3.0, 2.4, 1.9])
   const fires = useMemo(() => {
     const r: { id: number; at: number; win: number }[] = []
     const freeAt = Array(6).fill(0)
@@ -233,8 +239,8 @@ const BEAT = 0.6
 const BEATS = 12
 const BEAT0 = 1.2
 function Cpr({ level, onDone }: GameProps) {
-  const tol = L3(level, [0.16, 0.12, 0.09])
-  const hideFrom = L3(level, [99, 5, 4]) // 몇 번째 박자부터 원을 숨기나
+  const tol = LX(level, [0.16, 0.12, 0.09])
+  const hideFrom = LX(level, [99, 5, 4]) // 몇 번째 박자부터 원을 숨기나
   const hitRef = useRef<Set<number>>(new Set())
   const missRef = useRef(0)
   const [flash, setFlash] = useState<{ ok: boolean; n: number } | null>(null)
@@ -278,7 +284,7 @@ const MIXES: { pair: [string, string]; color: string }[] = [
 ]
 function Lab({ level, onDone }: GameProps) {
   const TOTAL = 5
-  const limit = L3(level, [8, 6, 4.5])
+  const limit = LX(level, [8, 6, 4.5])
   const qs = useMemo(() => shuffle(MIXES).slice(0, TOTAL).map((m) => ({ m, opts: shuffle([m, ...shuffle(MIXES.filter((x) => x !== m)).slice(0, 3)]) })), [])
   const r = useRounds(TOTAL, limit, (n) => onDone(gradeOf(n, L3(level, [3, 4, 4]), 5)))
   const q = qs[Math.min(r.i, TOTAL - 1)]
@@ -303,8 +309,8 @@ const FOODS: Record<string, string> = { bun: '🍞', meat: '🥩', cheese: '🧀
 const FOOD_NAME: Record<string, string> = { bun: '빵', meat: '고기', cheese: '치즈', lettuce: '양상추', tomato: '토마토' }
 function Burger({ level, onDone }: GameProps) {
   const TOTAL = 4
-  const mid = L3(level, [2, 3, 4])
-  const limit = L3(level, [9, 8, 7])
+  const mid = LX(level, [2, 3, 4])
+  const limit = LX(level, [9, 8, 7])
   const orders = useMemo(() => Array.from({ length: TOTAL }, () => ['bun', ...Array.from({ length: mid }, () => ['meat', 'cheese', 'lettuce', 'tomato'][rand(4)]), 'bun']), [mid])
   const r = useRounds(TOTAL, limit, (n) => onDone(gradeOf(n, 3, 4)), 600)
   const [stack, setStack] = useState<string[]>([])
@@ -336,8 +342,8 @@ function Burger({ level, onDone }: GameProps) {
 // ── 회사원: 결재 도장 ──
 function Stamp({ level, onDone }: GameProps) {
   const DOCS = 6
-  const dur = L3(level, [2.2, 1.8, 1.45])
-  const zone = L3(level, [22, 16, 11])
+  const dur = LX(level, [2.2, 1.8, 1.45])
+  const zone = LX(level, [22, 16, 11])
   const hitRef = useRef<Map<number, boolean>>(new Map())
   const [, setN] = useState(0)
   const t = useClock(DOCS * dur, () => onDone(gradeOf([...hitRef.current.values()].filter(Boolean).length, L3(level, [4, 4, 5]), 6)))
@@ -367,8 +373,8 @@ function Stamp({ level, onDone }: GameProps) {
 
 // ── 공무원: 번호표 ──
 function Ticket({ level, onDone }: GameProps) {
-  const N = L3(level, [9, 9, 12])
-  const limit = L3(level, [11, 9, 10])
+  const N = LX(level, [9, 9, 12])
+  const limit = LX(level, [11, 9, 10])
   const nums = useMemo(() => shuffle(Array.from({ length: N }, (_, k) => k + 1)), [N])
   const [next, setNext] = useState(1)
   const [penalty, setPenalty] = useState(0)
@@ -400,9 +406,9 @@ function Ticket({ level, onDone }: GameProps) {
 // ── 교사: 채점 ──
 function Grade({ level, onDone }: GameProps) {
   const TOTAL = 8
-  const limit = L3(level, [3.2, 2.5, 2.0])
+  const limit = LX(level, [3.2, 2.5, 2.0])
   const qs = useMemo(() => Array.from({ length: TOTAL }, () => {
-    const a = 2 + rand(L3(level, [8, 12, 15])), b = 2 + rand(L3(level, [8, 12, 15]))
+    const a = 2 + rand(LX(level, [8, 12, 15])), b = 2 + rand(LX(level, [8, 12, 15]))
     const ok = Math.random() < 0.5
     const off = ok ? 0 : (Math.random() < 0.5 ? -1 : 1) * (1 + rand(L3(level, [3, 2, 1])))
     return { a, b, ans: a + b + off, ok }
@@ -428,7 +434,7 @@ function Grade({ level, onDone }: GameProps) {
 const CODE = ['const life = start()', 'if (happy) smile()', 'for (const day of days)', '  work(day)', 'save(money)', 'return dream']
 function Bug({ level, onDone }: GameProps) {
   const TOTAL = 12
-  const up = L3(level, [1.15, 0.9, 0.72])
+  const up = LX(level, [1.15, 0.9, 0.72])
   const gap = 0.3
   const items = useMemo(() => { const r: { line: number; good: boolean }[] = []; for (let k = 0; k < TOTAL; k++) { let l = rand(6); if (r[k - 1]?.line === l) l = (l + 1 + rand(5)) % 6; r.push({ line: l, good: k > 1 && Math.random() < 0.25 }) } return r }, [])
   const tapped = useRef<Map<number, boolean>>(new Map())
@@ -475,8 +481,8 @@ const FACTS: [string, string[], (v: string) => string][] = [
 ]
 function Objection({ level, onDone }: GameProps) {
   const TOTAL = 5
-  const read = L3(level, [7, 5.5, 4.5])
-  const limit = L3(level, [5, 4, 3])
+  const read = LX(level, [7, 5.5, 4.5])
+  const limit = LX(level, [5, 4, 3])
   const facts = useMemo(() => FACTS.map(([, vs]) => vs[rand(vs.length)]), [])
   const qs = useMemo(() => Array.from({ length: TOTAL }, () => {
     const f = rand(FACTS.length)
@@ -515,8 +521,8 @@ function Objection({ level, onDone }: GameProps) {
 const ARROWS = ['←', '↑', '↓', '→']
 function Idol({ level, onDone }: GameProps) {
   const TOTAL = 5
-  const len = L3(level, [3, 4, 5])
-  const limit = L3(level, [4.5, 4, 3.6])
+  const len = LX(level, [3, 4, 5])
+  const limit = LX(level, [4.5, 4, 3.6])
   const seqs = useMemo(() => Array.from({ length: TOTAL }, () => Array.from({ length: len }, () => rand(4))), [len])
   const r = useRounds(TOTAL, limit, (n) => onDone(gradeOf(n, L3(level, [3, 4, 4]), 5)))
   const [pos, setPos] = useState(0)
@@ -556,7 +562,7 @@ const LINES: [string, string, string, string][] = [
 ]
 function Lines({ level, onDone }: GameProps) {
   const TOTAL = 5
-  const show = L3(level, [3.2, 2.5, 1.9])
+  const show = LX(level, [3.2, 2.5, 1.9])
   const qs = useMemo(() => shuffle(LINES).slice(0, TOTAL).map(([l, a, b, c]) => ({ l, a, opts: shuffle([a, b, c]) })), [])
   const [peek, setPeek] = useState(true)
   const r = useRounds(TOTAL, peek ? 0 : 6, (n) => onDone(gradeOf(n, L3(level, [3, 4, 4]), 5)), 500)
@@ -577,7 +583,7 @@ const GOOD_C = ['영상 너무 재밌어요!', '오늘도 힐링하고 가요', 
 const BAD_C = ['재미없음 ㅋ', '이걸 왜 올림?', '광고 클릭하면 돈 드림 →', '시간 아깝다', '구독자 사요 010-****', '얼굴 공개 안 함?', '노잼 그만해', '내 채널 와 주세요 맞구독', '이거 다 거짓말임', '싫어요 누르고 감']
 function Comment({ level, onDone }: GameProps) {
   const TOTAL = 10
-  const limit = L3(level, [2.8, 2.2, 1.7])
+  const limit = LX(level, [2.8, 2.2, 1.7])
   const qs = useMemo(() => Array.from({ length: TOTAL }, () => { const good = Math.random() < 0.5; return { good, text: (good ? GOOD_C : BAD_C)[rand(10)] } }), [])
   const r = useRounds(TOTAL, limit, (n) => onDone(gradeOf(n, L3(level, [7, 8, 8]), L3(level, [9, 10, 10]))), 300)
   const q = qs[Math.min(r.i, TOTAL - 1)]

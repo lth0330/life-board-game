@@ -8,7 +8,7 @@ import { DEFAULT_OUTFIT, type Outfit } from '../engine/outfit'
 import { Cup, DieFace, MiniIcon, PlayingCard } from '../art/MiniArt'
 import type { MiniView } from './miniView'
 import { ThemeArt, type ThemeArtKind } from '../art/Scenery'
-import { JOB_GAME_UI, JOB_HOW, JOB_ICON } from './JobGames'
+import { JOB_GAME_UI, JOB_HOW, JOB_ICON, LX } from './JobGames'
 
 // 미니게임 화면. 결과: 0 실패, 1 성공, 2 대성공 (대결 timing은 0~100점)
 // level 0 쉬움 ~ 2 어려움 (능력치가 높을수록 쉬움)
@@ -148,34 +148,36 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
     return () => clearInterval(t)
   }, [go])
   const canPractice = practiced < practiceLimit
+  // 12-04 사용자: 공 던지기·춤 기억하기 말고는 너무 쉬움 → 한 단계 어렵게 (표시되는 난이도 이름은 그대로). 홀짝·하이로우는 운 게임이라 그대로
+  const lv = ['throw', 'dance', 'oddEven', 'highLow'].includes(mini.game) ? mini.level : mini.level + 1
   const body = (() => {
     switch (mini.game) {
-      case 'timing': return <Timing level={mini.level} rounds={1} duel={isDuel} onDone={done} report={report} />
-      case 'tug': return <Tug level={mini.level} onDone={done} report={report} />
-      case 'leaves': return <Leaves level={mini.level} onDone={done} report={report} />
-      case 'snowball': return <Snowball level={mini.level} onDone={done} report={report} />
-      case 'flower': return <Flower level={mini.level} onDone={done} report={report} />
-      case 'melon': return <Melon level={mini.level} outfit={outfit} age={age} onDone={done} report={report} />
-      case 'butterfly': return <Leaves level={mini.level} onDone={done} report={report} fly />
-      case 'watergun': return <Snowball level={mini.level} onDone={done} report={report} water />
-      case 'throw': return <Throw level={mini.level} outfit={outfit} age={age} onDone={done} report={report} />
-      case 'confess': return <Confess level={mini.level} onDone={done} />
-      case 'rhythm': return <Rhythm level={mini.level} onDone={done} report={report} />
-      case 'dance': return <Dance level={mini.level} outfit={outfit} age={age} onDone={done} report={report} exact={!!contest && !isDuel} />
-      case 'race': return <Mash level={mini.level} outfit={outfit} age={age} onDone={done} report={report} />
-      case 'memory': return <Memory level={mini.level} symbols={MEMORY_ICONS} draw={(x) => <MiniIcon name={x} size={34} />} onDone={done} report={report} />
-      case 'photo': return <Memory level={mini.level} symbols={Object.keys(CITY_ICON)} draw={(x) => <span className="city"><MiniIcon name={CITY_ICON[x]} size={30} /><small>{x}</small></span>} iconOf={cityIcon} onDone={done} report={report} />
-      case 'pairs': return <Pairs level={mini.level} onDone={done} report={report} />
-      case 'quickmath': return <QuickMath level={mini.level} onDone={done} report={report} />
-      case 'firstImpression': return <Hearts level={mini.level} onDone={done} />
-      case 'oddEven': return <OddEven level={mini.level} onDone={done} />
-      case 'highLow': return <HighLow level={mini.level} onDone={done} />
-      case 'slot': return <Slot level={mini.level} onDone={done} />
-      case 'snap': return <Snap level={mini.level} onDone={done} report={report} />
-      case 'pack': return <Pack level={mini.level} onDone={done} report={report} />
+      case 'timing': return <Timing level={lv} rounds={1} duel={isDuel} onDone={done} report={report} />
+      case 'tug': return <Tug level={lv} onDone={done} report={report} />
+      case 'leaves': return <Leaves level={lv} onDone={done} report={report} />
+      case 'snowball': return <Snowball level={lv} onDone={done} report={report} />
+      case 'flower': return <Flower level={lv} onDone={done} report={report} />
+      case 'melon': return <Melon level={lv} outfit={outfit} age={age} onDone={done} report={report} />
+      case 'butterfly': return <Leaves level={lv} onDone={done} report={report} fly />
+      case 'watergun': return <Snowball level={lv} onDone={done} report={report} water />
+      case 'throw': return <Throw level={lv} outfit={outfit} age={age} onDone={done} report={report} />
+      case 'confess': return <Confess level={lv} onDone={done} />
+      case 'rhythm': return <Rhythm level={lv} onDone={done} report={report} />
+      case 'dance': return <Dance level={lv} outfit={outfit} age={age} onDone={done} report={report} exact={!!contest && !isDuel} />
+      case 'race': return <Mash level={lv} outfit={outfit} age={age} onDone={done} report={report} />
+      case 'memory': return <Memory level={lv} symbols={MEMORY_ICONS} draw={(x) => <MiniIcon name={x} size={34} />} onDone={done} report={report} />
+      case 'photo': return <Memory level={lv} symbols={Object.keys(CITY_ICON)} draw={(x) => <span className="city"><MiniIcon name={CITY_ICON[x]} size={30} /><small>{x}</small></span>} iconOf={cityIcon} onDone={done} report={report} />
+      case 'pairs': return <Pairs level={lv} onDone={done} report={report} />
+      case 'quickmath': return <QuickMath level={lv} onDone={done} report={report} />
+      case 'firstImpression': return <Hearts level={lv} onDone={done} />
+      case 'oddEven': return <OddEven level={lv} onDone={done} />
+      case 'highLow': return <HighLow level={lv} onDone={done} />
+      case 'slot': return <Slot level={lv} onDone={done} />
+      case 'snap': return <Snap level={lv} onDone={done} report={report} />
+      case 'pack': return <Pack level={lv} onDone={done} report={report} />
       default: {
         const Job = JOB_GAME_UI[mini.game]
-        return Job ? <Job level={mini.level} onDone={done} /> : <Pack level={mini.level} onDone={done} />
+        return Job ? <Job level={lv} onDone={done} /> : <Pack level={lv} onDone={done} />
       }
     }
   })()
@@ -262,8 +264,8 @@ export function useKeys(map: Record<string, () => void>, up?: Record<string, () 
 export const KeyHint = ({ children }: { children: ReactNode }) => (finePointer() ? <p className="muted center">⌨️ 키보드로: {children}</p> : null)
 
 function Timing({ level, rounds, duel, onDone, report }: { level: number; rounds: number; duel: boolean; onDone: (v: number) => void; report?: Report }) {
-  const zone = [25, 17, 10][level]
-  const speed = [1.0, 1.4, 1.8][level]
+  const zone = LX(level, [25, 17, 10, 7])
+  const speed = LX(level, [1.0, 1.4, 1.8])
   const [pos, setPos] = useState(0)
   const [scores, setScores] = useState<number[]>([])
   const [frozen, setFrozen] = useState(false) // 멈춘 자리를 잠깐 보여 줌
@@ -340,7 +342,7 @@ function TugScene({ pos, left }: { pos: number; left: number }) {
 }
 
 function Tug({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const pull = [12, 19, 26][level] // 상대가 1초에 당기는 양
+  const pull = LX(level, [12, 19, 26]) // 상대가 1초에 당기는 양
   const [pos, setPos] = useState(0) // 100이면 내가 이김
   const [left, setLeft] = useState(6)
   const [started, setStarted] = useState(false)
@@ -392,8 +394,8 @@ function Tug({ level, onDone, report }: { level: number; onDone: (v: number) => 
 // 공 던지기: 누르고 있으면 힘이 찼다 빠졌다 함. 목표 칸에서 손을 떼기
 // 2026-10-22: 막대 위에 장면 (내 캐릭터가 던진 공이 힘만큼 날아가 바구니로)
 function Throw({ level, outfit, age, onDone, report }: { level: number; outfit: Outfit; age?: number; onDone: (v: number) => void; report?: Report }) {
-  const w = [20, 13, 8][level] // 목표 칸 너비
-  const speed = [0.8, 1.1, 1.4][level]
+  const w = LX(level, [20, 13, 8]) // 목표 칸 너비
+  const speed = LX(level, [0.8, 1.1, 1.4])
   const target = useMemo(() => 55 + rand(25), [])
   const [power, setPower] = useState(0)
   const [state, setState] = useState<'ready' | 'hold' | 'done'>('ready')
@@ -438,9 +440,9 @@ function Throw({ level, outfit, age, onDone, report }: { level: number; outfit: 
 
 // 고백 타이밍: 하트가 콩닥콩닥. 가장 클 때 누르기
 function Confess({ level, onDone }: { level: number; onDone: (v: number) => void }) {
-  const speed = [0.8, 1.1, 1.4][level]
-  const great = [0.975, 0.988, 0.995][level]
-  const ok = [0.88, 0.93, 0.96][level]
+  const speed = LX(level, [0.8, 1.1, 1.4])
+  const great = LX(level, [0.975, 0.988, 0.995, 0.997])
+  const ok = LX(level, [0.88, 0.93, 0.96, 0.97])
   const [beat, setBeat] = useState(0)
   const [stopped, setStopped] = useState(false)
   const t0 = useRef(performance.now())
@@ -471,9 +473,9 @@ function Confess({ level, onDone }: { level: number; onDone: (v: number) => void
 
 // 무대 공연: 음표 4개가 떨어짐. 선에 닿을 때 누르기
 function Rhythm({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const fall = [1600, 1250, 1000][level] // 위에서 선까지 걸리는 시간(ms)
-  const perfect = [130, 100, 70][level]
-  const good = [240, 180, 130][level]
+  const fall = LX(level, [1600, 1250, 1000]) // 위에서 선까지 걸리는 시간(ms)
+  const perfect = LX(level, [130, 100, 70])
+  const good = LX(level, [240, 180, 130])
   const hits = useMemo(() => { let t = fall + 600; return Array.from({ length: 4 }, () => (t += 700 + rand(500))) }, [fall]) // 선에 닿는 시각
   const [now, setNow] = useState(0)
   const [marks, setMarks] = useState<(number | null)[]>([null, null, null, null]) // 2 딱 맞음, 1 좋음, 0 놓침
@@ -543,7 +545,7 @@ const POSE_OF: Record<string, Pose> = { '←': 'left', '↑': 'up', '→': 'righ
 const POSE_NAME: Record<string, string> = { '←': '왼팔', '↑': '만세', '→': '오른팔', '↓': '팔 벌리기' }
 // exact: 대회에서는 맞힌 비율도 같이 보냄 (등급 + 비율 × 0.5, 엔진 finishMini가 나눔)
 function Dance({ level, outfit, age, onDone, report, exact }: { level: number; outfit: Outfit; age?: number; onDone: (v: number) => void; report?: Report; exact?: boolean }) {
-  const len = [5, 6, 7][level]
+  const len = LX(level, [5, 6, 7])
   const seq = useMemo(() => Array.from({ length: len }, () => ARROWS[rand(4)]), [len])
   const [shown, setShown] = useState(0) // 지금까지 보여 준 개수 (len이면 내 차례)
   const [picked, setPicked] = useState<string[]>([])
@@ -595,7 +597,7 @@ function Dance({ level, outfit, age, onDone, report, exact }: { level: number; o
 // 5초 동안 많이 누르기 (운동회 달리기). 체력이 높으면 목표가 낮음
 // 2026-10-22: 트랙 위에서 내 캐릭터가 누른 만큼 달려 나감
 function Mash({ level, outfit, age, onDone, report }: { level: number; outfit: Outfit; age?: number; onDone: (v: number) => void; report?: Report }) {
-  const goal = [20, 28, 36][level]
+  const goal = LX(level, [20, 28, 36])
   const [count, setCount] = useState(0)
   const [left, setLeft] = useState(5)
   const [started, setStarted] = useState(false)
@@ -640,8 +642,8 @@ function Mash({ level, outfit, age, onDone, report }: { level: number; outfit: O
 const LEAVES_T = 8
 const LEAF_KEY_ZONE = 50 // 키보드로 잡을 수 있는 높이(%)부터
 function Leaves({ level, onDone, report, fly = false }: { level: number; onDone: (v: number) => void; report?: Report; fly?: boolean }) {
-  const goal = [8, 10, 12][level]
-  const fall = [2.6, 2.1, 1.7][level] // 위에서 땅까지 초
+  const goal = LX(level, [8, 10, 12])
+  const fall = LX(level, [2.6, 2.1, 1.7]) // 위에서 땅까지 초
   const leaves = useMemo(() => Array.from({ length: Math.floor((LEAVES_T - 0.6) / 0.42) }, (_, i) => ({ id: i, at: i * 0.42, x: 6 + Math.random() * 82, y: 8 + Math.random() * 62, c: i % 3 })), [])
   const [t, setT] = useState(0)
   const [caught, setCaught] = useState<number[]>([])
@@ -693,9 +695,9 @@ function Leaves({ level, onDone, report, fly = false }: { level: number; onDone:
 // 여름 물총 싸움(water): 같은 규칙으로 눈벽 대신 튜브
 const SNOW_TOTAL = 10
 function Snowball({ level, onDone, report, water = false }: { level: number; onDone: (v: number) => void; report?: Report; water?: boolean }) {
-  const up = [1.3, 1.05, 0.85][level] // 고개를 내밀고 있는 초 (2026-11-02 사용자: 너무 어려워서 늘림)
+  const up = LX(level, [1.3, 1.05, 0.85]) // 고개를 내밀고 있는 초 (2026-11-02 사용자: 너무 어려워서 늘림)
   const gap = 0.35
-  const goal = [5, 6, 7][level]
+  const goal = LX(level, [5, 6, 7])
   const slots = useMemo(() => { const r: number[] = []; for (let i = 0; i < SNOW_TOTAL; i++) { let k = rand(6); if (k === r[i - 1]) k = (k + 1 + rand(5)) % 6; r.push(k) } return r }, [])
   const [t, setT] = useState(0)
   const [hits, setHits] = useState<number[]>([])
@@ -758,8 +760,8 @@ const POTS = 5
 const POT_AT = (i: number) => 10 + i * 20 // 화분 가운데 (%)
 const FLOWER_TRIES = 7
 function Flower({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const speed = [0.55, 0.75, 0.95][level] // 1초에 왕복 몇 번 쯤
-  const half = [6, 4.5, 3.2][level] // 화분 위로 쳐 주는 너비 (%)
+  const speed = LX(level, [0.55, 0.75, 0.95]) // 1초에 왕복 몇 번 쯤
+  const half = LX(level, [6, 4.5, 3.2]) // 화분 위로 쳐 주는 너비 (%)
   const [pos, setPos] = useState(50)
   const [bloom, setBloom] = useState<boolean[]>(() => Array(POTS).fill(false))
   const [tries, setTries] = useState(0)
@@ -819,7 +821,7 @@ function melonShouts(x: number, target: number, level: number, liar: number): Sh
   const wrong = d > 0 ? '왼쪽' : '오른쪽'
   const how = far <= 3 ? '바로 앞이야! 지금!' : far <= 10 ? `${dir}으로 조금만!` : far <= 25 ? `${dir}으로 더 가!` : `${dir}! 아직 멀었어!`
   return ['민트', '보리', '호두'].map((who, i) => {
-    const lie = level === 2 && i === liar && far > 3 && (x * 7 + target) % 2 === 0 // 어려움에서만 (설명서와 같게)
+    const lie = level >= 2 && i === liar && far > 3 && (x * 7 + target) % 2 === 0 // 어려움에서만 (설명서와 같게)
     return { who, text: lie ? `${wrong}으로 가!` : how }
   })
 }
@@ -879,7 +881,7 @@ const CITY_ICON: Record<string, string> = { 파리: 'eiffel', 뉴욕: 'liberty',
 const cityIcon = (x: string) => CITY_ICON[x]
 const same = (x: string) => x
 function Memory({ level, symbols, draw = (x) => x, iconOf = same, onDone, report }: { level: number; symbols: string[]; draw?: (x: string) => ReactNode; iconOf?: (x: string) => string; onDone: (v: number) => void; report?: Report }) {
-  const len = [4, 5, 6][level]
+  const len = LX(level, [4, 5, 6])
   const seq = useMemo(() => Array.from({ length: len }, () => symbols[rand(symbols.length)]), [len, symbols])
   const [show, setShow] = useState(true)
   const [picked, setPicked] = useState<string[]>([])
@@ -918,7 +920,7 @@ function Memory({ level, symbols, draw = (x) => x, iconOf = same, onDone, report
 
 // 같은 그림 찾기. 지력이 높으면 짝이 적음
 function Pairs({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const n = [3, 4, 6][level]
+  const n = LX(level, [3, 4, 6])
   const deck = useMemo(() => shuffle([...MEMORY_ICONS.slice(0, n), ...MEMORY_ICONS.slice(0, n)]), [n])
   const [open, setOpen] = useState<number[]>([])
   const [found, setFound] = useState<number[]>([])
@@ -961,7 +963,7 @@ function Pairs({ level, onDone, report }: { level: number; onDone: (v: number) =
 
 // 빠른 계산 5문제. 지력이 높으면 숫자가 작고 시간이 길다. 어느 기기든 눌러서 답함 (2026-10-21 사용자)
 function QuickMath({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const max = [10, 30, 70][level]
+  const max = LX(level, [10, 30, 70])
   const qs = useMemo(() => Array.from({ length: 5 }, () => {
     const a = rand(max) + 1, b = rand(max) + 1
     const ans = a + b
@@ -970,7 +972,7 @@ function QuickMath({ level, onDone, report }: { level: number; onDone: (v: numbe
   }), [max])
   const [i, setI] = useState(0)
   const [right, setRight] = useState(0)
-  const [left, setLeft] = useState([12, 10, 8][level])
+  const [left, setLeft] = useState(LX(level, [12, 10, 8]))
   const doneRef = useRef(false)
   useEffect(() => { const t = setInterval(() => setLeft((l) => l - 1), 1000); return () => clearInterval(t) }, [])
   useEffect(() => {
@@ -996,15 +998,15 @@ function QuickMath({ level, onDone, report }: { level: number; onDone: (v: numbe
 const HEART_T = 12
 const HEART_LANES = 5
 function Hearts({ level, onDone }: { level: number; onDone: (v: number) => void }) {
-  const every = [0.8, 0.7, 0.6][level] // 몇 초마다 하나
-  const fall = [2.2, 1.8, 1.4][level] // 위에서 바구니까지 초
-  const goal = [6, 7, 8][level]
+  const every = LX(level, [0.8, 0.7, 0.6]) // 몇 초마다 하나
+  const fall = LX(level, [2.2, 1.8, 1.4]) // 위에서 바구니까지 초
+  const goal = LX(level, [6, 7, 8])
   const items = useMemo(() => {
     const r: { id: number; at: number; lane: number; bad: boolean }[] = []
     for (let i = 0; i * every + fall <= HEART_T - 0.2; i++) {
       const prev = r[i - 1]?.lane ?? 2
       const lane = Math.max(0, Math.min(HEART_LANES - 1, prev + rand(5) - 2)) // 앞 것과 두 줄 넘게 떨어지지 않게
-      r.push({ id: i, at: 0.4 + i * every, lane, bad: i > 0 && Math.random() < [0.2, 0.28, 0.35][level] })
+      r.push({ id: i, at: 0.4 + i * every, lane, bad: i > 0 && Math.random() < LX(level, [0.2, 0.28, 0.35]) })
     }
     return r
   }, [every, fall, level])
@@ -1142,8 +1144,8 @@ function HighLow({ level, onDone }: { level: number; onDone: (v: number) => void
 // 운세가 나쁠수록 빨리 돌고, 멈출 때 한 칸 미끄러질 때가 많음
 const SLOT_FACES = ['seven', 'star', 'heart', 'diamond']
 function Slot({ level, onDone }: { level: number; onDone: (v: number) => void }) {
-  const tick = [220, 200, 180][level] // 그림 하나가 보이는 시간 (ms). 운세 차이는 작게 (10-31 사용자)
-  const slip = [0.15, 0.2, 0.25][level] // 멈출 때 한 칸 더 넘어갈 확률
+  const tick = LX(level, [220, 200, 180]) // 그림 하나가 보이는 시간 (ms). 운세 차이는 작게 (10-31 사용자)
+  const slip = LX(level, [0.15, 0.2, 0.25]) // 멈출 때 한 칸 더 넘어갈 확률
   const [pos, setPos] = useState(() => [rand(4), rand(4), rand(4)])
   const [stopped, setStopped] = useState([false, false, false])
   const [started, setStarted] = useState(false)
@@ -1189,8 +1191,8 @@ function Slot({ level, onDone }: { level: number; onDone: (v: number) => void })
 // 세계일주 사진 찍기 (2026-10-21 사용자, 수도 맞히기 대신): 랜드마크가 왔다 갔다, 사진 틀 안에 왔을 때 찰칵 (3장)
 const SNAP_SPOTS = ['eiffel', 'liberty', 'castle', 'moai', 'pyramid', 'ferris']
 function Snap({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const zone = [24, 17, 12][level] // 사진 틀 너비 (%)
-  const speed = [0.6, 0.85, 1.1][level]
+  const zone = LX(level, [24, 17, 12]) // 사진 틀 너비 (%)
+  const speed = LX(level, [0.6, 0.85, 1.1])
   const spots = useMemo(() => shuffle(SNAP_SPOTS).slice(0, 3), [])
   const [pos, setPos] = useState(0)
   const [shots, setShots] = useState<boolean[]>([])
@@ -1239,7 +1241,7 @@ function Snap({ level, onDone, report }: { level: number; onDone: (v: number) =>
 const PACK_GOOD: [string, string][] = [['passport', '여권'], ['toothbrush', '칫솔'], ['charger', '충전기'], ['shirt', '옷'], ['sunscreen', '선크림'], ['camera', '카메라'], ['wallet', '지갑'], ['sunglasses', '선글라스']]
 const PACK_BAD: [string, string][] = [['piano', '피아노'], ['plant', '화분'], ['sofa', '소파'], ['bowling', '볼링공'], ['bike', '자전거'], ['watermelon', '수박'], ['fishbowl', '어항'], ['tv', '텔레비전']]
 function Pack({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const limit = [1800, 1400, 1050][level] // 2026-10-31 사용자: 30% 짧게 (2600·2000·1500 →)
+  const limit = LX(level, [1800, 1400, 1050]) // 2026-10-31 사용자: 30% 짧게 (2600·2000·1500 →)
   const items = useMemo(() => shuffle([...shuffle(PACK_GOOD).slice(0, 5).map((x) => ({ x, good: true })), ...shuffle(PACK_BAD).slice(0, 3).map((x) => ({ x, good: false }))]), [])
   const [i, setI] = useState(0)
   const [right, setRight] = useState(0)
