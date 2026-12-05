@@ -156,7 +156,7 @@ const COLORS = [['빨간', '#E0503A'], ['파란', '#3A7BE0'], ['초록', '#3AA65
 function Suspect({ level, onDone }: GameProps) {
   const TOTAL = 5
   const limit = LX(level, [7, 5, 4])
-  const size = LX(level, [6, 9, 12])
+  const size = LX(level, [6, 9, 12, 12]) // 12칸까지 (14칸은 화면이 너무 길어짐)
   const qs = useMemo(() => Array.from({ length: TOTAL }, () => {
     const hat = rand(5), shirt = rand(5)
     const people: [number, number][] = [[hat, shirt]]
@@ -240,7 +240,7 @@ const BEATS = 12
 const BEAT0 = 1.2
 function Cpr({ level, onDone }: GameProps) {
   const tol = LX(level, [0.16, 0.12, 0.09])
-  const hideFrom = LX(level, [99, 5, 4]) // 몇 번째 박자부터 원을 숨기나
+  const hideFrom = LX(level, [99, 99, 5, 4]) // 화면 '쉬움'은 끝까지 보임 (설명서와 같게) // 몇 번째 박자부터 원을 숨기나
   const hitRef = useRef<Set<number>>(new Set())
   const missRef = useRef(0)
   const [flash, setFlash] = useState<{ ok: boolean; n: number } | null>(null)
@@ -342,8 +342,8 @@ function Burger({ level, onDone }: GameProps) {
 // ── 회사원: 결재 도장 ──
 function Stamp({ level, onDone }: GameProps) {
   const DOCS = 6
-  const dur = LX(level, [2.2, 1.8, 1.45])
-  const zone = LX(level, [22, 16, 11])
+  const dur = LX(level, [2.2, 1.8, 1.45, 1.45]) // 12-05: '어려움'(3)은 조금 쉽게
+  const zone = LX(level, [22, 16, 11, 11])
   const hitRef = useRef<Map<number, boolean>>(new Map())
   const [, setN] = useState(0)
   const t = useClock(DOCS * dur, () => onDone(gradeOf([...hitRef.current.values()].filter(Boolean).length, L3(level, [4, 4, 5]), 6)))
@@ -373,8 +373,8 @@ function Stamp({ level, onDone }: GameProps) {
 
 // ── 공무원: 번호표 ──
 function Ticket({ level, onDone }: GameProps) {
-  const N = LX(level, [9, 9, 12])
-  const limit = LX(level, [11, 9, 10])
+  const N = LX(level, [9, 9, 12, 12]) // 12칸까지
+  const limit = LX(level, [11, 9, 10, 9])
   const nums = useMemo(() => shuffle(Array.from({ length: N }, (_, k) => k + 1)), [N])
   const [next, setNext] = useState(1)
   const [penalty, setPenalty] = useState(0)
@@ -609,7 +609,8 @@ function Deal({ level, onDone }: GameProps) {
   const [end, setEnd] = useState<'deal' | 'broke' | null>(null)
   const left = limitStep - step // 남은 안전한 올리기
   const face = (() => {
-    const th = L3(level, [[4, 2, 1], [3, 1, 0], [2, 0, -1]] as [number[], number[], number[]])
+    // 12-05: 어려워도 마지막(한 번 더 올리면 깨짐)엔 화난 얼굴이 나오게 (설명서 '화내기 전에')
+    const th = [[4, 2, 1], [4, 2, 1], [3, 1, 0], [2, 1, 0]][Math.max(0, Math.min(3, level))]
     return left >= th[0] ? '😊' : left >= th[1] ? '😐' : left >= th[2] ? '😠' : '😐'
   })()
   const raise = () => {

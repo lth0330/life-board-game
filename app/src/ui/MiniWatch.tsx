@@ -197,7 +197,8 @@ function ghost(game: string, grade: number, t: number, seed: number, level: numb
       const want = grade === 2 ? [2, 2, 1, 2] : grade === 1 ? [1, 2, 0, 1] : [0, 1, 0, 0]
       const marks = hits.map((x, i) => (t >= x ? want[i] : null))
       const ys = hits.map((x, i) => { const y = ((t - (x - fall)) / fall) * 85; return marks[i] !== null || y < -10 || y > 100 ? -1 : Math.round(y) })
-      return play({ marks, ys }, t >= hits[3] + 0.5)
+      const xs = hits.map((_, i) => 12 + Math.round(r(60 + i) * 76))
+      return play({ marks, xs, ys }, t >= hits[3] + 0.5)
     }
     case 'snap': {
       const zone = [24, 17, 12][L]

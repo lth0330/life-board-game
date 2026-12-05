@@ -149,7 +149,8 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
   }, [go])
   const canPractice = practiced < practiceLimit
   // 12-04 사용자: 공 던지기·춤 기억하기 말고는 너무 쉬움 → 한 단계 어렵게 (표시되는 난이도 이름은 그대로). 홀짝·하이로우는 운 게임이라 그대로
-  const lv = ['throw', 'dance', 'oddEven', 'highLow'].includes(mini.game) ? mini.level : mini.level + 1
+  // 12-05: 사진 찍기는 한 단계 올리니 거의 못 깸(누르는 순간 ±0.04초) → 예전 난이도로
+  const lv = ['throw', 'dance', 'oddEven', 'highLow', 'snap'].includes(mini.game) ? mini.level : mini.level + 1
   const body = (() => {
     switch (mini.game) {
       case 'timing': return <Timing level={lv} rounds={1} duel={isDuel} onDone={done} report={report} />
@@ -477,6 +478,8 @@ function Rhythm({ level, onDone, report }: { level: number; onDone: (v: number) 
   const perfect = LX(level, [130, 100, 70])
   const good = LX(level, [240, 180, 130])
   const hits = useMemo(() => { let t = fall + 600; return Array.from({ length: 4 }, () => (t += 700 + rand(500))) }, [fall]) // 선에 닿는 시각
+  // 12-05 사용자: 음표가 늘 가운데로만 내려옴 → 음표마다 가로 자리를 아무 데나 (앞 음표와 20% 넘게 떨어지게)
+  const xs = useMemo(() => { const r: number[] = []; for (let i = 0; i < 4; i++) { let x = 12 + rand(77); while (i > 0 && Math.abs(x - r[i - 1]) < 20) x = 12 + rand(77); r.push(x) } return r }, [])
   const [now, setNow] = useState(0)
   const [marks, setMarks] = useState<(number | null)[]>([null, null, null, null]) // 2 딱 맞음, 1 좋음, 0 놓침
   const marksRef = useRef(marks)
@@ -505,8 +508,8 @@ function Rhythm({ level, onDone, report }: { level: number; onDone: (v: number) 
     return () => cancelAnimationFrame(raf)
   }, [hits, good, onDone])
   useEffect(() => {
-    report?.({ marks, ys: hits.map((h, i) => { const y = ((now - (h - fall)) / fall) * 85; return marks[i] !== null || y < -10 || y > 100 ? -1 : Math.round(y) }) })
-  }, [now, marks, hits, fall, report])
+    report?.({ marks, xs, ys: hits.map((h, i) => { const y = ((now - (h - fall)) / fall) * 85; return marks[i] !== null || y < -10 || y > 100 ? -1 : Math.round(y) }) })
+  }, [now, marks, hits, fall, xs, report])
   const press = () => {
     const el = performance.now() - t0.current
     const m = marksRef.current
@@ -528,7 +531,7 @@ function Rhythm({ level, onDone, report }: { level: number; onDone: (v: number) 
         {hits.map((h, i) => {
           const y = ((now - (h - fall)) / fall) * 85 // 85%가 선
           if (marks[i] !== null || y < -10 || y > 100) return null
-          return <span key={i} className="rhythm-note" style={{ top: `${y}%` }}><MiniIcon name="note" size={36} /></span>
+          return <span key={i} className="rhythm-note" style={{ top: `${y}%`, left: `${xs[i]}%` }}><MiniIcon name="note" size={36} /></span>
         })}
       </div>
       <div className="mini-seq">{marks.map((x, i) => <span key={i}>{x === null ? '·' : ['놓침', '좋아', '딱!'][x]}</span>)}</div>
@@ -821,7 +824,7 @@ function melonShouts(x: number, target: number, level: number, liar: number): Sh
   const wrong = d > 0 ? '왼쪽' : '오른쪽'
   const how = far <= 3 ? '바로 앞이야! 지금!' : far <= 10 ? `${dir}으로 조금만!` : far <= 25 ? `${dir}으로 더 가!` : `${dir}! 아직 멀었어!`
   return ['민트', '보리', '호두'].map((who, i) => {
-    const lie = level >= 2 && i === liar && far > 3 && (x * 7 + target) % 2 === 0 // 어려움에서만 (설명서와 같게)
+    const lie = level >= 3 && i === liar && far > 3 && (x * 7 + target) % 2 === 0 // 화면에 '어려움'일 때만 (설명서와 같게, level은 화면 난이도 + 1)
     return { who, text: lie ? `${wrong}으로 가!` : how }
   })
 }
@@ -963,7 +966,7 @@ function Pairs({ level, onDone, report }: { level: number; onDone: (v: number) =
 
 // 빠른 계산 5문제. 지력이 높으면 숫자가 작고 시간이 길다. 어느 기기든 눌러서 답함 (2026-10-21 사용자)
 function QuickMath({ level, onDone, report }: { level: number; onDone: (v: number) => void; report?: Report }) {
-  const max = LX(level, [10, 30, 70])
+  const max = LX(level, [10, 30, 70, 80]) // 12-05: '어려움'(3)은 조금 쉽게
   const qs = useMemo(() => Array.from({ length: 5 }, () => {
     const a = rand(max) + 1, b = rand(max) + 1
     const ans = a + b
@@ -972,7 +975,7 @@ function QuickMath({ level, onDone, report }: { level: number; onDone: (v: numbe
   }), [max])
   const [i, setI] = useState(0)
   const [right, setRight] = useState(0)
-  const [left, setLeft] = useState(LX(level, [12, 10, 8]))
+  const [left, setLeft] = useState(LX(level, [12, 10, 8, 8]))
   const doneRef = useRef(false)
   useEffect(() => { const t = setInterval(() => setLeft((l) => l - 1), 1000); return () => clearInterval(t) }, [])
   useEffect(() => {

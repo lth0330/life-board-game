@@ -109,7 +109,7 @@ export function MiniScene({ game, view, outfit, age }: { game: string; view: Min
         <>
           <div className="w-stage">
             <span className="w-line" />
-            {(v.ys ?? []).map((y, i) => (y < 0 ? null : <span key={i} className="w-note" style={{ top: `${y}%` }}><MiniIcon name="note" size={13} /></span>))}
+            {(v.ys ?? []).map((y, i) => (y < 0 ? null : <span key={i} className="w-note" style={{ top: `${y}%`, left: `${v.xs?.[i] ?? 50}%` }}><MiniIcon name="note" size={13} /></span>))}
           </div>
           <div className="w-text">{(v.marks ?? []).map((x) => (x === null ? '·' : ['✗', '○', '◎'][x])).join(' ')}</div>
         </>
