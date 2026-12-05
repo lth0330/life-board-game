@@ -6,7 +6,7 @@ import type { Rng } from './rng'
 import type { DuelId, GameState, MiniId, Player, StageId, StatKey, Suitor } from './types'
 import {
   bagFull, choose, clampStat, cur, findSuitor, fortuneName, giveChance, HOUSE_AFFINITY, log, makeSuitor, nextStage,
-  randomChance, resume, rngOf, say, scaleOf, showPop, stageOf, stars, STATS, suitorDesc, THEME_GAME, THEME_MINI_CHANCE, won, workJob,
+  randomChance, resume, rngOf, say, scaleOf, showPop, stageOf, stars, STATS, suitorDesc, TEAM_NAMES, THEME_GAME, THEME_MINI_CHANCE, won, workJob,
 } from './game'
 
 // ───────── 미니게임 (이벤트 길) ─────────
@@ -255,6 +255,21 @@ function resolveScored(s: GameState, game: MiniId, res: Record<number, number>, 
     } else if (rank === 3) { q.happy += 1; log(s, q.id, '3등! 행복 +1', 'good') }
     else log(s, q.id, `${rank}등`, 'info')
   })
+  teamContest(s, Object.fromEntries(sc.map(({ q, v }) => [q.id, v])))
+}
+
+// 팀전 대회 (12-05 사용자): 팀원 둘의 결과(성공 등급·춤은 맞힌 비율)를 더해 이긴 팀은 둘 다 보너스
+function teamContest(s: GameState, score: Record<number, number>) {
+  if (!s.settings.teams) return
+  const t = [0, 1].map((k) => s.players.filter((q) => q.team === k).reduce((a, q) => a + (score[q.id] ?? 0), 0))
+  if (t[0] === t[1]) { log(s, null, `팀 대결은 무승부 (${TEAM_NAMES[0]} ${t[0]} : ${TEAM_NAMES[1]} ${t[1]})`, 'info'); return }
+  const win = t[0] > t[1] ? 0 : 1
+  const prize = CONTEST_PRIZE[stageOf(s).id]
+  for (const q of s.players) {
+    if (q.team !== win) continue
+    if (prize) { q.money += prize / 2; q.happy += 1 } else q.happy += 2
+  }
+  log(s, null, `🤝 팀 대결 ${TEAM_NAMES[win]} 승리! (${t[0]} : ${t[1]}) ${TEAM_NAMES[win]} 모두 ${prize ? `+${won(prize / 2)}, 행복 +1` : '행복 +2'}`, 'good')
 }
 
 // 대회 결과 창: 사람마다 한 줄 (12-03 사용자: '이태형 실패, 보리 실패, …' 한 줄로는 누가 됐는지 한눈에 안 보임)
@@ -280,7 +295,7 @@ function resolveContest(s: GameState, game: MiniId, res: Record<number, number>,
   const names = ['실패', '성공', '대성공']
   log(s, null, s.players.map((q) => `${q.name} ${names[res[q.id] ?? 0]}`).join(', '), 'info')
   const grades = [...new Set(Object.values(res))].filter((g) => g >= 1).sort((a, b) => b - a).slice(0, 2)
-  if (!grades.length) { log(s, null, '아무도 성공하지 못해서 상이 없어요', 'info'); return }
+  if (!grades.length) { log(s, null, '아무도 성공하지 못해서 상이 없어요', 'info'); teamContest(s, res); return }
   const prize = CONTEST_PRIZE[st.id]
   const key = MINI_STAT[game]
   grades.forEach((g, rank) => {
@@ -302,6 +317,7 @@ function resolveContest(s: GameState, game: MiniId, res: Record<number, number>,
       if (rank === 0) say(s, q, 'duelWin')
     }
   })
+  teamContest(s, res)
 }
 
 // 데이트로 오르는 호감도: 등급이 낮을수록, 내 매력이 높을수록 많이 오름
@@ -426,12 +442,8 @@ export function meet(s: GameState) {
   const all = [p, ...others]
   const rng = rngOf(s)
   const id = stageOf(s).id
-  // 팀전: 같은 팀끼리만 만나면 대결 대신 둘 다 행복 +2
-  if (s.settings.teams && all.every((q) => q.team === p.team)) {
-    for (const q of all) q.happy += 2
-    log(s, null, `${all.map((q) => q.name).join(', ')} 같은 팀끼리 만났다! 하이파이브 (행복 +2)`, 'good')
-    return
-  }
+  // 팀전: 같은 팀끼리만 만나면 대결 대신 협동 게임 (12-05 사용자: 하이파이브 행복 +2 → 함께하기)
+  if (s.settings.teams && all.every((q) => q.team === p.team)) { startCoop(s, all); return }
   if (id === 'young' || id === 'middle') {
     // 🤝 함께하기 (2026-11-03 사용자): 도착한 사람이 대결 / 함께하기를 고름. AI는 성격대로
     if (p.human) {

@@ -115,6 +115,12 @@ function optionScore(s: GameState, p: Player, pd: Pending, id: string): number {
       return jobValue(id.slice(4), p)
     }
     case 'middleBranch': return id === 'adopt' ? (per === 'family' ? 5 : 2) : id === 'pet' ? (per === 'family' ? 4 : 2.5) : 1
+    case 'visit': { // 들르는 건물: 공부·운동은 늘, 건강검진은 돈이 넉넉하고 체력이 낮을수록
+      if (id === 'skip') return 1
+      const kind = (pd.data as { kind: string }).kind
+      return kind !== 'hospital' ? 3 : p.money > 1500 && p.stats.str <= 6 ? 2 : 0.5
+    }
+    case 'teamRescue': return id === 'help' ? 3 : 1 // 팀원은 웬만하면 도와줌
     case 'bizRetire': return id === 'sell' ? 2 : p.jobRank >= 1 && (per === 'gambler' || per === 'investor') ? 2.5 : 1
     case 'idolNext': { // 아이돌 등급이 높을수록 전직, 도박꾼형·재테크형은 창업도
       const r = p.exIdol ?? 0

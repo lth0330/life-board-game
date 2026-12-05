@@ -1,11 +1,11 @@
 // 연애와 결혼 (2026-10-29 game.ts에서 나눔)
 import { josa } from './josa'
 import { BAG_MAX, CAR_RESALE, CARS, DICE_ITEMS, HOUSES, HOUSE_RULES, PRESTIGE_JOBS, SECTORS, SPOUSE_NAMES, TRAITS } from './data'
-import type { ChoiceOption, DiceItem, GameState, Player, Sector, Suitor } from './types'
+import type { ChoiceOption, DiceItem, GameState, Player, PointKind, Sector, Suitor } from './types'
 import { breakSavings } from './money'
 import {
   adoptPet, bagFull, bagOf, canBankLoan, has, put, take, carChargesAt, carCost, carResale, couponOff, giveChance, hasMortgage, HOUSE_HAPPY, houseCost, housePriceOf, houseValue,
-  LOAN_RATE, LOAN_TURNS, loanLimit, log, lotteryMult, mortgagePlan, randomChance, rngOf, say, spend, stageOf, tileOf, won,
+  LOAN_RATE, LOAN_TURNS, loanLimit, log, lotteryMult, mortgagePlan, randomChance, rngOf, say, spend, stageOf, tileOf, visitBuilding, won,
 } from './game'
 
 // 찬스 카드 값: 청년 100만, 중년 200만 (2026-11-01: 복권처럼 단계가 오르면 커짐)
@@ -222,7 +222,8 @@ export function openShop(s: GameState, p: Player, visit: ShopVisit = { big: fals
   s.pending = { type: 'shop', playerId: p.id, title: '상점', text: `가진 돈 ${won(p.money)}. ${rule}${houseNote}`, options: opts, data: visit }
 }
 
-export function triggerPoint(s: GameState, p: Player, kind: 'shop' | 'marriage') {
+export function triggerPoint(s: GameState, p: Player, kind: PointKind) {
+  if (kind !== 'shop' && kind !== 'marriage') { visitBuilding(s, p, kind); return }
   if (kind === 'shop') {
     // AI: 적금에 넣어 둔 돈은 상점에서 꺼내 씀
     if (!p.human && p.savings && p.money < 2000) breakSavings(s, p) // 쓸 돈이 모자랄 때만 깸 (수수료가 생겨서)

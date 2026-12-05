@@ -2,7 +2,7 @@
 import { josa } from './josa'
 import { KIDS } from './data'
 import type { GameState, Player, Kid } from './types'
-import { ageOf, badEvent, clampStat, fortuneName, isAdultStage, log, rngOf, say, scaleOf, stageOf, won, workJob } from './game'
+import { ageOf, badEvent, clampStat, fortuneName, isAdultStage, log, rngOf, say, scaleOf, shareJoy, stageOf, won, workJob } from './game'
 
 // ───────── 자녀 ─────────
 
@@ -20,6 +20,7 @@ export function addKid(s: GameState, p: Player, adopted: boolean) {
   p.kids.push({ adopted, bornAge: age - kidAge, edu: null, result: null })
   if (adopted) p.adopted = 1
   else p.children++
+  shareJoy(s, p, adopted ? '자녀 입양' : '아기 탄생')
   return kidAge
 }
 

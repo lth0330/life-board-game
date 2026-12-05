@@ -233,7 +233,11 @@ export function TeenRoom({ dusk = 0, variant = 'a' }: { dusk?: number; variant?:
       {[GROUND + 4, GROUND + 12].map((fy) => <path key={fy} d={`M0 ${fy} H${W}`} stroke="rgba(42,33,24,0.15)" strokeWidth="1" />)}
       <path d={`M0 ${GROUND - 6} H${W}`} stroke={INK} strokeWidth="1.8" />
       {/* 러그 */}
-      <ellipse cx="160" cy={GROUND + 8} rx="70" ry="6" fill={{ a: '#C9B8E8', b: '#A6D9C8', c: '#9DB7E8' }[variant]} opacity="0.7" />
+      {/* 12-04 사용자: 바닥에 뭐냐(반투명 타원이 얼룩 같음) → 테두리 있는 줄무늬 깔개 */}
+      <g>
+        <ellipse cx="160" cy={GROUND + 8} rx="70" ry="6" fill={{ a: '#C9B8E8', b: '#A6D9C8', c: '#9DB7E8' }[variant]} stroke={INK} strokeWidth="1.4" />
+        <ellipse cx="160" cy={GROUND + 8} rx="52" ry="4" fill="none" stroke="#FFFFFF" strokeWidth="1.2" strokeDasharray="5 3" opacity="0.9" />
+      </g>
     </g>
   )
 }

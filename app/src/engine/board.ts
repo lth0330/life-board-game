@@ -49,7 +49,7 @@ export const STAGE_DEFS: StageDef[] = [
   {
     id: 'student', name: '학생', ages: [8, 19], rolls: 8, length: 40,
     weights: [['grow', 30], ['card', 25], ['happy', 15], ['money', 15], ['risk', 15]],
-    stops: { 6: 'club' }, points: {},
+    stops: { 6: 'club' }, points: { 10: 'library' }, // 12-05 사용자: 들르는 건물 칸 (도서관: 지력 게임)
     event: { at: 13, rejoin: 20, len: 9, name: '두뇌 올림피아드', minis: ['memory', 'pairs', 'quickmath'], desc: '칸마다 지력 미니게임이 있어요 (지력이 높을수록 쉬워요)' },
     event2: { at: 13, rejoin: 20, len: 9, name: '학교 축제', minis: ['rhythm', 'firstImpression', 'dance'], desc: '매력 미니게임 (매력이 높을수록 쉬움, 이기면 매력↑)' },
   },
@@ -58,7 +58,7 @@ export const STAGE_DEFS: StageDef[] = [
     weights: [['money', 14], ['work', 8], ['card', 18], ['date', 32], ['risk', 14], ['happy', 9], ['grow', 8]], // 💼 업무 칸은 돈 칸에서 떼어 옴 (2026-11-02)
     // 대학생이 3차례 늦게 출발해도 둘째 결혼식장(20)에 대부분 닿도록 앞쪽에 모음 (docs/13-review.md)
     // 직업 칸 = 출발 칸 (바로 취업은 제자리에서 고름, 대학 졸업생은 여기로 합류. 2026-10-17 사용자)
-    stops: { 0: 'job' }, points: { 5: 'shop', 10: 'marriage', 18: 'shop', 20: 'marriage' },
+    stops: { 0: 'job' }, points: { 5: 'shop', 10: 'marriage', 18: 'shop', 20: 'marriage', 26: 'gym' }, // 26 체육관: 체력 게임 (12-05)
     campus: true,
     event: { at: 11, rejoin: 17, len: 7, name: '축제 거리', minis: ['firstImpression', 'rhythm', 'confess'], desc: '칸마다 연애·매력 미니게임이 있어요 (매력이 높을수록 쉬워요)' },
   },
@@ -67,7 +67,7 @@ export const STAGE_DEFS: StageDef[] = [
     weights: [['money', 16], ['work', 9], ['risk', 25], ['happy', 20], ['card', 20], ['grow', 10], ['date', 20]],
     // 12: 승진 심사 (능력치 조건만 맞으면 무조건 한 단계 승진, 2026-10-17 사용자)
     // 20 취업 박람회는 2026-10-21 없앰 (창업은 인생 2막 갈림길에서 누구나)
-    stops: { 12: 'promotion', 15: 'middleBranch' }, points: { 13: 'marriage', 17: 'shop' }, dateUntil: 13,
+    stops: { 12: 'promotion', 15: 'middleBranch' }, points: { 13: 'marriage', 17: 'shop', 30: 'hospital' }, dateUntil: 13, // 30 병원: 건강검진 (12-05)
     life: {
       id: 'startup', at: 5, rejoin: 11, title: '인생 2막', text: '앞으로 어떻게 살까요? (창업하면 지금 직업은 그만둬요. 꾸준형 직업은 퇴직금을 받아요)',
       roads: [
@@ -113,15 +113,22 @@ const ROAD_WEIGHTS: Partial<Record<RoadId, [TileKind, number][]>> = {
   country: [['happy', 80], ['card', 20]], // 노년은 능력치가 안 바뀌게 성장 칸 없음 (2026-10-17 사용자)
 }
 
+// 12-04 사용자: 위기 칸이 연달아 있는 곳이 많음 → 바로 앞 칸이 위기면 위기 말고 다른 칸으로 다시 뽑음
+function pickKind(rng: Rng, w: [TileKind, number][], prev: TileKind | undefined): TileKind {
+  const k = rng.weighted(w)
+  return k === 'risk' && prev === 'risk' ? rng.weighted(w.filter(([x]) => x !== 'risk')) : k
+}
+
 export function buildStage(d: StageDef, rng: Rng): Stage {
   const tiles: Tile[] = []
   const mainIdx: Record<number, number> = {}
   const removed = (dep: number) => !!d.life && dep > d.life.at && dep < d.life.rejoin
 
   // 본 길
+  let lastMain: TileKind | undefined
   for (let dep = 0; dep < d.length; dep++) {
     if (removed(dep)) continue
-    let kind: TileKind = dep === 0 ? 'good' : rng.weighted(mainWeights(d))
+    let kind: TileKind = dep === 0 ? 'good' : pickKind(rng, mainWeights(d), lastMain)
     if (kind === 'date' && d.dateUntil !== undefined && dep > d.dateUntil) kind = 'good'
     if (dep === d.length - 1) kind = d.rolls ? 'rest' : 'goal'
     const t: Tile = { kind, next: [], d: dep, lane: 0, road: 'main' }
@@ -129,6 +136,7 @@ export function buildStage(d: StageDef, rng: Rng): Stage {
     // 상점·결혼식장은 따로 건물 칸 (2026-10-31 사용자: 결혼식장에 닿았는데 위기 칸이었음). 지나가도 들르고 남은 칸은 계속 감
     if (d.points[dep]) { t.point = d.points[dep]; if (t.kind !== 'stop') t.kind = 'point' }
     mainIdx[dep] = tiles.push(t) - 1
+    lastMain = t.kind
   }
   const mainKeys = Object.keys(mainIdx).map(Number).sort((a, b) => a - b)
   mainKeys.forEach((dep, k) => {
@@ -145,7 +153,7 @@ export function buildStage(d: StageDef, rng: Rng): Stage {
       let prev = -1
       for (let k = 0; k < len; k++) {
         const w = ROAD_WEIGHTS[r.road] ?? d.weights
-        const idx = tiles.push({ kind: rng.weighted(w), next: [], d: lf.at + 1 + k, lane: side === 0 ? -1 : 1, road: r.road }) - 1
+        const idx = tiles.push({ kind: pickKind(rng, w, prev >= 0 ? tiles[prev].kind : undefined), next: [], d: lf.at + 1 + k, lane: side === 0 ? -1 : 1, road: r.road }) - 1
         if (prev >= 0) tiles[prev].next.push(idx)
         else starts.push(idx)
         prev = idx

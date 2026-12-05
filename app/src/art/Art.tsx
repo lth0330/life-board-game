@@ -53,10 +53,11 @@ const BUILDING_FOR: Record<string, BuildingKind> = {
   학교: 'school', 학원: 'office', 도서관: 'library', 분식집: 'cafe',
   회사: 'office', 카페: 'cafe', 원룸촌: 'apartment', 헬스장: 'gym',
   병원: 'hospital', 공원: 'park', 마트: 'shop', 경로당: 'house', 꽃집: 'flower',
-  상점: 'shop', 결혼식장: 'chapel',
+  상점: 'shop', 결혼식장: 'chapel', 체육관: 'gym', 아파트: 'apartment',
 }
 
-export function Building({ name, color = '#B5452F', theme }: { name: string; color?: string; theme?: string | null }) {
+// flip: 길 왼쪽 건물은 그림을 좌우로 뒤집어 앞면이 길을 보게 (12-04 사용자: 다 왼쪽을 봄). label: 이름판 (사건 없는 건물은 이름을 안 씀, 12-04 사용자)
+export function Building({ name, color = '#B5452F', theme, flip = false, label = true }: { name: string; color?: string; theme?: string | null; flip?: boolean; label?: boolean }) {
   const kind = BUILDING_FOR[name] ?? 'house'
   // 그림 파일이 있으면 그 그림 + 이름판. 계절 판에 그 계절 건물 그림이 없으면 기본 건물 그림 (2026-11-27 사용자: 건물 코드 그림엔 계절 차이가 없음)
   const file = artFile(`building-${kind}`, theme) ?? artFile(`building-${kind}`)
@@ -258,7 +259,7 @@ export function Building({ name, color = '#B5452F', theme }: { name: string; col
         </g>
       )
   }
-  if (file) body = <g><image href={file} x="0" y="0" width="220" height="228" preserveAspectRatio="xMidYMax meet" />{plate(kind === 'house' ? shade(color, 0.85) : '#5A3A21')}</g>
+  if (file) body = <g><image href={file} x="0" y="0" width="220" height="228" preserveAspectRatio="xMidYMax meet" transform={flip ? 'translate(220 0) scale(-1 1)' : undefined} />{label && plate(kind === 'house' ? shade(color, 0.85) : '#5A3A21')}</g>
   return (
     <svg viewBox="0 0 220 270" width="100%" height="100%" aria-hidden="true">
       <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">{body}</g>

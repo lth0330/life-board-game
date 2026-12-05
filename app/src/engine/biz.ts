@@ -8,7 +8,7 @@ import type { GameState, InsuranceKind, Pending, Player, Biz } from './types'
 import { kidAllowance, kidUpkeep } from './kids'
 import {
   type Bad, badEvent, carResale, fortuneName, fromSavings, houseValue, isAdultStage, jobOf, jobTag, log, luckBonus, rngOf, salaryOf, say, scaleOf,
-  setJob, stageOf, STUDENT_ALLOWANCE, won, workJob,
+  setJob, shareJoy, stageOf, STUDENT_ALLOWANCE, won, workJob,
 } from './game'
 
 // ───────── 창업·퇴직금·메달 ─────────
@@ -35,6 +35,7 @@ export function bizTick(s: GameState, p: Player, mult: number) {
   const stat = bizStat(p)
   if (p.fortune >= 2 && p.jobRank < (biz.maxRank ?? 2) && rng.chance(stat * BIZ.growPerStat)) {
     p.jobRank++
+    shareJoy(s, p, '회사 성장')
     log(s, p.id, `${josa(biz.name, '이/가')} 커졌다! ${bizRankOf(p)} (${biz.avg ? '능력치 평균' : STAT_NAMES[biz.stat]} ${stat} 덕분)`, 'good')
     s.banner = { title: '회사 성장!', text: `${p.name}: ${biz.name}`, tone: 'good' }
     say(s, p, 'promoted')
@@ -192,6 +193,7 @@ export function bizOppResult(s: GameState, p: Player, evId: string, cost: number
   if (score >= r.great) {
     if (ev.grow && p.jobRank < (p.biz!.maxRank ?? 2)) {
       p.jobRank++
+      shareJoy(s, p, '회사 성장')
       log(s, p.id, `[사업 기회] ${ev.great} ${bizRankOf(p)}! (점수 ${score})`, 'good')
     } else {
       const gain = Math.round(cost * r.reward)

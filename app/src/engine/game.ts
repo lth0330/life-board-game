@@ -128,6 +128,77 @@ export function giveTeammate(s: GameState, toId: number, amount: number) {
   to.money += amount
   log(s, p.id, `팀원 ${to.name}에게 ${won(amount)}을 보냈다`, 'info')
 }
+// ───────── 들르는 건물 (12-05 사용자: 건물에 닿으면 사건) ─────────
+// 상점처럼 지나가기만 해도 들름. 단계마다 하나: 학생 도서관(지력 게임) · 청년 체육관(체력 게임) · 중년 병원(건강검진)
+export const VISIT_NAMES = { library: '도서관', gym: '체육관', hospital: '병원' } as const
+type VisitKind = keyof typeof VISIT_NAMES
+const checkupCost = (s: GameState) => scaleOf(s) * 2
+export function visitBuilding(s: GameState, p: Player, kind: VisitKind) {
+  const name = VISIT_NAMES[kind]
+  const cost = checkupCost(s)
+  const [text, label, desc] = kind === 'library' ? ['조용히 공부하고 갈까요? 지력 미니게임을 해요.', '📚 공부하기', '성공하면 지력 +1 (대성공이면 행복 +2)']
+    : kind === 'gym' ? ['운동하고 갈까요? 체력 미니게임을 해요.', '🏋️ 운동하기', '성공하면 체력 +1 (대성공이면 행복 +3)']
+    : [`건강검진을 받을까요? (${won(cost)})`, '🩺 건강검진', `-${won(cost)} · 체력 +1, 행복 +1`]
+  s.pending = {
+    type: 'visit', playerId: p.id, title: `${name}에 왔어요`, text,
+    options: [{ id: 'go', label, desc, disabled: kind === 'hospital' && p.money < cost }, { id: 'skip', label: '그냥 지나가기' }],
+    data: { kind },
+  }
+}
+function doVisit(s: GameState, p: Player, kind: VisitKind) {
+  const rng = rngOf(s)
+  if (kind === 'hospital') {
+    const cost = checkupCost(s)
+    if (p.money < cost) return
+    p.money -= cost
+    p.stats.str = clampStat(p.stats.str + 1)
+    p.happy += 1
+    log(s, p.id, `[병원] 건강검진을 받았다 -${won(cost)}, 체력 +1, 행복 +1`, 'good')
+    return
+  }
+  log(s, p.id, `${VISIT_NAMES[kind]}에 들렀다`, 'info')
+  startMini(s, p, kind === 'library' ? rng.pick(['memory', 'pairs', 'quickmath']) : rng.pick(['race', 'tug', 'throw']))
+}
+// 기쁨 나누기 (12-05 사용자): 팀원에게 결혼·아기·승진 같은 큰 일이 생기면 나도 행복 +1
+export function shareJoy(s: GameState, p: Player, what: string) {
+  if (!s.settings.teams) return
+  for (const q of s.players) {
+    if (!sameTeam(s, p, q)) continue
+    q.happy += 1
+    log(s, q.id, `팀원 ${p.name} ${what}! 같이 기뻐요 (행복 +1)`, 'good')
+  }
+}
+// 위기 때 돕기 (12-05 사용자): 팀원의 대출이 다음 차례에 강제 청산될 상황이면 내 차례에 '대신 갚아 줄까요?'
+function teamRescue(s: GameState, p: Player) {
+  for (const q of s.players) {
+    if (!sameTeam(s, p, q) || q.finished) continue
+    const due = q.loans.filter((l) => l.kind !== '주담대' && l.dueTurn - q.turnsPlayed <= 0)
+    const need = due.reduce((a, l) => a + l.amount, 0)
+    if (!need || q.money >= need || p.money < need) continue
+    s.pending = {
+      type: 'teamRescue', playerId: p.id, title: `🤝 팀원 ${josa(q.name, '이/가')} 위험해요`,
+      text: `${q.name}의 대출 ${won(need)}이 다음 차례에 강제 청산돼요 (가진 돈 ${won(q.money)}). 집·차·주식을 싸게 팔게 돼요.\n대신 갚아 줄까요? 내 돈 ${won(p.money)}`,
+      options: [
+        { id: 'help', label: '대신 갚아 주기', desc: `내 돈 -${won(need)} · 팀원의 대출이 없어져요` },
+        { id: 'no', label: '그냥 두기' },
+      ],
+      data: { id: q.id },
+    }
+    return true
+  }
+  return false
+}
+function rescueTeammate(s: GameState, p: Player, qid: number) {
+  const q = s.players[qid]
+  const due = q.loans.filter((l) => l.kind !== '주담대' && l.dueTurn - q.turnsPlayed <= 0)
+  const need = due.reduce((a, l) => a + l.amount, 0)
+  if (!need || p.money < need) return
+  p.money -= need
+  q.loans = q.loans.filter((l) => !due.includes(l))
+  log(s, p.id, `팀원 ${q.name}의 대출 ${won(need)}을 대신 갚아 줬다`, 'good')
+  log(s, q.id, `팀원 ${josa(p.name, '이/가')} 대출 ${won(need)}을 대신 갚아 줬다! 강제 청산을 피했다`, 'good')
+  s.banner = { title: '팀원 구조!', text: `${p.name} → ${q.name} ${won(need)}`, tone: 'good' }
+}
 // 결산 상: 1등(같으면 모두)에게 10점. 기록이 0이면 없음
 export const AWARD_POINTS = 10
 // 주식으로 번 돈: 판 동안 판 이익·손해 + 아직 들고 있는 주식의 (지금 값 - 산 값)
@@ -387,9 +458,9 @@ function beginTurn(s: GameState) {
     s.pending = {
       type: 'career', playerId: p.id,
       title: sid === 'student' ? '고등학교 졸업! 진로를 정해요' : '스무 살까지 어떻게 살았나요?',
-      text: `대학은 3종류예요. 먼저 수능 주사위를 굴리고(상위권 합격 +15%, 하위권 -10%), 그다음 합격 룰렛. 고른 대학의 능력치가 높을수록 합격 확률이 올라가요. 떨어지면 바로 취업하거나 재수(1번)를 해요.\n지금 능력치 지력 ${p.stats.int} · 체력 ${p.stats.str} · 매력 ${p.stats.cha}\n\n[직업 조건]\n${jobGuide(p, false)}\n\n합격하면 청년이 되어 대학 길(최대 4차례)을 주사위로 걸으며(공부·동아리·연애·알바·시험·축제·장학금) 능력치를 키운 뒤 직업을 골라요. 대신 학자금 대출(수능 상위권 0원 · 중간 500만 · 하위권 800만, 이자 2%)이 생기고 그동안 월급이 없어요.`,
+      text: `수능 주사위를 굴린 뒤 합격 룰렛을 돌려요. 수능 상위권이면 합격 +15%, 하위권이면 -10%.\n지금 능력치 지력 ${p.stats.int} · 체력 ${p.stats.str} · 매력 ${p.stats.cha}\n\n[직업 조건]\n${jobGuide(p, false)}\n\n붙으면 대학 길(최대 4차례)에서 능력치를 키워요. 학자금 대출이 생기고 그동안 월급은 없어요. 떨어지면 취업하거나 재수 1번.`,
       options: [
-        ...UNIS.map((u) => ({ id: `uni:${u.stat}`, label: `${u.name} 지원`, desc: `${STAT_NAMES[u.stat]} ${p.stats[u.stat]} → 합격 확률 ${Math.round(passChance(p, u.stat) * 100)}% (수능 상위권 +15%, 하위권 -10%) · 대학 길에서 ${STAT_NAMES[u.stat]}을 키우면 행복 +1` })),
+        ...UNIS.map((u) => ({ id: `uni:${u.stat}`, label: `${u.name} 지원`, desc: `${STAT_NAMES[u.stat]} ${p.stats[u.stat]} · 합격 ${Math.round(passChance(p, u.stat) * 100)}%` })),
         { id: 'work', label: '바로 취업', desc: '모아 둔 돈 +400만, 청년 첫 차례부터 직업과 월급이 생겨요' },
       ],
     }
@@ -437,6 +508,7 @@ function beginTurn(s: GameState) {
   } else if ((sid === 'young' || sid === 'middle') && p.jobId === 'ceo' && p.biz && rng.chance(BIZ_OPP.chance)) {
     bizOpportunity(s, p)
   } else if (sid === 'middle' && p.kids.some((k) => isMinor(k) && k.edu === null)) eduPending(s, p)
+  else if (s.settings.teams && teamRescue(s, p)) { /* 팀원 돕기 창 */ }
   else if (p.agency && !p.spouse && (sid === 'young' || sid === 'middle')) agencyTurn(s, p)
   resume(s)
 }
@@ -465,6 +537,7 @@ function economyTick(s: GameState, p: Player) {
       const over = p.stats[job.key] - (job.req[job.key] ?? 0)
       if (over > 0 && rngOf(s).chance(over * 0.03)) {
         p.jobRank++
+        shareJoy(s, p, '승진')
         log(s, p.id, `대박! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
         s.banner = { title: '대박 승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
         say(s, p, 'promoted')
@@ -475,6 +548,7 @@ function economyTick(s: GameState, p: Player) {
       const slow = p.stats[job.key] < (job.req[job.key] ?? 0) // 능력치가 조건 밑으로 떨어지면 승진이 느려짐
       if (p.jobTurns >= (fast ? 4 : slow ? 9 : 6)) {
         p.jobRank++
+        shareJoy(s, p, '승진')
         p.jobTurns = 0
         log(s, p.id, `승진! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
         say(s, p, 'promoted')
@@ -832,6 +906,7 @@ function continueMove(s: GameState) {
     if (t.point) {
       triggerPoint(s, p, t.point)
       if (s.pending) { s.phase = 'decision'; return }
+      if (s.mini) { s.phase = 'mini'; return } // 들르는 건물의 미니게임 (AI는 바로 끝남)
     }
   }
   s.move = null
@@ -892,8 +967,7 @@ type UniAfter = 'first' | 'retakeYoung' | 'retake'
 export const SUNEUNG = { top: 12, mid: 8, bonus: [-0.1, 0, 0.15], loan: [800, 500, 0] } // [하위권, 중간, 상위권]
 const suneungGrade = (score: number) => (score >= SUNEUNG.top ? 2 : score >= SUNEUNG.mid ? 1 : 0)
 function startUni(s: GameState, p: Player, k: StatKey, after: UniAfter) {
-  const u = UNIS.find((x) => x.stat === k)!
-  if (p.human) diceCheck(s, p, '수능', `지력 ${p.stats.int} + 주사위${luckBonusText(p)} → ${SUNEUNG.top} 이상 상위권(합격 +15%, 장학금) · ${SUNEUNG.mid} 이상 중간 · 그 밖 하위권(합격 -10%). 그다음 ${u.name} 합격 룰렛`, { kind: 'suneung', k, after })
+  if (p.human) diceCheck(s, p, '수능', `지력 ${p.stats.int} + 주사위${luckBonusText(p)}\n${SUNEUNG.top} 이상 상위권: 합격 +15%, 학비 0원\n${SUNEUNG.mid} 이상 중간\n${SUNEUNG.mid - 1} 이하 하위권: 합격 -10%`, { kind: 'suneung', k, after })
   else suneung(s, p, rngOf(s).int(1, 6), k, after)
 }
 function suneung(s: GameState, p: Player, dice: number, k: StatKey, after: UniAfter) {
@@ -1529,6 +1603,7 @@ function stopTile(s: GameState, p: Player, t: Tile) {
       if (p.jobRank >= 2) { p.happy += 2; log(s, p.id, `승진 심사: 이미 ${job.ranks[2]}! 행복 +2`, 'good'); break }
       if (p.stats[job.key] >= need) {
         p.jobRank++
+        shareJoy(s, p, '승진')
         p.jobTurns = 0
         log(s, p.id, `승진 심사 통과! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
         s.banner = { title: '승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
@@ -1771,6 +1846,12 @@ export function choose(s: GameState, optionId: string) {
       if (optionId === 'jobless') setJob(s, p, null)
       else if (optionId === 'biz' && p.jobId) startCompany(s, p, BUSINESSES[p.jobId])
       else if (optionId !== 'stay') setJob(s, p, optionId.slice(4))
+      break
+    case 'visit':
+      if (optionId === 'go') doVisit(s, p, (pd.data as { kind: VisitKind }).kind) // 지나가면 기록·창 없이
+      break
+    case 'teamRescue':
+      if (optionId === 'help') rescueTeammate(s, p, (pd.data as { id: number }).id)
       break
     case 'bizRetire':
       if (optionId === 'sell') sellCompany(s, p)
@@ -2025,6 +2106,7 @@ export function choose(s: GameState, optionId: string) {
       log(s, p.id, `${josa(x.name, '와/과')} 결혼! 행복 +${happy}, 지참금 +${won(x.wealth * 60)}, 축의금 +${won(gifts)}`, 'good')
       log(s, p.id, `결혼해 보니 ${x.name}의 숨은 특성: ${x.trait}`, x.traitGood ? 'good' : 'bad')
       s.banner = { title: '결혼!', text: `${p.name} ♥ ${x.name}`, tone: 'good' }
+      shareJoy(s, p, '결혼')
       say(s, p, 'married')
       if (stageOf(s).id === 'young' && p.children < 3) {
         s.pending = {
@@ -2159,7 +2241,7 @@ export function choose(s: GameState, optionId: string) {
 }
 // 결과 창을 따로 안 띄우는 선택 (갈림길·상점처럼 다음 화면이 바로 이어지는 것)
 const NO_RESULT_POP = new Set(['fork', 'shop', 'shopCoupon', 'agencyAttr', 'afterRoll', 'retake', 'casinoStake', 'festTarget', 'sabotageTarget', 'cardSwap', 'bagFull', 'shopDiscard', 'meetChoice'])
-const TYPE_POP_ART: Record<string, string> = { reunion: 'heart', wallet: 'money', happyPick: 'rest', date: 'heart', marriage: 'heart', growPick: 'grow', job: 'money', invest: 'money' }
+const TYPE_POP_ART: Record<string, string> = { visit: 'grow', reunion: 'heart', wallet: 'money', happyPick: 'rest', date: 'heart', marriage: 'heart', growPick: 'grow', job: 'money', invest: 'money' }
 
 // ───────── 차례 전에 하는 행동 (재테크·카드) ─────────
 
@@ -2417,6 +2499,7 @@ function careerRoll(s: GameState, p: Player, dice?: number) {
   const sector = job.id === 'ceo' ? p.sector : null
   if (v >= 5 && p.jobRank < 2) {
     p.jobRank++
+    shareJoy(s, p, '승진')
     log(s, p.id, `커리어 주사위 ${v}: 대박! ${job.ranks[p.jobRank]}`, 'good')
     say(s, p, 'promoted')
     if (sector) { s.stockPrice[sector] = Math.round(s.stockPrice[sector] * 1.1); log(s, null, `${p.name}의 회사가 커졌다! ${sector}주 +10%`, 'good') }

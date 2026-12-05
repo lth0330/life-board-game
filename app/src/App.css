@@ -118,6 +118,9 @@ button.wide.secondary { background: #fff; color: var(--ink); border: 2px solid v
 .hud-money .nw { white-space: nowrap; }
 .hud-money .inc-up, .hud-money .inc-down { font-size: 11px; }
 .hud-sub { padding-bottom: 2px; }
+.hud-team { display: flex; justify-content: center; gap: 14px; font-family: 'Jua', sans-serif; font-size: 14px; }
+.hud-team .lead { text-decoration: underline 2px; }
+.hud-team .lead::before { content: '👑 '; }
 .fortune {
   font-family: 'Jua', sans-serif; font-size: 15px; padding: 4px 10px; border-radius: 8px;
   background: var(--ink); color: #ffd45c; white-space: nowrap;
@@ -817,7 +820,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .road-walk-edge { stroke: var(--ink); stroke-width: 284px; } /* 12-04: 가로수 받침이 보도 안에 들어가게 넓힘 (250 → 284) */
 .road-walk { stroke: #EBD9D2; stroke-width: 276px; } /* 12-01 참고 그림: 좁은 분홍빛 회색 보도 */
 .road-walk-joint { stroke: #D6C1B9; stroke-width: 276px; stroke-dasharray: 3 44; stroke-linecap: butt !important; }
-.road-edge { stroke: #B9B3AE; stroke-width: 150px; } /* 연석 */
+.road-edge { stroke: #B9B3AE; stroke-width: 150px; } /* 연석. 보도·연석 폭을 바꾸면 Board.tsx CITY도 같이 */
 
 .road-net .road-asphalt { stroke-width: 132px; }
 .far-decor.street img, .far-decor.street svg { width: 100% !important; height: 100% !important; }
@@ -946,6 +949,7 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 /* 큰 알림이 판의 칸(입체)보다 위에, 제목은 낱말 단위로 줄바꿈 (2026-10-22) */
 .banner { z-index: 7; word-break: keep-all; width: max-content; } /* 가운데 기준이라 화면 절반 너비에 갇혀 줄이 바뀌던 것 */
 .event-pop, .stage-card, .sheet, .check-hint { word-break: keep-all; }
+.check-hint span { white-space: pre-line; }
 /* 미니게임 그림 (2026-10-22) */
 .mini-seq.pics span { min-width: 52px; height: 56px; padding: 2px 4px; }
 .mini-grid button.pic-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px; }
@@ -1495,7 +1499,7 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .map-board .map-node { cursor: pointer; }
 .map-board .map-point { z-index: 5; font-size: 13px; pointer-events: none; }
 /* 12-04 사용자: 노트북에서 좌우 잔디가 쓸데없이 넓음 → 넓은 화면은 판을 당겨 크게 (지평선을 기준으로 키워 하늘은 그대로, 아래쪽이 조금 잘림) */
-@media (min-width: 900px) and (min-aspect-ratio: 7/5) { .camera { transform: scale(1.22); transform-origin: 50% 12%; } }
+@media (min-width: 900px) and (min-aspect-ratio: 7/5) { .camera { transform: translateY(11vh) scale(1.22); transform-origin: 50% 12%; } /* 12-04 사용자: 위 빌딩 배경 길이 키워 달라 → 판을 조금 내려 지평선 위 하늘을 넓힘 */ }
 /* 하늘 그림(빌딩 줄)의 아래 끝을 판의 먼 끝(--hz, Board에서 잼)에 맞춤. 높이는 그대로 두고 위로 올려 윗부분 하늘만 잘림 (12-04) */
 .world .sky-deco .sky-scenery { top: calc(var(--hz, 19%) - 19%); }
 /* 폰이 아니면 잔디는 판 앞쪽만(먼 450px = 칸 3개쯤은 비움) → 그 위로 하늘 빌딩 줄이 보임. .horizon-mark가 잔디 끝 (12-04) */
@@ -1503,4 +1507,55 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 @media (min-width: 601px) {
   .plane { background: transparent; }
   .plane::before { top: 450px; }
+}
+/* 12-04 사용자: 위쪽 빌딩 배경은 마음에 듦, 길이만 키워 달라 → 넓은 화면에선 그림 칸을 1.6배 높게 (그림 크기는 그대로, 윗부분이 더 보임) */
+@media (min-width: 601px) {
+  .world .sky-deco .sky-scenery { height: 30%; top: calc(var(--hz, 30%) - 30%); }
+}
+/* 12-04 사용자: 댄스 몇 번째인지 잘 안 보임 → 크게, 동그라미 숫자 */
+.dance-step { font-size: 22px; padding: 4px 16px; top: -6px; background: #E0533F; color: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.dance-step b { font-size: 30px; line-height: 1; }
+/* 12-04 사용자: 같이 할 때 오른쪽 다른 사람 화면이 너무 작음 → 넓은 화면에서 키움 */
+@media (min-width: 700px) {
+  .mini-wrap.has-watch > .watch { width: 290px; }
+  .mini-wrap.has-watch > .sheet.mini { width: min(520px, calc(100% - 330px)); }
+  .watch-card { font-size: 16px; padding: 8px 10px; }
+  .watch-card .w-text { font-size: 14px; }
+  .watch-card .w-big { font-size: 20px; }
+  .watch-scene { gap: 4px; transform-origin: top center; }
+  .watch-card .w-track, .watch-card .w-gauge { height: 24px; }
+  .watch-card .w-stage { height: 60px; }
+  .watch-card .w-snap { height: 44px; }
+}
+/* 12-04 사용자: 노트북에선 사건 장면을 크게 (폰은 그대로) */
+@media (min-width: 900px) and (min-height: 620px) {
+  .event-pop.has-scene { width: min(700px, calc(100% - 40px), calc((100vh - 230px) * 1.9)); top: 50%; }
+  .event-pop.has-scene b { font-size: 26px; }
+}
+/* 12-04 사용자: 칸 아래 검은 그림자가 3D도 2D도 아님 → 보드게임 타일처럼 옆면(윗면 색을 어둡게)이 보이는 두께 있는 판 + 바닥 그림자 */
+.tile { box-shadow: inset 0 0 0 7px #FFFFFF, 0 10px 0 -1px var(--side, #2A2118), 0 10px 0 3px var(--ink), 0 18px 10px 2px rgba(42, 33, 24, 0.22); }
+.tile.tile-stop { box-shadow: 0 0 0 4px #B5452F, 0 10px 0 3px var(--ink), 0 0 24px 6px rgba(255, 212, 92, 0.8); }
+/* 12-04 사용자: 표지판이 이상한 곳 + 퀄리티 낮음 → 두 길 사이 가운데, 나뭇결·못·기둥 받침 */
+.sign-post.mid { width: 260px; height: 190px; align-items: center; }
+.sign-post.mid .sign-boards { align-items: center; gap: 8px; filter: drop-shadow(0 6px 0 rgba(42, 33, 24, 0.35)); }
+.sign-post.mid .sign-pole { margin: -4px 0 0; width: 16px; background: linear-gradient(90deg, #6B4428 0 40%, #4A2E18 40%); position: relative; }
+.sign-post.mid .sign-pole::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 54px; height: 16px; transform: translateX(-50%); border-radius: 50%; background: #7A8A4A; border: 3px solid var(--ink); z-index: -1; }
+.sign-post.mid .sign-arrow { font-size: 22px; box-shadow: none; text-shadow: 0 2px 0 rgba(42, 33, 24, 0.55); }
+/* 나뭇결 + 양끝 못 (화살표 판 안쪽 ::before 와 네모 판 둘 다) */
+.sign-post.mid .sign-arrow:not(.sa-r):not(.sa-l),
+.sign-post.mid .sign-arrow.sa-r::before, .sign-post.mid .sign-arrow.sa-l::before {
+  background:
+    radial-gradient(circle at 12px 50%, #3A2616 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 12px) 50%, #3A2616 0 2.5px, transparent 3px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 3px, rgba(0, 0, 0, 0.06) 3px 7px),
+    linear-gradient(#A0704A, #8B5E3C 55%, #77502F);
+}
+.sign-post.mid .sign-arrow.sa-r::before { background-position: 0 0; }
+.sign-post.mid .sign-arrow.sa-event:not(.sa-r):not(.sa-l),
+.sign-post.mid .sign-arrow.sa-event.sa-r::before, .sign-post.mid .sign-arrow.sa-event.sa-l::before {
+  background:
+    radial-gradient(circle at 12px 50%, #6E2414 0 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 12px) 50%, #6E2414 0 2.5px, transparent 3px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 3px, rgba(0, 0, 0, 0.06) 3px 7px),
+    linear-gradient(#E8704F, #D9573B 55%, #B8442C);
 }

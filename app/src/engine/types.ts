@@ -29,7 +29,7 @@ export interface Kid {
   married?: boolean // 어른이 된 뒤 결혼함
   grandkid?: boolean // 손주를 낳음
 }
-export type PointKind = 'shop' | 'marriage'
+export type PointKind = 'shop' | 'marriage' | 'library' | 'gym' | 'hospital' // 들르는 건물 (12-05: 도서관·체육관·병원)
 export type Personality = 'investor' | 'elite' | 'family' | 'gambler' | 'safe'
 export type Difficulty = 'normal' | 'hard' // 쉬움은 없앰 (2026-10-23 사용자, 예전 저장의 쉬움은 보통처럼)
 export type Sector = '생명' | 'IT' | '화학' | '의료' | '엔터'

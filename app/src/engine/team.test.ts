@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aiStep } from './ai'
-import { createGame, giveTeammate, scoreOf, teamTotals } from './game'
+import { createGame, giveTeammate, scoreOf, shareJoy, teamTotals } from './game'
 import { SABOTAGE_NAMES } from './data'
 
 describe('팀전 (2026-10-21)', () => {
@@ -34,5 +34,29 @@ describe('팀전 (2026-10-21)', () => {
     expect(me.money).toBe(1000)
     giveTeammate(s, mate.id, 100)
     expect(me.money).toBe(900)
+  })
+  it('팀 기능 (12-05): 기쁨 나누기·팀원 돕기·팀 대회·협동 게임이 실제 판에서 나옴', () => {
+    const s0 = createGame({ humanName: '', humans: 0, aiCount: 4, teams: [0, 1, 0, 1], settings: { startAdult: false, difficulty: 'normal' }, seed: 1 })
+    const [a, , c, d] = s0.players
+    const before = [c.happy, d.happy]
+    shareJoy(s0, a, '결혼')
+    expect([c.happy, d.happy]).toEqual([before[0] + 1, before[1]]) // 팀원만
+    const seen = { joy: 0, rescue: 0, contest: 0, coop: 0 }
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = createGame({ humanName: '', humans: 0, aiCount: 4, teams: [0, 1, 0, 1], settings: { startAdult: false, difficulty: 'normal' }, seed })
+      let i = 0
+      while (s.phase !== 'gameover' && i++ < 20000) aiStep(s)
+      expect(s.phase).toBe('gameover')
+      for (const l of s.log) {
+        if (/^팀원 .+ 같이 기뻐요/.test(l.text)) seen.joy++
+        if (/대신 갚아 줬다$/.test(l.text)) seen.rescue++
+        if (/^🤝 팀 대결|^팀 대결은 무승부/.test(l.text)) seen.contest++
+        if (/함께하기: 멈추기$/.test(l.text)) seen.coop++
+      }
+    }
+    expect(seen.joy).toBeGreaterThan(0)
+    expect(seen.contest).toBeGreaterThan(0)
+    expect(seen.coop).toBeGreaterThan(0)
+    console.log('팀 기능 횟수 (30판)', seen)
   })
 })

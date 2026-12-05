@@ -576,7 +576,7 @@ function Dance({ level, outfit, age, onDone, report, exact }: { level: number; o
     <div className="mini-body">
       <p>{showing ? '춤 동작을 잘 보세요' : '본 순서대로 따라 하세요!'}</p>
       <div className="dance-stage" key={shown}>
-        {showing && <span className="dance-step">{shown + 1}번째 / {len}</span>}
+        {showing && <span className="dance-step"><b>{shown + 1}</b>번째 / {len}</span>}
         {showing
           ? <Character outfit={outfit} age={age} pose={POSE_OF[seq[shown]]} expr="happy" size={70} title={POSE_NAME[seq[shown]]} />
           : !done ? <Character outfit={outfit} age={age} pose={picked.length ? POSE_OF[picked[picked.length - 1]] : 'idle'} size={70} title="따라 할 차례" /> : <b className="jua mini-big">끝!</b>}
@@ -1000,7 +1000,7 @@ const HEART_LANES = 5
 function Hearts({ level, onDone }: { level: number; onDone: (v: number) => void }) {
   const every = LX(level, [0.8, 0.7, 0.6]) // 몇 초마다 하나
   const fall = LX(level, [2.2, 1.8, 1.4]) // 위에서 바구니까지 초
-  const goal = LX(level, [6, 7, 8])
+  const goalBase = LX(level, [6, 7, 8])
   const items = useMemo(() => {
     const r: { id: number; at: number; lane: number; bad: boolean }[] = []
     for (let i = 0; i * every + fall <= HEART_T - 0.2; i++) {
@@ -1008,8 +1008,13 @@ function Hearts({ level, onDone }: { level: number; onDone: (v: number) => void 
       const lane = Math.max(0, Math.min(HEART_LANES - 1, prev + rand(5) - 2)) // 앞 것과 두 줄 넘게 떨어지지 않게
       r.push({ id: i, at: 0.4 + i * every, lane, bad: i > 0 && Math.random() < LX(level, [0.2, 0.28, 0.35]) })
     }
+    // 12-04 사용자: 일반 하트를 다 받았는데 실패 → 깨진 하트가 많이 뽑힌 판은 일반 하트가 목표보다 적었음. 일반 하트가 목표 + 2개는 되게
+    for (let i = r.length - 1; i > 0 && r.filter((x) => !x.bad).length < goalBase + 2; i--) r[i].bad = false
     return r
-  }, [every, fall, level])
+  }, [every, fall, level, goalBase])
+  // 일반 하트를 다 받으면 늘 성공 (목표가 일반 하트 수보다 크지 않게)
+  const goodCount = items.filter((x) => !x.bad).length
+  const goal = Math.min(goalBase, goodCount)
   const [t, setT] = useState(0)
   const [lane, setLane] = useState(2)
   const laneRef = useRef(2)
@@ -1033,14 +1038,14 @@ function Hearts({ level, onDone }: { level: number; onDone: (v: number) => void 
       if (changed) setGot(gotRef.current)
       if (s >= HEART_T) {
         const sc = Object.values(gotRef.current).reduce((n, g) => n + (g === 'good' ? 1 : g === 'bad' ? -1 : 0), 0)
-        onDone(sc >= goal + 3 ? 2 : sc >= goal ? 1 : 0)
+        onDone(sc >= Math.min(goal + 3, goodCount) ? 2 : sc >= goal ? 1 : 0)
         return
       }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [items, fall, goal, onDone])
+  }, [items, fall, goal, goodCount, onDone])
   const move = (to: number) => { const k = Math.max(0, Math.min(HEART_LANES - 1, to)); laneRef.current = k; setLane(k) }
   useKeys({ ArrowLeft: () => move(laneRef.current - 1), ArrowRight: () => move(laneRef.current + 1), KeyA: () => move(laneRef.current - 1), KeyD: () => move(laneRef.current + 1) })
   const laneX = (k: number) => 10 + k * 20

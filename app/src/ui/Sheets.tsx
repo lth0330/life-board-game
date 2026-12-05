@@ -356,6 +356,17 @@ export function StageSummary({ s, onClose }: { s: GameState; onClose: () => void
 
 // 팀전 합계: 팀 점수 합 + 재산 합 (2026-10-21)
 export const TeamBadge = ({ team }: { team?: 0 | 1 }) => (team === undefined ? null : <span className="team-badge" style={{ background: TEAM_COLORS[team] }}>{TEAM_NAMES[team]}</span>)
+// 위쪽 정보 줄의 팀 점수 (12-05 사용자: 팀 합계를 늘 보이게). 앞선 팀은 굵게
+export function TeamScoreLine({ s }: { s: GameState }) {
+  const t = teamTotals(s)
+  return (
+    <div className="hud-team" title="팀원 둘의 지금 점수 합계 (자산 + 행복)">
+      {[0, 1].map((k) => (
+        <span key={k} className={t[k] > t[1 - k] ? 'lead' : ''} style={{ color: TEAM_COLORS[k] }}>{TEAM_NAMES[k]} <b>{t[k]}</b>점</span>
+      ))}
+    </div>
+  )
+}
 function TeamTotal({ s, final = false }: { s: GameState; final?: boolean }) {
   const t = teamTotals(s)
   const assets = [0, 1].map((k) => s.players.filter((p) => p.team === k).reduce((a, p) => a + scoreOf(s, p).assets, 0))
