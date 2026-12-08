@@ -186,7 +186,7 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
     <div className="sheet-backdrop mini-backdrop">
       <div className={`mini-wrap${watch ? ' has-watch' : ''}`}>
       {watch}
-      <div className={`sheet mini theme-${MINI_THEME[mini.game] ?? (JOB_ICON[mini.game] ? 'job' : 'duel')}`}>
+      <div className={`sheet mini theme-${MINI_THEME[mini.game] ?? (JOB_ICON[mini.game] ? 'job' : 'duel')}${mode === 'real' || mode === 'practice' ? ' playing' : ''}`}>
         {ready && !ready.go && ready.deadline && <AutoStart at={ready.deadline} />}
         <div className="mini-art">{JOB_ICON[mini.game] ? <div className="job-art"><span>{JOB_ICON[mini.game]}</span><b className="jua">오늘의 업무</b></div> : isDuel ? <EventArt type="afterRoll" /> : ['fall', 'snow', 'bloom', 'sun'].includes(MINI_THEME[mini.game]) ? <ThemeArt kind={MINI_THEME[mini.game] as ThemeArtKind} /> : <Landmark name={THEME_LANDMARK[MINI_THEME[mini.game]] ?? ''} />}</div>
         <div className="mini-head">

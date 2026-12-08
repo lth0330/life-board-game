@@ -640,7 +640,7 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 @media (prefers-reduced-motion: reduce) { .wheel { transition: none !important; } .wheel-wrap.can-spin .wheel { animation: none; } }
 
 /* 미니게임 주제별 배경 */
-.sheet.mini { position: relative; overflow: hidden; }
+.sheet.mini { position: relative; overflow-x: hidden; overflow-y: auto; } /* 12-08: 넘치면 잘리지 않고 스크롤 (폰에서 관전 칸이 커지면 아래 버튼을 못 눌렀음) */
 .mini-art { width: 120px; height: 110px; margin: -6px auto 0; }
 .mini-art svg { width: 100%; height: 100%; }
 .sheet.mini.theme-sport { background: linear-gradient(#fdf6e8 0 55%, #bfe3a8 55%); }
@@ -1558,4 +1558,32 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
     radial-gradient(circle at calc(100% - 12px) 50%, #6E2414 0 2.5px, transparent 3px),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 3px, rgba(0, 0, 0, 0.06) 3px 7px),
     linear-gradient(#E8704F, #D9573B 55%, #B8442C);
+}
+
+/* 12-08 사용자: 폰 대회에서 다른 사람 칸이 커져 춤 '되돌리기·완료'를 못 누름 → 폰에선 다른 사람 칸을 낮게 고정, 내 게임 그림도 작게 */
+@media (max-width: 699px) {
+  .watch-card { padding: 3px 5px 4px; gap: 2px; }
+  .watch-scene { height: 44px; overflow: hidden; justify-content: center; }
+  .watch-scene .w-row { flex-wrap: nowrap; overflow: hidden; min-height: 0; }
+  .watch-scene .w-row.tall { min-height: 0; height: 28px; }
+  .watch-scene .w-stage, .watch-scene .w-leaves, .watch-scene .w-flower, .watch-scene .w-melon, .watch-scene .w-track.race { height: 26px; }
+  .watch-scene .w-row.tall svg { height: 28px; width: auto; }
+  .watch-scene .w-cards span { aspect-ratio: 2; }
+  .watch-card.done .watch-scene { display: none; } /* 끝난 사람은 결과만 (칸이 커지지 않게) */
+  .watch-card.live .watch-status { display: none; } /* 하는 중엔 작은 장면 글자가 같은 걸 알려 줌 */
+  .mini-wrap .mini-art { width: 64px; height: 54px; margin-top: -10px; }
+  .mini-wrap > .sheet.mini { padding: 12px 14px 14px; gap: 8px; }
+  .mini-wrap .mini-body { gap: 8px; }
+  .mini-wrap .dance-stage { min-height: 96px; }
+  .mini-wrap .dance-stage svg { height: 84px; width: auto; }
+  .mini-wrap .dance-seq { gap: 4px; min-height: 0; flex-wrap: nowrap; }
+  .mini-wrap .dance-seq span { min-width: 0; width: 38px; height: 40px; padding: 0; }
+  .mini-wrap .rhythm-track { height: 160px; }
+  .mini-wrap .flower-field { height: 140px; }
+  .mini-wrap > .sheet.mini.playing .mini-art { display: none; } /* 하는 중엔 꾸밈 그림을 빼서 게임 자리를 넓게 (설명 화면엔 그대로) */
+  .mini-wrap .shouts { margin-bottom: 0; gap: 3px; }
+  .mini-wrap .shouts p { padding: 3px 10px; font-size: 13px; }
+  .mini-wrap .mini-big { font-size: 26px; }
+  .mini-wrap .melon-btns { margin: 0; }
+  .mini-wrap .melon-btns + .muted { display: none; } /* 큰 걸음·작은 걸음 안내는 설명서에 있음 */
 }
