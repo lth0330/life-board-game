@@ -155,7 +155,10 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const [dragging, setDragging] = useState(false)
   useEffect(() => { setPan({ x: 0, y: 0 }) }, [focus.id, focusPos, s.stageIdx])
   useEffect(() => { if (!canPan) { drag.current = null; setDragging(false); setPan({ x: 0, y: 0 }) } }, [canPan])
-  const panD = pan.y / 150 // 끌어서 옮긴 깊이
+  // 끌어서 옮긴 깊이. 12-11 사용자: 끌 때 건물·나무·가로등이 계속 깜빡임 → 끄는 동안은 누른 순간 기준으로 고정하고 앞뒤를 넉넉히(slack) 그려
+  // 움직일 때마다 그림이 지워졌다 다시 생기지 않게 (놓으면 다시 계산)
+  const panD = (dragging && drag.current ? drag.current.py : pan.y) / 150
+  const slack = dragging ? 4 : 0
   // 12-04 사용자: 판(잔디)의 먼 끝이 화면 맨 위까지 올라가 하늘의 빌딩 줄을 가림 → 폰이 아니면 잔디를 앞쪽 7.6칸까지만 깔고(.horizon-mark 자리)
   // 그 높이를 재서 하늘 그림 아래 끝(지평선)을 맞춤. 잔디 밖으로 나가는 칸·건물은 그리지 않음 (폰은 예전 그대로)
   const worldRef = useRef<HTMLDivElement>(null), planeRef = useRef<HTMLDivElement>(null)
@@ -176,8 +179,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const zig = useMemo(() => zigOffsets(st), [st])
   const xAt = (t: Tile) => tileX(t, zig) // 좁은 옆길은 지그재그 (칸끼리 안 겹치게)
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
-  const visible = (t: Tile) => t.d >= fd + panD - 2.5 && t.d <= fd + panD + (wideView ? 7.2 : 11)
-  const roadVisible = (t: Tile) => t.d >= fd + panD - 2.5 && t.d <= fd + panD + 13
+  const visible = (t: Tile) => t.d >= fd + panD - 2.5 - slack && t.d <= fd + panD + (wideView ? 7.2 : 11) + slack
+  const roadVisible = (t: Tile) => t.d >= fd + panD - 2.5 - slack && t.d <= fd + panD + 13 + slack
   const steps = showSteps ? distancesFrom(st, focusPos, 6) : new Map<number, number>()
   const items: ReactElement[] = []
   // 갈라진 길이 지나는 쪽에는 건물·나무를 더 바깥으로 밀어냄
@@ -269,9 +272,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     return [-dy, dx]
   }
   // 배경 건물 하나 (밑변 양 끝과 가운데가 모두 보도 밖일 때만: 휘는 곳·갈래 길 옆에서 찻길을 덮지 않게)
+  const placed: [number, number][] = []
   const bgBld = (key: string, kind: string, bx: number, by: number, flip: boolean) => {
     const file = bgFile(kind), w = CITY.bldW, h = w * (bgRatio(kind) ?? 1)
     if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by) > CITY.bldClear)) return
+    // 12-11 사용자: 같은 건물이 3~4개 겹쳐 있음 (단계 끝 두 줄·두 번째 줄·V자 땅이 길가 줄과 같은 자리에) → 이미 세운 건물과 너무 가까우면 안 세움
+    if (placed.some(([x, y]) => Math.abs(x - bx) < w * 0.85 && Math.abs(y - by) < 120)) return
+    placed.push([bx, by])
     items.push(<div key={key} className="bld street-bld" style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
   }
   st.tiles.forEach((t, i) => {
@@ -420,8 +427,15 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     if (t.fork) {
       // 12-04 사용자: 표지판이 왼쪽 옆에 치워져 잘 안 보임 → 갈라지는 두 길 사이 잔디(첫 칸 두 개의 가운데)에 세움
       const tg = t.fork.options.map((o) => st.tiles[o.to])
-      const sx = tg.reduce((a, x) => a + xAt(x), 0) / tg.length + 60
-      const sy = tg.reduce((a, x) => a + yAt(x), 0) / tg.length + 60
+      const mx = tg.reduce((a, x) => a + xAt(x), 0) / tg.length + 60
+      const my = tg.reduce((a, x) => a + yAt(x), 0) / tg.length + 60
+      // 12-11 사용자: 이벤트 길(두뇌 올림피아드·학교 축제 등)은 두 길이 붙어 있어 가운데가 찻길 한복판 → 기둥과 판 양 끝이 길 밖인 자리를 찾음
+      // (두 길 사이 → 조금 앞 → 갈림길 칸 바깥쪽 잔디 순서)
+      const evSide = Math.sign(tg.reduce((a, x) => a + x.lane, 0) - t.lane * tg.length) || 1
+      const free = (x: number, y: number) => roadDist(x, y) > 120 && roadDist(x - 110, y) > 70 && roadDist(x + 110, y) > 70
+      const cand: [number, number][] = [[mx, my], [mx, my - 150], [mx, my - 300]]
+      for (const off of [330, 420, 520]) cand.push([xAt(t) + 60 - evSide * off, yAt(t) + 60], [xAt(t) + 60 - evSide * off, yAt(t) - 90])
+      const [sx, sy] = cand.find(([x, y]) => free(x, y)) ?? [mx, my]
       items.push(
         <div key={`f${i}`} className="sign-post mid" style={{ ...stand, left: sx - 130, top: sy - 190 }}>
           <div className="sign-boards">

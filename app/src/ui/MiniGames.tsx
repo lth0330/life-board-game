@@ -431,7 +431,8 @@ function Throw({ level, outfit, age, onDone, report }: { level: number; outfit: 
         <div className="gauge-zone" style={{ left: `${target}%`, width: `${w}%` }} />
         <div className="power-fill" style={{ width: `${power}%` }} />
       </div>
-      <button className="wide big" onPointerDown={(e) => { e.preventDefault(); down() }} onPointerUp={up} onPointerLeave={up} onPointerCancel={up}>
+      {/* 12-11 사용자: 손을 안 뗐는데 뗐다고 나옴 → 손가락이 버튼 밖으로 조금 밀리거나(leave) 길게 누르기 메뉴·스크롤로 끊긴 것(cancel). 누른 손가락을 붙잡고(capture) 진짜 뗄 때만 */}
+      <button className="wide big hold-btn" onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); down() }} onPointerUp={up} onContextMenu={(e) => e.preventDefault()}>
         {state === 'ready' ? '꾹 누르기' : state === 'hold' ? '…지금 떼기!' : '던졌다!'}
       </button>
       <HoldKeys down={down} up={up} />

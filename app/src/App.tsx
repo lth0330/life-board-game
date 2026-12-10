@@ -699,7 +699,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const heldItems = myTurn && !onCampus ? [...new Set(diceIn(p))] : []
   const showSeek = myTurn && canSeekJob(game, p)
   const showReunion = myTurn && has(p, 'reunion') && canReunion(game, p)
-  const sheetP = !myTurn && online ? game.players[online.mine[0]] : p // 온라인은 내 차례가 아닐 때 내 재테크·카드를 보여 줌
+  // 내 차례가 아닐 때도 가방·재테크는 내 것 (12-11 사용자: 혼자 하기에서 AI 차례면 AI 가방이 보였음)
+  const mineP = online ? game.players[online.mine[0]] : game.players.find((q) => q.human && isMine(q.id))
+  const sheetP = !myTurn && mineP ? mineP : p
   const stageBanner = banner && !busy && banner.title.endsWith('단계')
 
   // 화면을 위로 밀어서 주사위 던지기
@@ -782,7 +784,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       )}
 
       <div className="controls">
-        <button className="mid" onClick={() => setSheet('cards')}>가방{bagOf(p).length ? <em>{bagOf(p).length}</em> : null}</button>
+        <button className="mid" onClick={() => setSheet('cards')}>가방{bagOf(sheetP).length ? <em>{bagOf(sheetP).length}</em> : null}</button>
         <button className={`dice-btn${spinning ? ' spinning' : ''}`} disabled={!myTurn && !spinning} onClick={doRoll}>
           {spinning ? <span>멈추기!</span> : onCampus ? <span>대학<br />생활</span> : <span>주사위<br />던지기</span>}
         </button>
@@ -825,7 +827,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
               </div>
             )}
             {pending.type === 'shop' && shopCat && <button className="ghost-btn" onClick={() => setShopCat(null)}>← 다른 물건 보기</button>}
-            <div className="options">
+            <div className={`options${pending.type === 'cityFund' ? ' grid3' : ''}`}>
               {pending.options.filter((o) => pending.type !== 'shop' || o.id === 'pass' || (shopCat && SHOP_CATS.find((c) => c.id === shopCat)!.match(o.id))).map((o) => (
                 <button key={o.id} disabled={o.disabled || (rpsData?.sim ? rpsMine === undefined : !isMine(pending.playerId))} onClick={() => { sfx('click'); if (rpsData?.sim && rpsMine !== undefined) run(['rpsPick', rpsMine, +o.id]); else run(['choose', o.id]) }}>
                   <b>{o.label}</b>{o.desc && <span>{o.desc}</span>}
@@ -939,8 +941,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       )}
       {banner && (!busy || bannerScene) && CELEBRATE.includes(banner.title) && <Confetti key={banner.title + game.turn} />}
 
-      {/* 왼쪽 위 뒤로 가기: 열린 창이 있으면 닫고, 없으면 게임에서 나갈지 물음 (2026-10-22 사용자) */}
-      <BackButton label={sheet || menu || picker ? '닫기' : '게임에서 나가기'} onClick={() => {
+      {/* 폰 뒤로 가기 키: 열린 창이 있으면 닫고, 없으면 게임에서 나갈지 물음 (2026-10-22 사용자). 12-11 사용자: 왼쪽 위 버튼은 설정과 겹쳐 뺌 */}
+      <BackButton hidden label={sheet || menu || picker ? '닫기' : '게임에서 나가기'} onClick={() => {
         if (picker) setPicker(false)
         else if (sheet) setSheet(null)
         else if (menu) setMenu(false)
@@ -985,7 +987,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
             </label>
             <button className="wide" onClick={() => setMenu(false)}>계속하기</button>
             <button className="wide secondary" onClick={() => { setMenu(false); setSheet('manual') }}>게임 설명서</button>
-            <button className="wide secondary" onClick={onQuit}>메뉴로 나가기</button>
+            <button className="wide secondary" onClick={() => { setMenu(false); setLeaveAsk(true) }}>메뉴로 나가기</button>
           </div>
         </div>
       )}

@@ -432,8 +432,11 @@ function beginTurn(s: GameState) {
   if (p.lottery.addicted && rng.chance(0.2)) {
     badEvent(s, p, { text: '도박중독: 몰래 도박으로 돈을 날렸다', loss: scaleOf(s) * 2, happyLoss: 2 })
   }
-  if (p.money < 0 && rng.chance(0.25)) {
-    badEvent(s, p, { text: '빚 독촉에 시달렸다', loss: 0, happyLoss: 4 })
+  // 12-11 사용자: 빚 독촉은 갚을 날이 3차례 안으로 다가온 빚이 있을 때만 (주택담보대출은 매 턴 자동으로 갚아서 뺌)
+  const left = (due: number) => due - p.turnsPlayed
+  const dueSoon = p.loans.some((l) => l.kind !== '주담대' && left(l.dueTurn) <= 3) || s.friendLoans.some((l) => l.borrowerId === p.id && left(l.dueTurn) <= 3)
+  if (dueSoon && rng.chance(0.25)) {
+    badEvent(s, p, { text: '빚 갚을 날이 다가와 독촉에 시달렸다', loss: 0, happyLoss: 4 })
   }
   // 지난 내 차례가 끝난 뒤 나에게 일어난 큰 일만 모아 둠 → 이번 칸 사건이 끝난 뒤 창으로 (2026-11-02 사용자: 차례 시작에 너무 자주 떠서)
   // 월급·작은 일은 빼고: 복권 당첨·퇴직금·은퇴·메달·축하금, 나쁜 일(배우자 성격 같은 작은 일은 뺌)
@@ -1210,7 +1213,8 @@ function land(s: GameState, restLeft = 0) {
     case 'boom': case 'crash': case 'rumor': {
       // 📈 호재·📉 폭락·❓ 소문 칸 (12-10 사용자): 주사위 눈 + 운세로 오르내리는 % 정함. 소문은 운세가 좋을수록 호재일 확률이 큼
       if (!p.fund) { log(s, p.id, '펀드에 넣은 돈이 없어 그냥 지나갔다', 'info'); break }
-      if (p.human) diceCheck(s, p, MARKET_TITLE[kind], `${MARKET_TEXT[kind]}\n주사위${luckBonusText(p)}: 높을수록 ${kind === 'crash' ? '덜 떨어져요' : kind === 'boom' ? '많이 올라요' : '좋아요'} (${kind === 'crash' ? `-${MARKET.down + MARKET.downStep * 7}~-${MARKET.down}` : kind === 'boom' ? `+${MARKET.up}~+${MARKET.up + MARKET.upStep * 7}` : `+${MARKET.up}~+${MARKET.up + MARKET.upStep * 7} 또는 -${MARKET.down + MARKET.downStep * 7}~-${MARKET.down}`}%)`, { kind: 'market', mk: kind })
+      if (p.human) diceCheck(s, p, MARKET_TITLE[kind], `${MARKET_TEXT[kind]}
+주사위${luckBonusText(p)}가 높을수록 ${kind === 'crash' ? '덜 떨어져요' : kind === 'boom' ? '많이 올라요' : '좋아요'}`, { kind: 'market', mk: kind })
       else marketHit(s, p, kind, rng.int(1, 6))
       break
     }
@@ -1396,17 +1400,19 @@ function drawCard(s: GameState, p: Player) {
   const adult = isAdultStage(s)
   const r = rng.next()
   if (r < 0.12) return giveChance(s, p, randomChance(rng))
-  if (adult && r < 0.2) return giveSabotage(s, p, rng.pick(['rumor', 'stockRumor', 'love', 'lawsuit'] as SabotageCard[]))
+  if (adult && r < 0.2) return giveSabotage(s, p, rng.pick((stageOf(s).id === 'old' ? ['rumor', 'stockRumor', 'lawsuit'] : ['rumor', 'stockRumor', 'love', 'lawsuit']) as SabotageCard[])) // 노년엔 연애 방해 없음 (12-11)
+  const age = ageOf(s, p)
   const deck: (() => void)[] = [
-    () => walletPick(s, p),
-    () => { p.happy += 3; p.record.deeds++; log(s, p.id, '봉사활동을 했다. 행복 +3 (선행)', 'good'); changeFortune(s, p, 1, '봉사활동') },
+    ...(age < 6 ? [] : [() => walletPick(s, p)]), // 아기는 지갑 줍기 없음 (12-11)
+    // 12-11 사용자: 나이에 안 맞는 사건 → 같은 일을 나이에 맞는 문구로 (A안)
+    () => { const t = age < 8 ? '친구에게 장난감을 양보했다' : '봉사활동을 했다'; p.happy += 3; p.record.deeds++; log(s, p.id, `${t}. 행복 +3 (선행)`, 'good'); changeFortune(s, p, 1, age < 8 ? '양보' : '봉사활동') },
     // 노년에는 랜덤이벤트로 능력치가 오르내리지 않음 (2026-10-17 사용자)
     ...(stageOf(s).id === 'old' ? [] : [
-      () => { p.stats.int = clampStat(p.stats.int + 1); log(s, p.id, '책을 많이 읽었다. 지력 +1', 'good') },
-      () => { p.stats.str = clampStat(p.stats.str + 1); log(s, p.id, '운동을 시작했다. 체력 +1', 'good') },
+      () => { p.stats.int = clampStat(p.stats.int + 1); log(s, p.id, `${age < 8 ? '그림책을 많이 봤다' : '책을 많이 읽었다'}. 지력 +1`, 'good') },
+      () => { p.stats.str = clampStat(p.stats.str + 1); log(s, p.id, `${age < 8 ? '밖에서 신나게 뛰어놀았다' : '운동을 시작했다'}. 체력 +1`, 'good') },
       () => { p.stats.cha = clampStat(p.stats.cha + 1); log(s, p.id, `${stageOf(s).id === 'child' ? '인사를 잘해서 귀여움을 받았다' : '패션 감각이 늘었다'}. 매력 +1`, 'good') },
     ]),
-    () => badEvent(s, p, { text: stageOf(s).id === 'child' ? '아끼던 장난감이 망가졌다' : '휴대폰 액정이 깨졌다', loss: sc * 2, happyLoss: 1 }), // 아기 때 휴대폰은 어색해서 (2026-10-31)
+    () => badEvent(s, p, { text: age < 8 ? '아끼던 장난감이 망가졌다' : age < 14 ? '게임기가 고장 났다' : '휴대폰 액정이 깨졌다', loss: sc * 2, happyLoss: 1 }), // 아기 때 휴대폰은 어색해서 (2026-10-31), 초등학생은 첫 휴대폰 전 (12-11)
     () => contest(s, p),
     () => everyoneDraw(s),
     () => changeFortune(s, p, -1, rngOf(s).pick(['검은 고양이가 앞을 지나감', '거울을 깨뜨림', '불길한 꿈을 꿈'])), // 운이 좋아도 가끔 내려가는 일
@@ -1415,14 +1421,15 @@ function drawCard(s: GameState, p: Player) {
   const id = stageOf(s).id
   const stageCards: Record<string, (() => void)[]> = {
     child: [
-      () => { p.happy += 3; log(s, p.id, '선생님께 칭찬 스티커를 받았다. 행복 +3', 'good') },
-      () => badEvent(s, p, { text: '친구랑 싸웠다', loss: 0, happyLoss: 3 }),
+      () => { p.happy += 3; log(s, p.id, `${age >= 3 ? '선생님께 칭찬 스티커를 받았다' : '엄마 아빠에게 뽀뽀를 받았다'}. 행복 +3`, 'good') },
+      () => badEvent(s, p, { text: age >= 3 ? '친구랑 싸웠다' : '장난감을 뺏겨서 울었다', loss: 0, happyLoss: 3 }),
       () => { p.money += sc * 2; log(s, p.id, `세뱃돈을 받았다 +${won(sc * 2)}`, 'good') },
-      () => { p.stats.int = clampStat(p.stats.int + 1); log(s, p.id, '받아쓰기 100점! 지력 +1', 'good') },
-      () => { p.stats.str = clampStat(p.stats.str + 1); log(s, p.id, '줄넘기 2단 뛰기 성공! 체력 +1', 'good') },
-      () => { p.stats.cha = clampStat(p.stats.cha + 1); log(s, p.id, '장래희망 발표에서 박수를 받았다. 매력 +1', 'good') },
+      // 12-11 사용자: 1~5세에 받아쓰기·줄넘기·장래희망 발표는 어색 → 어린 나이엔 다른 문구
+      () => { p.stats.int = clampStat(p.stats.int + 1); log(s, p.id, `${age >= 6 ? '받아쓰기 100점!' : '숫자를 10까지 셌다!'} 지력 +1`, 'good') },
+      () => { p.stats.str = clampStat(p.stats.str + 1); log(s, p.id, `${age >= 6 ? '줄넘기 2단 뛰기 성공!' : age >= 3 ? '세발자전거를 혼자 탔다!' : '혼자 걷기 시작했다!'} 체력 +1`, 'good') },
+      () => { p.stats.cha = clampStat(p.stats.cha + 1); log(s, p.id, `${age >= 5 ? '장래희망 발표에서 박수를 받았다' : '노래를 불러 박수를 받았다'}. 매력 +1`, 'good') },
       () => { p.money += sc; log(s, p.id, `이를 뺐더니 베개 밑에 동전이 있었다 +${won(sc)}`, 'good') },
-      () => badEvent(s, p, { text: '소풍 날 비가 왔다', loss: 0, happyLoss: 2 }),
+      () => badEvent(s, p, { text: age >= 3 ? '소풍 날 비가 왔다' : '놀이터 가는 날 비가 왔다', loss: 0, happyLoss: 2 }),
       () => badEvent(s, p, { text: '놀이터에서 넘어져 무릎이 까졌다', loss: sc, happyLoss: 1, kind: 'health' }),
     ],
     student: [
@@ -1432,8 +1439,8 @@ function drawCard(s: GameState, p: Player) {
       () => { p.stats.int = clampStat(p.stats.int + 1); p.happy += 2; log(s, p.id, '시험 100점! 지력 +1, 행복 +2', 'good') },
       () => badEvent(s, p, { text: '지각해서 벌을 섰다', loss: 0, happyLoss: 2 }),
       () => { p.stats.cha = clampStat(p.stats.cha + 1); p.happy += 2; log(s, p.id, '반장 선거 당선! 매력 +1, 행복 +2', 'good') },
-      () => { p.happy += 4; p.money -= sc * 2; log(s, p.id, `수학여행! 행복 +4, -${won(sc * 2)}`, 'good') },
-      () => { p.happy += 3; p.money -= sc * 2; log(s, p.id, `첫 휴대폰이 생겼다. 행복 +3, -${won(sc * 2)}`, 'good') },
+      () => { p.happy += 4; p.money -= sc * 2; log(s, p.id, `${age >= 12 ? '수학여행' : '현장 체험 학습'}! 행복 +4, -${won(sc * 2)}`, 'good') }, // 초등 저학년 수학여행은 어색 (12-11)
+      () => { p.happy += 3; p.money -= sc * 2; log(s, p.id, `${age >= 11 ? '첫 휴대폰이 생겼다' : '갖고 싶던 자전거가 생겼다'}. 행복 +3, -${won(sc * 2)}`, 'good') },
       () => badEvent(s, p, { text: '체육복을 놓고 와서 벌점을 받았다', loss: 0, happyLoss: 1 }),
     ],
     young: [
@@ -1546,7 +1553,8 @@ function drawCard(s: GameState, p: Player) {
 export function contest(s: GameState, p: Player) {
   const rng = rngOf(s)
   const k = rng.pick(STATS)
-  const name = { int: '퀴즈 대회', str: '체육대회', cha: '노래자랑' }[k]
+  const sid = stageOf(s).id
+  const name = { int: '퀴즈 대회', str: sid === 'old' ? '게이트볼 대회' : sid === 'child' ? '운동회 달리기' : '체육대회', cha: sid === 'child' ? '동요 대회' : '노래자랑' }[k] // 12-11: 나이에 맞게
   const score = p.stats[k] + rng.int(1, 6)
   const sc = scaleOf(s)
   if (score >= 12) { p.money += sc * 3; p.happy += 4; log(s, p.id, `${name} 1등! (${STAT_NAMES[k]} 덕분) +${won(sc * 3)}`, 'good') }
@@ -1562,7 +1570,9 @@ function everyoneDraw(s: GameState) {
   const winners = rolls.filter((r) => r.v === best)
   const prize = Math.round((sc * 5) / winners.length)
   for (const w of winners) w.q.money += prize
-  log(s, null, `[다 같이] 동창회 경품 추첨! ${rolls.map((r) => `${r.q.name} ${r.v}`).join(', ')} → ${winners.map((w) => w.q.name).join(', ')} +${won(prize)}`, 'good')
+  const sid = stageOf(s).id
+  const what = sid === 'child' ? '어린이날 선물 뽑기' : sid === 'student' ? '학교 축제 경품 추첨' : sid === 'young' ? '동네 축제 경품 추첨' : '동창회 경품 추첨' // 12-11: 어린이·학생 동창회는 어색
+  log(s, null, `[다 같이] ${what}! ${rolls.map((r) => `${r.q.name} ${r.v}`).join(', ')} → ${winners.map((w) => w.q.name).join(', ')} +${won(prize)}`, 'good')
 }
 
 function everyoneStorm(s: GameState) {

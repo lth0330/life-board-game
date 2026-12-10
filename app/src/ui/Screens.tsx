@@ -29,7 +29,8 @@ function setupHistory() {
     window.history.pushState({ dgl: true }, '')
   })
 }
-export function BackButton({ onClick, label = '뒤로 가기' }: { onClick: () => void; label?: string }) {
+// hidden: 버튼은 안 보이고 폰 뒤로 가기 키만 (12-11 게임 화면: 설정에 '메뉴로 나가기'가 있어 왼쪽 위 버튼은 뺌)
+export function BackButton({ onClick, label = '뒤로 가기', hidden = false }: { onClick: () => void; label?: string; hidden?: boolean }) {
   const latest = useRef(onClick)
   latest.current = onClick
   useEffect(() => {
@@ -38,6 +39,7 @@ export function BackButton({ onClick, label = '뒤로 가기' }: { onClick: () =
     currentBack = run
     return () => { if (currentBack === run) currentBack = null }
   }, [])
+  if (hidden) return null
   return (
     <button className="back-fab" onClick={onClick} aria-label={label} title={label}>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>

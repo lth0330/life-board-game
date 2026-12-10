@@ -274,7 +274,7 @@ export function CardsSheet({ p, canUse, canMeet, onUseChance, onSabotage, onReun
           )
         })}
       </div>
-      <p className="note">카드와 주사위 아이템을 합쳐 {BAG_MAX}개까지 가질 수 있어요(같은 것도 여러 개). 꽉 찼을 때 새로 얻거나 사면 하나를 버려요. 찬스 카드는 랜덤이벤트 칸·미니게임 대성공·휴식 칸·상점, 방해 카드는 청년부터 랜덤이벤트 칸, 💌 카드와 주사위 아이템은 상점에서 얻어요.</p>
+      <p className="note">최대 {BAG_MAX}개. 꽉 차면 하나를 버리고 새로 받아요.</p>{/* 12-11 사용자: 설명이 너무 김 → 핵심만 (얻는 곳은 설명서에) */}
     </Sheet>
   )
 }

@@ -50,7 +50,7 @@ export function LogBox({ game, chat, onSend, hold = false }: { game: GameState; 
             <b style={{ color: x.c.player !== null ? game.players[x.c.player]?.color : undefined }}>[{x.c.name}]</b> {x.c.text}
           </div>
         ))}
-        <span className="ticker-toggle" aria-hidden="true">{open ? '▼' : '▲'}</span>
+        {/* 12-11 사용자: ▲▼ 표시는 뺌 (기록 줄을 누르면 커지고 작아지니) */}
       </button>
       {open && online && tab === 'chat' && (
         <form className="logbox-input" onSubmit={(e) => { e.preventDefault(); send() }}>
