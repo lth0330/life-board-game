@@ -21,6 +21,10 @@ const TILE_STYLE: Record<string, { label: string; bg: string; fg: string }> = {
   stop: { label: '정지', bg: '#2A2118', fg: '#FFF7E8' },
   date: { label: '연애', bg: '#F3A3C0', fg: '#3A1020' },
   mini: { label: '게임', bg: '#E8742C', fg: '#fff' },
+  farm: { label: '텃밭', bg: '#7FB241', fg: '#2A2118' }, // 시골 길 (12-10)
+  boom: { label: '호재', bg: '#D6453A', fg: '#fff' }, // 도시 길 시장 칸 (12-10, 한국 주식 색: 오르면 빨강·내리면 파랑)
+  crash: { label: '폭락', bg: '#2F6FC8', fg: '#fff' },
+  rumor: { label: '소문', bg: '#7A4FB0', fg: '#fff' },
   work: { label: '업무', bg: '#3D5A80', fg: '#fff' }, // 💼 업무 칸 (직업 고르는 정지 칸 '직업'과 다름)
   rest: { label: '휴식', bg: '#E9DFC8', fg: '#2A2118' },
   goal: { label: '골', bg: '#FFD45C', fg: '#2A2118' },
@@ -68,9 +72,11 @@ const LANE = 250
 const CITY = {
   walkFrom: 75, walkTo: 138, // 보도 (연석 끝 ~ 보도 끝)
   prop: 86, // 가로등·가로수·신호등: 보도의 찻길 쪽 끝 (12-04 사용자)
+  dirtProp: 112, // 시골 흙길(폭 반 80) 가의 가로수: 길 바로 밖 풀밭
   bus: 200, // 정류장: 보도 바로 뒤
   bld: 265, // 배경 건물: 보도 바로 뒤 줄
   bldOuter: 490, // 배경 건물 한 줄 바깥 (이름 있는 건물 옆·정류장 뒤, 12-05)
+  row2: 240, // 12-10: 길 바깥 두 번째 줄 (첫 줄에서 이만큼 더 바깥)
   bldW: 190, // 배경 건물 너비
   bldClear: 145, // 배경 건물 밑변이 찻길 가운데에서 이만큼은 떨어져야 (찻길을 덮지 않게)
   point: [170, 420], // 들르는 건물(상점·결혼식장·도서관 등) [보통, 옆에 갈래 길이 있을 때]
@@ -81,8 +87,39 @@ const OLD_DECOR = ['bush', 'flowers', 'pond', 'fence', 'rocks', 'tuft']
 // 12-05: 새 건물 12개(은행~유리 빌딩) 더함. 섞어서 늘어놓음
 const STREET = ['bakery', 'bank', 'office', 'pizza', 'mart', 'post', 'apt', 'icecream', 'cafe', 'police', 'villa', 'books', 'flower', 'laundry', 'clothes', 'cinema', 'pharmacy', 'tower', 'salon', 'fire']
 // 12-04: 이름 있는 건물처럼 비스듬히 본 그림(앞면 왼쪽 앞·오른쪽 옆면). 길 왼쪽 건물만 뒤집어 앞면이 길을 보게 (12-04 사용자: 다 왼쪽을 봄)
+// 12-10 사용자: 노년 도시 길은 투자 칸이 많으니 건물도 투자 느낌(은행·사무실·유리 빌딩)만
+// 12-10 사용자: 다른 갈래 길도 길 성격에 맞게 (b:는 이름 있는 건물 그림 building-*.webp)
+const ROAD_BG: Partial<Record<string, string[]>> = {
+  city: ['bank', 'office', 'tower'],
+  academy: ['books', 'b:library', 'office', 'b:school'], // 학원 길: 학원·서점·도서관
+  play: ['icecream', 'b:park', 'cinema', 'pizza'], // 놀이 길: 아이스크림·놀이터·영화관
+  startup: ['cafe', 'bakery', 'pizza', 'clothes', 'flower', 'salon'], // 창업 길: 작은 가게들
+  company: ['office', 'tower', 'bank', 'b:office'], // 하던 일 계속: 회사·빌딩
+  campus: ['b:school', 'b:library', 'b:apartment', 'cafe', 'books'], // 대학 길: 강의동·도서관·기숙사·카페·서점 (12-10: 텅 비어 있었음)
+}
+const B_H: Record<string, number> = { school: 0.93, library: 0.81, apartment: 1.17, office: 1.05, park: 0.6 }
+const bgFile = (k: string) => (k.startsWith('b:') ? artFile(`building-${k.slice(2)}`) : artFile(`street-${k}`))
+const pick = <T,>(list: T[], n: number) => list[((n % list.length) + list.length) % list.length] // 대학 길은 칸 번호가 음수
+const bgRatio = (k: string) => (k.startsWith('b:') ? B_H[k.slice(2)] : STREET_H[k])
 const STREET_H: Record<string, number> = { bakery: 1.17, mart: 1.04, cafe: 1.17, apt: 1.62, flower: 1.16, office: 1.42, clothes: 1.22, villa: 1.41,
   bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16 }
+// 12-10: 노년 시골 길 바깥쪽은 도시 건물 대신 시골 마을(country-*.webp, 사용자 A안: 대충 섞지 말고 마을처럼 묶어서)
+// 첫째 줄(길 옆) = 집·건물, 둘째 줄 = 논·밭, 작은 것은 어울리는 자리에. 입구엔 느티나무 + 정자
+// [그림, 시골 길 첫 칸부터 몇 칸째, 길 바깥 가장자리에서 떨어진 거리, 너비]
+const COUNTRY_H: Record<string, number> = { house: 0.77, hanok: 0.75, greenhouse: 0.67, barn: 0.74, field: 0.59, paddy: 0.57, pavilion: 0.84, jars: 0.57, tractor: 0.63, scarecrow: 0.92, zelkova: 1.09, coop: 0.78 }
+// 비스듬히 내려다봐서 한 칸 뒤 물건은 거의 가려짐 → 작은 것(장독대·경운기)은 건물 줄 앞 빈 줄에, 허수아비는 밭 바로 앞에
+const COUNTRY_PLAN: [string, number, number, number][] = [
+  ['zelkova', 0, 380, 180], ['pavilion', 0, 620, 170],
+  ['house', 1, 380, 190], ['jars', 1.45, 210, 110], ['paddy', 1.1, 620, 240],
+  ['hanok', 2, 380, 190], ['scarecrow', 2.55, 640, 80],
+  ['barn', 3, 380, 180], ['tractor', 3.4, 240, 110], ['field', 3.1, 620, 240],
+  ['greenhouse', 4, 380, 200], ['paddy', 4.1, 620, 240],
+  // 12-10 시골 길 9칸(B안) → 뒤쪽 반은 같은 그림을 다른 순서로
+  ['zelkova', 5, 380, 180], ['coop', 5.3, 620, 160],
+  ['hanok', 6, 380, 190], ['jars', 6.45, 210, 110], ['field', 6.1, 620, 240],
+  ['greenhouse', 7, 380, 200], ['scarecrow', 7.55, 640, 80],
+  ['house', 8, 380, 190], ['field', 8.1, 620, 240],
+]
 const stand: CSSProperties = { transformOrigin: '50% 100%', transform: `rotateX(-${TILT}deg)` }
 
 interface Props {
@@ -158,13 +195,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const roads: { pts: [number, number][]; kind: string }[] = [] // pts: 시작·(꺾는 점)·끝
   st.tiles.forEach((t, i) => {
     if (!roadVisible(t)) return // 길은 보이는 칸보다 몇 칸 더 (지평선에서 잘림, 12-04 사용자: 길이 둥글게 끝나 보임)
-    const kindOf = (j: number) => (st.tiles[j].road === 'event' ? 'event' : st.tiles[j].road === 'main' ? 'main' : 'side')
+    const kindOf = (j: number) => (st.tiles[j].road === 'event' ? 'event' : st.tiles[j].road === 'main' ? 'main' : st.tiles[j].road === 'country' && !theme ? 'country' : 'side')
     const ins = prevOf.get(i) ?? [], outs = t.next
     for (const n of outs) {
       const m = mid(C(t), C(st.tiles[n]))
       // 첫 칸: 길이 칸 아래에서 둥글게 끝나 말려 보였음 → 화면 앞쪽으로 곧게 이어져 나가게 (12-01)
       if (!ins.length) roads.push({ pts: [[C(t)[0], C(t)[1] + 500], C(t), m], kind: kindOf(n) })
-      for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), m], kind: kindOf(n) })
+      for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), m], kind: kindOf(t.road === 'country' ? i : n) }) // 시골 길 끝 → 본 길 합쳐지는 곳까지 흙길
     }
     if (!outs.length) for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), [C(t)[0], C(t)[1] - 300]], kind: kindOf(i) }) // 마지막 칸도 뒤로 이어지게
   })
@@ -175,7 +212,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const seg = (r: { pts: [number, number][] }) => { const [a, b, c] = r.pts.map((q) => [q[0] - ox, q[1] - oy]); return c ? `M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}` : `M${a[0]} ${a[1]}L${b[0]} ${b[1]}` }
     // 넓은 화면은 잔디가 판 위 450px에서 끝남(.horizon-mark) → 길도 거기서 곧게 잘라 지평선 너머로 이어지는 것처럼
     const horizonCut = (wideView ? 450 : 0) - (fd * 150 + pan.y) - oy // 폰은 판 끝(0)에서
-    const d = (k?: string) => roads.filter((r) => !k || r.kind === k).map(seg).join('')
+    const d = (k?: string) => roads.filter((r) => (k ? r.kind === k : r.kind !== 'country')).map(seg).join('')
     // 횡단보도: 신호등이 서는 칸(갈림길 바로 앞)과 갈림길 사이 찻길에 흰 줄무늬 (12-03, 도시 판만)
     const zebras: ReactElement[] = []
     if (!theme) st.tiles.forEach((t, i) => {
@@ -200,6 +237,11 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         <path d={d()} className="road-walk" />
         <path d={d()} className="road-walk-joint" />
         <path d={d()} className="road-edge" />
+        {/* 12-10 사용자: 시골 길인데 아스팔트 → 시골 길만 흙길 (보도·연석·점선 없이)
+            보도·연석 위, 찻길 밑: 갈라지고 합쳐지는 곳에서 흙길이 보도를 가로질러 찻길에 바로 붙게 (보도 밑에 깔았더니 검은 선에 끊겨 보였음) */}
+        <path d={d('country')} className="road-dirt-edge" />
+        <path d={d('country')} className="road-dirt" />
+        <path d={d('country')} className="road-dirt-rut" />
         <path d={d()} className="road-asphalt" />
         <path d={d('main') + d('side')} className="road-line" />
         <path d={d('event')} className="road-line event" />
@@ -226,6 +268,12 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     dx /= L; dy /= L
     return [-dy, dx]
   }
+  // 배경 건물 하나 (밑변 양 끝과 가운데가 모두 보도 밖일 때만: 휘는 곳·갈래 길 옆에서 찻길을 덮지 않게)
+  const bgBld = (key: string, kind: string, bx: number, by: number, flip: boolean) => {
+    const file = bgFile(kind), w = CITY.bldW, h = w * (bgRatio(kind) ?? 1)
+    if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by) > CITY.bldClear)) return
+    items.push(<div key={key} className="bld street-bld" style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
+  }
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
     // 보도 위 길가 소품: 아무 데나 두지 않고 규칙대로 (12-01 사용자: 진짜 랜덤 같음)
@@ -238,7 +286,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       }
     }
     // 12-04 사용자: 학원 길·놀이 길(갈래 길)에 건물도 아무것도 없어 텅 빔 → 갈래 길에도 같은 규칙으로 (이름 있는 건물·정류장은 본 길만)
-    if (!theme && t.road !== 'campus') {
+    if (!theme) {
       const isMain = t.road === 'main'
       const cx = xAt(t) + 60, gy = yAt(t) + 60
       const [nx, ny] = rightOf(i)
@@ -260,7 +308,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       if (!nearCam) for (const side of [-1, 1]) {
         // 12-04 사용자: 보도 한가운데라 이상함 → 실제 거리처럼 찻길 쪽 끝(연석 바로 옆 84)에 조금 작게. 보도는 비어 보이게
         if (light && side > 0) { put(`tl${i}`, 'traffic', 1, CITY.prop, 0.58, true); continue }
-        put(`st${i}${side}`, dd % 2 ? 'streettree' : 'lamp', side, CITY.prop, dd % 2 ? 0.6 : 0.9, true)
+        if (t.road === 'country' && !(dd % 2)) continue // 시골 길엔 가로등 없이 가로수만
+        put(`st${i}${side}`, dd % 2 ? 'streettree' : 'lamp', side, t.road === 'country' ? CITY.dirtProp : CITY.prop, dd % 2 ? 0.6 : 0.9, true)
       }
       // 보도 뒤 배경 건물 (12-01: 칸마다 양쪽은 빽빽함 → 5칸에 하나였는데 12-04 사용자: 건물끼리 너무 떨어지고 텅 빔
       // → 한쪽마다 2칸에 하나(양쪽 번갈아), 이름 있는 건물과 같은 줄(보도 바로 뒤)에 세워 가게가 줄지어 선 거리처럼. 흐리게는 그대로)
@@ -277,18 +326,74 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       for (const side of [-1, 1]) {
         if ((isMain && sideBusy(t.d, side)) || t.d < fd + panD) continue
         const out = named(side) || namedBehind(side) || busAt === side ? CITY.bldOuter : CITY.bld
-        const kind = STREET[(dd * 7 + (side > 0 ? 3 : 0)) % STREET.length]
-        const file = artFile(`street-${kind}`)
-        const w = CITY.bldW, h = w * STREET_H[kind], bx = cx + side * out * nx, by = gy + side * out * ny
-        // 밑변 양 끝과 가운데가 모두 보도 밖이어야 (휘는 곳·갈래 길 옆에서 찻길을 덮지 않게)
-        const clear = [-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by) > CITY.bldClear)
-        if (file && clear) { items.push(<div key={`sb${i}${side}`} className="bld street-bld" style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: side < 0 ? 'scaleX(-1)' : undefined }} /></div>) }
+        if (t.road === 'country') continue // 시골 길은 아래 COUNTRY_PLAN으로 따로
+        const list = ROAD_BG[t.road]
+        const kind = list ? pick(list, dd + (side > 0 ? 1 : 0)) : pick(STREET, dd * 7 + (side > 0 ? 3 : 0))
+        bgBld(`sb${i}${side}`, kind, cx + side * out * nx, gy + side * out * ny, side < 0)
+        // 12-10 사용자: 길 바깥이 넓은 빈 잔디 → 바깥쪽(본 길은 옆길이 없는 쪽, 옆길은 본 길 반대쪽)에 한 칸 걸러 한 줄 더
+        const outer = isMain || side === Math.sign(t.lane)
+        if (outer && (dd + (side > 0 ? 0 : 1)) % 2 === 0) {
+          const k2 = list ? pick(list, dd + (side > 0 ? 2 : 3)) : pick(STREET, dd * 5 + (side > 0 ? 8 : 13))
+          const o2 = out + CITY.row2
+          bgBld(`sc${i}${side}`, k2, cx + side * o2 * nx, gy + side * o2 * ny, side < 0)
+        }
       }
       // 12-04 사용자: 배경의 나무 덤불·화단·벤치·미끄럼틀 같은 공원 소품은 별로 → 뺌 (보도의 가로수·가로등·정류장·신호등만)
       // 신호등 칸엔 정류장·벤치를 두지 않음 (12-03: 같은 자리에 겹쳐 신호등 머리만 지붕 위로 삐져나왔음)
       if (busAt) put(`bs${i}`, 'busstop', busAt, CITY.bus, 0.7, true) // 보도 바로 뒤 (그 칸 건물은 한 줄 바깥)
     }
   })
+  // 시골 길 바깥쪽 시골 마을 (12-10). 지그재그로 바깥까지 나간 칸을 기준으로 줄을 맞춤 (칸마다 들쭉날쭉하지 않게)
+  const countryTiles = theme ? [] : st.tiles.filter((t) => t.road === 'country')
+  if (countryTiles.length) {
+    const d0 = Math.min(...countryTiles.map((t) => t.d))
+    const lane = countryTiles[0].lane, s = Math.sign(lane) || 1
+    const edge = Math.max(...countryTiles.map((t) => Math.abs(zig.get(t) ?? 0)))
+    const plan = COUNTRY_PLAN.map(([name, r, off, w]) => ({ name, d: d0 + r, off, w })).sort((a, b) => b.d - a.d) // 먼 것부터 (가까운 것이 앞을 가리게)
+    for (const { name, d, off, w } of plan) {
+      if (d < fd + panD || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      const file = artFile(`country-${name}`)
+      const at = { ...countryTiles[0], d }
+      const x = tileX(at, new Map()) + 60 + s * (edge + off), gy = tileY(at) + 60
+      if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(x + o, gy) > CITY.bldClear)) continue
+      const h = w * COUNTRY_H[name]
+      items.push(<div key={`cv${name}${d}`} className="bld street-bld" style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
+    }
+  }
+
+  if (!theme) {
+    // 12-10 사용자: 두 갈래 길 사이 V자 땅이 비어 있음 → 두 옆길 한가운데(본 길 자리)에 건물 (찻길에 닿으면 안 세움)
+    // 갈림길 표지판 바로 뒤(1.5칸)·합쳐지기 바로 앞은 비움
+    const sideDs = new Map<number, Tile[]>()
+    for (const t of st.tiles) if (t.road !== 'main' && t.road !== 'event' && t.road !== 'campus') sideDs.set(Math.round(t.d), [...(sideDs.get(Math.round(t.d)) ?? []), t])
+    for (const [d, ts] of sideDs) {
+      if (ts.length < 2 || d < fd + panD || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      const first = Math.min(...[...sideDs.keys()].filter((k) => Math.abs(k - d) < 12 && sideDs.get(k)!.length >= 2 && sideDs.get(k)![0].road === ts[0].road))
+      const last = Math.max(...[...sideDs.keys()].filter((k) => Math.abs(k - d) < 12 && sideDs.get(k)!.length >= 2 && sideDs.get(k)![0].road === ts[0].road))
+      if (d - first < 1 || last - d < 1) continue
+      const left = ts.reduce((a, b) => (a.lane < b.lane ? a : b))
+      const x = (ts.reduce((a, t) => a + xAt(t), 0) / ts.length) + 60, gy = yAt(ts[0]) + 60
+      const list = ROAD_BG[left.road]
+      const kind = list ? pick(list, d) : pick(STREET, d * 3)
+      if (left.road === 'city' && ts.some((t) => t.road === 'country')) continue // 노년 도시·시골 사이는 비움 (어느 쪽 건물이어도 어색)
+      bgBld(`vf${d}`, kind, x, gy, false)
+    }
+    // 12-10 사용자: 단계 끝 결승 아치 주변이 휑함 → 마지막 칸 뒤로 이어지는 길 양옆에 두 줄
+    const goal = st.tiles.find((t) => !t.next.length && t.road === 'main')
+    if (goal && visible(goal)) {
+      const [gx, gyy] = C(goal)
+      for (let k = 0; k <= 3; k++) for (const side of [-1, 1]) for (const row of [0, 1]) {
+        if (row && (k + (side > 0 ? 0 : 1)) % 2) continue
+        const kind = pick(STREET, k * 4 + (side > 0 ? 0 : 2) + row + st.tiles.length * 3) // 서로 다른 건물이 나오게 (4칸씩 건너뜀)
+        bgBld(`gl${k}${side}${row}`, kind, gx + side * (CITY.bld + row * CITY.row2 + (k === 0 ? 60 : 0)), gyy - k * 150, side < 0)
+      }
+    }
+  }
+  // 12-10: 이름 있는 건물·들르는 건물이 지그재그로 바깥까지 나간 옆길(축제 거리 등) 위에 섰음 → 찻길에 닿으면 닿지 않을 때까지 바깥으로 (못 찾으면 안 세움)
+  const clearLeft = (left: number, w: number, gy: number, side: number) => {
+    for (let k = 0; k < 10; k++, left += side * 60) if ([0.15, 0.5, 0.85].every((o) => roadDist(left + w * o, gy) > CITY.bldClear)) return left
+    return null
+  }
 
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
@@ -332,9 +437,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     }
     if (t.point) {
       const side = t.d % 2 ? 1 : -1
-      const left = decorX(t, side, ...CITY.point)
+      const left = clearLeft(decorX(t, side, ...CITY.point), 260, yAt(t) + 60, side)
       const pname = POINT_LOOK[t.point].label
-      items.push(
+      if (left !== null) items.push(
         <div key={`p${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 260, width: 260, height: 320 }}>
           <Building name={pname} theme={theme} flip={side < 0} />
         </div>,
@@ -342,9 +447,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     } else if (t.road === 'main' && !t.fork && t.d % 4 === 2) {
       const name = NAMED_BUILDINGS[st.id][Math.floor(t.d / 4) % 4]
       const side = (t.d / 4) % 2 ? 1 : -1
-      const left = decorX(t, side, ...CITY.named)
+      const left = clearLeft(decorX(t, side, ...CITY.named), 220, yAt(t) + 70, side)
       // 12-04 사용자: 사건이 없는 건물에 이름을 쓸 필요가 없음 → 이름판 없이 (상점·결혼식장·대학만 이름)
-      items.push(
+      if (left !== null) items.push(
         <div key={`d${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 200, width: 220, height: 270 }}>
           <Building name={name} color={ROOFS[i % ROOFS.length]} theme={theme} flip={side < 0} label={false} />
         </div>,

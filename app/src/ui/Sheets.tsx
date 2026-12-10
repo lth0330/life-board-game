@@ -10,6 +10,7 @@ import {
 } from '../engine/game'
 import type { DiceItem, GameState, InsuranceKind, Player, SabotageCard, Sector } from '../engine/types'
 import { playerLine, won } from './format'
+import { FundCard } from './Fund'
 
 
 export function Sheet({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
@@ -467,6 +468,7 @@ export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClos
           <div>👎 {traits[1]}</div>
         </div>
       )}
+      <FundCard p={p} />
       {(myStakes(s, p).length > 0 || !!p.biz?.investors?.length) && (
         <div className="note">
           <b>동업</b>

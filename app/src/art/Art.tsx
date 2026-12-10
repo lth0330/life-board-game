@@ -11,6 +11,10 @@ const hi = (d: string) => <path d={d} stroke="#fff" strokeWidth="2.4" strokeLine
 const ICONS: Record<string, ReactElement> = {
   // 선물 상자
   good: <g><rect x="10" y="21" width="28" height="19" rx="3" fill="#FFD45C" {...L} /><rect x="8" y="14" width="32" height="9" rx="3" fill="#FFE58A" {...L} /><path d="M24 14v26" stroke="#E2553B" strokeWidth="5" /><path d="M24 14v26" {...L} fill="none" strokeWidth="1.2" /><path d="M24 14c-3-7-11-7-10-2 1 3 7 3 10 2zM24 14c3-7 11-7 10-2-1 3-7 3-10 2z" fill="#E2553B" {...L} />{hi('M13 26v8')}</g>,
+  // 📈 투자 (12-10 도시 길): 오르내리는 그래프 + 위 화살표
+  boom: <g><rect x="8" y="9" width="32" height="30" rx="4" fill="#FFF7E8" {...L} /><path d="M12 33l7-9 6 5 9-13" fill="none" stroke="#D6453A" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M28 15h7v7" fill="none" stroke="#D6453A" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></g>,
+  crash: <g><rect x="8" y="9" width="32" height="30" rx="4" fill="#FFF7E8" {...L} /><path d="M12 15l7 9 6-5 9 13" fill="none" stroke="#2F6FC8" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M28 33h7v-7" fill="none" stroke="#2F6FC8" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></g>,
+  rumor: <g><path d="M10 12h28a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H22l-7 6v-6h-5a3 3 0 0 1-3-3V15a3 3 0 0 1 3-3z" fill="#FFF7E8" {...L} /><text x="24" y="29" textAnchor="middle" fontSize="16" fontWeight="900" fill="#7A4FB0">?</text></g>,
   // 동전
   money: <g><circle cx="24" cy="25" r="15" fill="#E2A92C" {...L} /><circle cx="24" cy="23" r="15" fill="#F7CD45" {...L} /><circle cx="24" cy="23" r="10.5" fill="none" stroke="#C99418" strokeWidth="1.6" /><text x="24" y="28.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#7A5232" fontFamily="sans-serif">₩</text>{hi('M14 17q3-5 8-6')}</g>,
   // 새싹

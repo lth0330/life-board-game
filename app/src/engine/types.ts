@@ -2,7 +2,7 @@ import type { Outfit } from './outfit'
 
 export type StageId = 'child' | 'student' | 'young' | 'middle' | 'old'
 export type StatKey = 'int' | 'str' | 'cha'
-export type TileKind = 'good' | 'money' | 'grow' | 'happy' | 'risk' | 'card' | 'stop' | 'date' | 'mini' | 'rest' | 'goal' | 'campus' | 'uni' | 'point' | 'work' // work = 💼 업무 칸 (2026-11-02)
+export type TileKind = 'good' | 'money' | 'grow' | 'happy' | 'risk' | 'card' | 'stop' | 'date' | 'mini' | 'rest' | 'goal' | 'campus' | 'uni' | 'point' | 'work' | 'farm' | 'boom' | 'crash' | 'rumor' // work = 💼 업무 칸 (2026-11-02), farm 🌱 텃밭(시골 길)·도시 길 📈 호재·📉 폭락·❓ 소문 (12-10)
 export type UniEvent = 'study' | 'club' | 'love' | 'parttime' | 'exam' | 'party' | 'scholar'
 export type StopEvent = 'club' | 'job' | 'middleBranch' | 'promotion'
 // 갈라지는 길의 테마 (칸 효과가 그 길답게 바뀜)
@@ -197,6 +197,8 @@ export interface Player {
   bag: BagItem[] // 가방: 카드·주사위 아이템 모두 합쳐 3개까지 (2026-11-02 사용자, engine/bag.ts)
   pet: { alive: boolean; turnsLeft: number } | null
   retire: 'city' | 'country' | null
+  // 📈 도시 길 투자 (12-10 A안): 맡긴 돈(put)이 골까지 차례마다 오르내림(value), hist = 차례마다 맡긴 돈 대비 % 기록(100 = 본전, 그래프)
+  fund?: { put: number; value: number; hist: number[] } | null
   fortuneMod: number // 다음 운세 뽑기 보정 (대결 승패)
   agency: { vip: boolean; attr: 'looks' | 'wealth' | 'fame' | 'kindness' | null } | null
   borrowedFrom: number[] // 이미 돈을 빌린 상대 (상대마다 1번)

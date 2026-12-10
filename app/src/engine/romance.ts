@@ -197,7 +197,7 @@ export function openShop(s: GameState, p: Player, visit: ShopVisit = { big: fals
     if (i <= p.car) return
     const cost = carCost(p, i)
     const trade = p.car ? ` · 지금 차를 지금 가치의 ${Math.round(CAR_RESALE * 100)}%인 ${won(carResale(p))}에 팔아서 빼면 ${won(cost)}만 내요` : ''
-    opts.push({ id: `car${i}`, label: `${c.name} 사기`, desc: `${won(c.price)}${coupon < 1 ? ` (쿠폰 쓰면 -${won(couponOff(c.price, 500))})` : ''}${trade} · 주사위 ±1 이번 단계 ${c.charges[0]}번, 다음 단계부터 1번씩 늘어나요 · 노년엔 못 사요`, disabled: p.money < cost })
+    opts.push({ id: `car${i}`, label: `${c.name} 사기`, desc: `${won(c.price)}${coupon < 1 ? ` (쿠폰 쓰면 -${won(couponOff(c.price, 500))})` : ''}${trade} · 주사위 ±1 이번 단계 ${c.charges[0]}번, 다음 단계부터 1번씩 늘어나요 · 노년엔 못 사고 못 써요`, disabled: p.money < cost })
   })
   if (!p.agency && canDate(s, p)) {
     opts.push({ id: 'agency0', label: '소개팅 회사 일반 회원', desc: '매 턴 30만, 연애 시작 100만, 원하는 속성을 고를 수 있어요' })

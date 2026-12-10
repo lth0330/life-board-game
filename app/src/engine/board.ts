@@ -78,17 +78,17 @@ export const STAGE_DEFS: StageDef[] = [
     event: { at: 21, rejoin: 28, len: 9, name: '세계일주', minis: ['snap', 'pack', 'photo'], desc: '칸마다 행복 미니게임이 있어요 (지력·체력이 높을수록 쉬워요)' }, // 2026-10-21 카지노와 자리 바꿈
   },
   {
-    id: 'old', name: '노년', ages: [60, 80], rolls: null, length: 22,
+    id: 'old', name: '노년', ages: [60, 80], rolls: null, length: 26, // 12-10 사용자: 도시·시골 길이 너무 짧음 → 22 → 26, 갈래 길 5 → 9칸 (B안, 카지노 뒤 칸 수는 그대로)
     weights: [['card', 40], ['happy', 20], ['money', 20], ['risk', 20]], // 노년 행복 몰림 줄이기 (2026-10-17)
     stops: {}, points: {}, // 노년 상점은 없앰 (2026-10-21 사용자)
     life: {
-      id: 'retire', at: 1, rejoin: 7, title: '은퇴지 고르기', text: '어디서 노후를 보낼까요?',
+      id: 'retire', at: 1, rejoin: 11, title: '은퇴지 고르기', text: '어디서 노후를 보낼까요?',
       roads: [
-        { road: 'city', label: '도시 길', desc: '매 턴 돈이 오르내려요 (위험한 만큼 보상도 커요)' },
-        { road: 'country', label: '시골 길', desc: '매 턴 행복 +2, 행복 칸이 많아요' },
+        { road: 'city', label: '도시 길', desc: '노후 자금을 펀드에 넣어요. 호재·폭락·소문 칸에서 크게 벌거나 잃어요' },
+        { road: 'country', label: '시골 길', desc: '매 턴 행복 +1. 위기 없이 텃밭·행복 칸만 있어요' },
       ],
     },
-    event: { at: 10, rejoin: 16, len: 8, name: '카지노', minis: ['oddEven', 'highLow', 'slot'], desc: '마지막 역전 기회! 가진 돈의 10~50%를 걸어요 (실력에 운세가 더해져요. 도박중독에 주의해요)' },
+    event: { at: 14, rejoin: 20, len: 8, name: '카지노', minis: ['oddEven', 'highLow', 'slot'], desc: '마지막 역전 기회! 가진 돈의 10~50%를 걸어요 (실력에 운세가 더해져요. 도박중독에 주의해요)' },
   },
 ]
 
@@ -109,8 +109,9 @@ const ROAD_WEIGHTS: Partial<Record<RoadId, [TileKind, number][]>> = {
   work: [['money', 70], ['card', 15], ['risk', 15]],
   startup: [['money', 45], ['risk', 40], ['card', 15]],
   company: [['money', 25], ['work', 15], ['happy', 30], ['card', 20], ['risk', 10]], // 하던 일 계속 길: 직업 칸이 조금 더
-  city: [['money', 50], ['risk', 30], ['card', 20]],
-  country: [['happy', 80], ['card', 20]], // 노년은 능력치가 안 바뀌게 성장 칸 없음 (2026-10-17 사용자)
+  // 12-10 사용자: 도시 길 = 고위험 고수익(📈 투자 칸), 시골 길 = 위험 없는 낮은 보상(🌱 텃밭 칸), 시골 길은 랜덤이벤트(카드)도 없앰
+  city: [['rumor', 35], ['boom', 45], ['crash', 20]], // 12-10 사용자: 펀드가 오르내리는 시장 칸만
+  country: [['happy', 55], ['farm', 45]], // 노년은 능력치가 안 바뀌게 성장 칸 없음 (2026-10-17 사용자)
 }
 
 // 12-04 사용자: 위기 칸이 연달아 있는 곳이 많음 → 바로 앞 칸이 위기면 위기 말고 다른 칸으로 다시 뽑음

@@ -29,7 +29,8 @@ it('단계가 끝날 때마다 대회를 하고, 끝나면 다음 단계로 간�
 }, 60000)
 
 it('사람이 여럿이면 차례대로 하고, 모두 실패하면 상이 없다', () => {
-  const s = createGame({ humanName: '나', humans: 2, aiCount: 0, settings: { startAdult: false, difficulty: 'normal' }, seed: 3 })
+  // 시작값에 따라 마지막 칸에 닿는 사람이 '잠깐 AI'인 순간(아래 aiStep)이면 그 사람은 AI로 대회에 들어감 → 그렇지 않은 시작값으로 (12-10 노년 판 길이를 바꾸며 3에서 걸림)
+  const s = createGame({ humanName: '나', humans: 2, aiCount: 0, settings: { startAdult: false, difficulty: 'normal' }, seed: 2 })
   let n = 0
   while (!(s.mini?.contest && !s.mini.duel) && n++ < 4000) {
     if (s.pending && s.players[s.pending.playerId].human) { choose(s, aiChoose(s)); continue }

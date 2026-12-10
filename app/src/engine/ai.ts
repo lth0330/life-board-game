@@ -3,7 +3,7 @@ import { findEvent, specialValue } from './special'
 import {
   aiDiceItem, aiInvestDecision, aiBizOpp, aiFinishMini, aiWantsCar, passChance, buyLottery, canAct, canBorrowFrom, choose, cur, bankDebt, carCost, cureAddiction, houseCost, mortgagePlan, isAdultStage, canBankLoan, loanLimit, loanTotal, repayFriendLoan,
   repayLoans, requestFriendLoan, roll, rngOf, salaryOf, scoreOf, stageOf, startSabotage, takeLoan, toggleInsurance,
-  tradeStock, playChance, playReunion, findSuitor, has, sabotagesIn, bagFull, bagOf, bagKind, canReunion, isBagBuy, scaleOf, withdraw, lotteryPrice,
+  tradeStock, playChance, playReunion, findSuitor, has, sabotagesIn, bagFull, bagOf, bagKind, canReunion, isBagBuy, scaleOf, withdraw, lotteryPrice, luckBonus,
 } from './game'
 import type { GameState, Pending, Personality, Player } from './types'
 
@@ -87,6 +87,11 @@ function optionScore(s: GameState, p: Player, pd: Pending, id: string): number {
       // 운세: 가족형·안전형은 더 챙기고, 도박꾼형·재테크형은 돈·재미 쪽으로 (2026-10-21)
       const luckTaste = { family: 2, safe: 1.5, elite: 0, investor: -2, gambler: -2.5 }[per] * (o.luck ?? 0)
       return specialValue(o, scaleOf(s), (k) => p.stats[k]) + luckTaste + rng.next() * 0.5
+    }
+    case 'cityFund': {
+      // 노후 자금 펀드 %: 도박꾼·재테크형은 많이, 가족·안전형은 조금. 운세 좋으면 조금 더 (12-10)
+      const want = { gambler: 100, investor: 90, elite: 70, family: 50, safe: 50 }[per] + luckBonus(p) * 10
+      return -Math.abs(+id - want) / 10 + rng.next() * 0.8
     }
     case 'happyPick': {
       // 돈이 모자라면 일하고, 여유 있으면 가끔 크게 놀고, 아니면 소소하게 (성격 따라 조금씩)

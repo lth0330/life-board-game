@@ -93,7 +93,7 @@ export const bankDebt = (p: Player) => p.loans.filter((l) => l.kind !== '주담�
 export const friendDebt = (s: GameState, p: Player) => s.friendLoans.filter((l) => l.borrowerId === p.id).reduce((a, l) => a + l.owe, 0)
 export const friendCredit = (s: GameState, p: Player) => s.friendLoans.filter((l) => l.lenderId === p.id).reduce((a, l) => a + l.owe, 0)
 export function assetsOf(s: GameState, p: Player) {
-  return p.money + (p.savings ?? 0) + Math.round(houseValue(s, p) * HOUSE_RULES.scoreRate) + p.carValue + stocksValue(s, p) - loanTotal(p) - friendDebt(s, p) + friendCredit(s, p)
+  return p.money + (p.savings ?? 0) + (p.fund?.value ?? 0) + Math.round(houseValue(s, p) * HOUSE_RULES.scoreRate) + p.carValue + stocksValue(s, p) - loanTotal(p) - friendDebt(s, p) + friendCredit(s, p)
 }
 // 집 시세: 상점 값 × 판 전체 시세
 // 할인 쿠폰: 30% 할인, 최대 집 1,000만 · 차 500만
@@ -572,6 +572,7 @@ function economyTick(s: GameState, p: Player) {
       if (rng.chance(0.5)) p.money += 80
       else p.money -= 50
     } else if (p.retire === 'country') p.happy += 1 // 노년 몰림 줄이기 (+2 → +1, 2026-10-17)
+    fundTick(s, p)
   }
   let upkeep = 0
   for (const k of Object.keys(p.insurance) as InsuranceKind[]) if (p.insurance[k]) upkeep += INSURANCE[k].premium
@@ -810,7 +811,7 @@ export function roll(s: GameState, bonus = 0, useCar = false, item: DiceItem | n
 function aheadValue(s: GameState, p: Player, k: number) {
   const st = stageOf(s)
   const t = st.tiles[walkAhead(st, p.pos, k, p.forkChoice)].kind
-  return t === 'risk' ? -3 : t === 'money' || t === 'mini' || t === 'good' || t === 'work' ? 2 : t === 'card' || t === 'happy' || t === 'grow' || t === 'date' ? 1 : 0
+  return t === 'risk' ? -3 : t === 'money' || t === 'mini' || t === 'good' || t === 'work' || t === 'boom' ? 2 : t === 'crash' ? -2 : t === 'farm' || t === 'card' || t === 'happy' || t === 'grow' || t === 'date' ? 1 : 0
 }
 
 function aiAfterRoll(s: GameState, p: Player, n: number, carOn: boolean): string {
@@ -940,11 +941,15 @@ function askFork(s: GameState, p: Player, t: Tile) {
       desc = `${biz ? `${biz.name} 창업 · 지금 직업은 그만둬요 · ${severanceNote(p)}` : '카페 창업'} · 창업 자금 ${won(cost)}${p.money < cost ? ' (모자라면 빚)' : ''}`
       disabled = p.jobId === 'ceo' || (p.money < cost && p.creditBad > 0)
     }
+    if (o.road === 'city' && cityDrop(p).length) desc += ` · ⚠️ 가방의 ${cityDrop(p).map(bagName).join('·')}는 버려야 해요`
     return { id: String(o.to), label: o.label, desc, disabled }
   })
   s.pending = { type: 'fork', playerId: p.id, title: f.title, text: f.text, options, data: { tile: p.pos } }
 }
 
+// 12-10 사용자: 도시 길에선 가고 싶은 칸을 골라 밟는 카드(다시 굴리기·주사위 아이템)를 못 씀 → 고르면 없어짐 (갈림길에 경고)
+const CITY_DROP: BagItem[] = ['reroll', 'charm', 'twin', 'even', 'odd'] // 행운 부적도 (운세로 소문·주사위 점수를 올리니, 12-10 사용자)
+const cityDrop = (p: Player) => bagOf(p).filter((x) => CITY_DROP.includes(x))
 function applyForkChoice(s: GameState, p: Player, to: number) {
   const st = stageOf(s)
   const fork = st.tiles[p.pos].fork!
@@ -955,6 +960,39 @@ function applyForkChoice(s: GameState, p: Player, to: number) {
 }
 
 // 판정 주사위: 사람은 직접 굴림 (2026-10-21 사용자). 굴리면 choose('diceCheck')에서 결과
+// 📈 노후 자금 펀드 (12-10 사용자): 도시 길을 고르면 가진 돈의 10~70%를 넣고, 도시 길의 호재·폭락·소문 칸에서 크게 오르내림.
+// 그 밖엔 차례마다 조금만(-4~+5%) 움직이다가 골에 닿으면 그때 값으로 돌려받음. 맡긴 돈의 10% 아래로는 안 떨어짐
+// 시장 칸 %: 점수 = 주사위 + 운세(-1~+1) = 0~7. 호재 +(30+4×점수) = +30~58%, 폭락 -(25+3×(7-점수)) = -46~-25% (눈이 높을수록 좋음)
+// 1,000판: 모두 도시 길 vs 모두 시골 길을 비교해 도시가 위쪽(잘 된 판)은 더 높게 맞춤 (12-10)
+export const FUND = { min: 0.1, down: -4, up: 5 }
+export const MARKET = { up: 30, upStep: 4, down: 25, downStep: 3, rumorGood: 0.55, rumorLuck: 0.2 }
+const MARKET_TITLE: Record<string, string> = { boom: '📈 호재 칸', crash: '📉 폭락 칸', rumor: '❓ 소문 칸' }
+const MARKET_TEXT: Record<string, string> = {
+  boom: '좋은 소식! 펀드가 올라요',
+  crash: '시장이 무너졌어요. 펀드가 떨어져요',
+  rumor: '시장에 소문이 돌아요… 운세가 좋을수록 호재일 확률이 커요',
+}
+const fundPush = (f: NonNullable<Player['fund']>) => { f.hist = [...f.hist, Math.round((f.value / f.put) * 100)].slice(-30) }
+export function fundTick(s: GameState, p: Player) {
+  const f = p.fund
+  if (!f || p.finished) return
+  const r = rngOf(s).int(FUND.down, FUND.up)
+  f.value = Math.max(Math.round(f.put * FUND.min), Math.round(f.value * (1 + r / 100)))
+  fundPush(f)
+}
+export const marketPct = (good: boolean, score: number) => (good ? MARKET.up + MARKET.upStep * score : -(MARKET.down + MARKET.downStep * (7 - score)))
+function marketHit(s: GameState, p: Player, mk: string, dice: number) {
+  const f = p.fund
+  if (!f) return
+  const good = mk === 'boom' || (mk === 'rumor' && rngOf(s).chance(MARKET.rumorGood + MARKET.rumorLuck * luckBonus(p)))
+  const pct = marketPct(good, Math.max(0, Math.min(7, dice + luckBonus(p))))
+  const before = f.value
+  f.value = Math.max(Math.round(f.put * FUND.min), Math.round(f.value * (1 + pct / 100)))
+  fundPush(f)
+  const head = mk === 'rumor' ? (good ? '소문이 맞았다! 호재' : '헛소문이었다… 폭락') : good ? '호재!' : '폭락!'
+  log(s, p.id, `${good ? '📈' : '📉'} ${head} 주사위 ${dice}${luckBonusText(p)} → 펀드 ${pct > 0 ? '+' : ''}${pct}% (${won(before)} → ${won(f.value)})`, good ? 'good' : 'bad')
+  if (p.human) s.banner = { title: `${good ? '📈' : '📉'} ${head} ${pct > 0 ? '+' : ''}${pct}%`, text: `주사위 ${dice}${luckBonusText(p)} · 펀드 ${won(before)} → ${won(f.value)}`, tone: good ? 'good' : 'bad' }
+}
 export const luckBonus = (p: Player) => (p.fortune >= 4 ? 1 : p.fortune <= 1 ? -1 : 0)
 const luckBonusText = (p: Player) => (luckBonus(p) ? ` ${luckBonus(p) > 0 ? '+' : ''}${luckBonus(p)}(운세 ${fortuneName(p.fortune)})` : '')
 function diceCheck(s: GameState, p: Player, title: string, text: string, data: Record<string, unknown>) {
@@ -1009,7 +1047,20 @@ function applyRoadStart(s: GameState, p: Player, road: string) {
       startCompany(s, p, biz ? { ...biz } : { ...CAFE, ranks: [...CAFE.ranks], base: [...CAFE.base], sale: [...CAFE.sale] })
       break
     }
-    case 'city': p.retire = 'city'; break
+    case 'city': {
+      p.retire = 'city'
+      const drop = cityDrop(p)
+      if (drop.length) {
+        p.bag = bagOf(p).filter((x) => !CITY_DROP.includes(x))
+        log(s, p.id, `도시 길이라 가방의 ${josa(drop.map(bagName).join('·'), '을/를')} 버렸다`, 'info')
+      }
+      // 12-10 사용자: 도시 길을 고르면 노후 자금을 펀드에 (가진 돈의 50~100%, 10%·20%면 시골 길보다 좋은 점이 없음)
+      if (p.money > 0 && !p.fund) s.pending = {
+        type: 'cityFund', playerId: p.id, title: '📈 노후 자금 펀드', text: `가진 돈의 몇 %를 펀드에 넣을까요?\n도시 길의 호재·폭락·소문 칸에서 크게 오르내리고, 골에 닿으면 그때 값으로 돌려받아요`,
+        options: [50, 60, 70, 80, 90, 100].map((pct) => ({ id: String(pct), label: `${pct}%`, desc: won(Math.round((p.money * pct) / 100)) })),
+      }
+      break
+    }
     case 'country': p.retire = 'country'; break
     default: break
   }
@@ -1095,8 +1146,8 @@ const themePool = (theme: MapTheme): Partial<Record<StageId, SpecialEvent[]>> =>
 
 const NEWS_BIG = /복권 \d등|퇴직금|은퇴|메달|축하|다시 만나기/
 const NEWS_SMALL = /부부 싸움|다퉜다|집안일|명품 쇼핑|빚 독촉/
-const POP_ART: Record<string, string> = { work: 'money', special: 'card', dilemma: 'card', money: 'money', risk: 'warn', card: 'card', happy: 'rest', date: 'heart', mini: 'medal' }
-const POP_TITLE: Record<string, string> = { work: '업무 칸', special: '특별 이벤트', dilemma: '양심 선택', money: '돈 칸', risk: '위기 칸', card: '랜덤이벤트', happy: '행복 칸', date: '연애 칸', mini: '미니게임' }
+const POP_ART: Record<string, string> = { farm: 'money', boom: 'money', crash: 'warn', rumor: 'card', work: 'money', special: 'card', dilemma: 'card', money: 'money', risk: 'warn', card: 'card', happy: 'rest', date: 'heart', mini: 'medal' }
+const POP_TITLE: Record<string, string> = { farm: '텃밭 칸', boom: '호재 칸', crash: '폭락 칸', rumor: '소문 칸', work: '업무 칸', special: '특별 이벤트', dilemma: '양심 선택', money: '돈 칸', risk: '위기 칸', card: '랜덤이벤트', happy: '행복 칸', date: '연애 칸', mini: '미니게임' }
 
 // 사건 팝업: start 이후 남은 기록(내 것 + 모두에게 일어난 것)을 그림과 함께. 고를 게 있으면 선택 창이 대신 뜸
 export function showPop(s: GameState, p: Player, start: number, art: string, title: string, before?: Snap) {
@@ -1146,6 +1197,21 @@ function land(s: GameState, restLeft = 0) {
       const half = Math.round(pay / 2)
       p.money += half
       log(s, p.id, `단기 알바 +${won(half)} (직업이 있으면 업무 칸에서 직업 미니게임을 해요)`, 'good')
+      break
+    }
+    case 'farm': {
+      // 🌱 텃밭 칸 (12-10 사용자: 시골 길은 위험 없는 낮은 보상). 늘 조금 벌고 행복 +1, 잃는 일 없음
+      const amt = Math.round(sc * rng.int(2, 3))
+      p.money += amt
+      p.happy += 1
+      log(s, p.id, `텃밭에서 키운 채소를 팔았다. +${won(amt)}, 행복 +1`, 'good')
+      break
+    }
+    case 'boom': case 'crash': case 'rumor': {
+      // 📈 호재·📉 폭락·❓ 소문 칸 (12-10 사용자): 주사위 눈 + 운세로 오르내리는 % 정함. 소문은 운세가 좋을수록 호재일 확률이 큼
+      if (!p.fund) { log(s, p.id, '펀드에 넣은 돈이 없어 그냥 지나갔다', 'info'); break }
+      if (p.human) diceCheck(s, p, MARKET_TITLE[kind], `${MARKET_TEXT[kind]}\n주사위${luckBonusText(p)}: 높을수록 ${kind === 'crash' ? '덜 떨어져요' : kind === 'boom' ? '많이 올라요' : '좋아요'} (${kind === 'crash' ? `-${MARKET.down + MARKET.downStep * 7}~-${MARKET.down}` : kind === 'boom' ? `+${MARKET.up}~+${MARKET.up + MARKET.upStep * 7}` : `+${MARKET.up}~+${MARKET.up + MARKET.upStep * 7} 또는 -${MARKET.down + MARKET.downStep * 7}~-${MARKET.down}`}%)`, { kind: 'market', mk: kind })
+      else marketHit(s, p, kind, rng.int(1, 6))
       break
     }
     case 'grow': {
@@ -1949,12 +2015,13 @@ export function choose(s: GameState, optionId: string) {
       break
     }
     case 'diceCheck': {
-      const d = pd.data as { kind: 'special' | 'suneung' | 'career' | 'bizOpp'; ev?: string; opt?: string; k?: StatKey; after?: UniAfter; cost?: number }
+      const d = pd.data as { kind: 'special' | 'suneung' | 'career' | 'bizOpp' | 'market'; ev?: string; opt?: string; k?: StatKey; after?: UniAfter; cost?: number; mk?: string }
       const v = rng.int(1, 6)
       showDice(s, v)
       if (d.kind === 'suneung') suneung(s, p, v, d.k ?? 'int', d.after ?? 'first')
       else if (d.kind === 'career') careerRoll(s, p, v)
       else if (d.kind === 'bizOpp') bizOppResult(s, p, d.ev ?? '', d.cost ?? 0, v)
+      else if (d.kind === 'market') marketHit(s, p, d.mk ?? 'rumor', v)
       else {
         const ev = findEvent(stageOf(s).id, d.ev ?? '')
         const o = ev?.options.find((x) => x.id === d.opt)
@@ -1963,6 +2030,16 @@ export function choose(s: GameState, optionId: string) {
           s.banner = { title: ok ? `${ev.title} 성공!` : `${ev.title} 실패`, text: `주사위 ${v}`, tone: ok ? 'good' : 'bad' }
         }
       }
+      break
+    }
+    case 'cityFund': {
+      // 도시 길 노후 자금 펀드: 가진 돈의 50~100% (12-10 사용자)
+      const pct = +optionId
+      const amt = Math.max(0, Math.round((p.money * pct) / 100))
+      if (amt <= 0) break
+      spend(p, amt)
+      p.fund = { put: amt, value: amt, hist: [100] }
+      log(s, p.id, `📈 노후 자금 ${won(amt)}(가진 돈의 ${pct}%)을 펀드에 넣었다. 골에서 그때 값으로 돌려받아요`, 'info')
       break
     }
     case 'happyPick': {
@@ -2241,7 +2318,7 @@ export function choose(s: GameState, optionId: string) {
 }
 // 결과 창을 따로 안 띄우는 선택 (갈림길·상점처럼 다음 화면이 바로 이어지는 것)
 const NO_RESULT_POP = new Set(['fork', 'shop', 'shopCoupon', 'agencyAttr', 'afterRoll', 'retake', 'casinoStake', 'festTarget', 'sabotageTarget', 'cardSwap', 'bagFull', 'shopDiscard', 'meetChoice'])
-const TYPE_POP_ART: Record<string, string> = { visit: 'grow', reunion: 'heart', wallet: 'money', happyPick: 'rest', date: 'heart', marriage: 'heart', growPick: 'grow', job: 'money', invest: 'money' }
+const TYPE_POP_ART: Record<string, string> = { cityFund: 'money', visit: 'grow', reunion: 'heart', wallet: 'money', happyPick: 'rest', date: 'heart', marriage: 'heart', growPick: 'grow', job: 'money', invest: 'money' }
 
 // ───────── 차례 전에 하는 행동 (재테크·카드) ─────────
 
@@ -2435,6 +2512,12 @@ function endTurn(s: GameState) {
     const bonus = [0, 500, 300, 100, 0][s.finishCount] ?? 0
     p.money += bonus
     if (p.jobId === 'ceo' && p.bizKeep) sellCompany(s, p)
+    if (p.fund) { // 📈 투자 정산 (12-10)
+      const f = p.fund
+      p.money += f.value
+      p.fund = null
+      log(s, p.id, `📈 펀드 정산: 맡긴 ${won(f.put)} → ${won(f.value)} (${f.value >= f.put ? '+' : ''}${won(f.value - f.put)})`, f.value >= f.put ? 'good' : 'bad')
+    }
     payDebtsAtGoal(s, p)
     log(s, p.id, `${s.finishCount}번째로 골인!${bonus ? ` +${won(bonus)}` : ''}`, 'good')
     showPop(s, p, goalStart, 'trophy', `${s.finishCount}등으로 골인!`, goalSnap)
@@ -2521,7 +2604,15 @@ export function nextStage(s: GameState) {
     p.pos = st.id === 'young' && p.campusTurns > 0 ? campusIdx(s) : 0
     p.forkChoice = null
     p.rollsLeft = st.rolls ?? 0
-    p.carCharges = carChargesAt(p, s.stageIdx)
+    p.carCharges = st.id === 'old' ? 0 : carChargesAt(p, s.stageIdx) // 12-10 사용자: 노년엔 자동차 ±1 못 씀
+    // 12-10 사용자: 노년이 되면 자동차를 팔고 그 값(재산에 넣던 값 그대로)을 현금으로
+    if (st.id === 'old' && p.car > 0) {
+      const cash = p.carValue
+      log(s, p.id, `🚗 ${josa(CARS[p.car].name, '을/를')} 팔았다. +${won(cash)}`, 'info')
+      p.money += cash
+      p.car = 0
+      p.carValue = 0
+    }
     if (st.id === 'middle' && p.jobId === 'idol') { p.exIdol = p.jobRank; log(s, p.id, `아이돌 은퇴! (${jobOf(p)!.ranks[p.jobRank]})`, 'info'); p.jobId = null; p.jobTenure = 0 }
     if (st.id === 'middle' && p.jobId === 'athlete') { p.exAthlete = p.jobRank; log(s, p.id, `운동선수 은퇴!${p.medals.length ? ` (메달 ${p.medals.length}개)` : ''}`, 'info'); p.jobId = null; p.jobTenure = 0 }
     if (st.id !== 'young') { if (st.id === 'middle' && p.human && jobOf(p)?.boom && p.jobId !== 'ceo') p.careerDue = true; else careerRoll(s, p) } // 중년: 사람은 첫 차례에 직접 굴림 (노년은 은퇴 전이라 자동)

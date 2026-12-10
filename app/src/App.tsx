@@ -28,6 +28,7 @@ import type { Watcher } from './ui/MiniWatch'
 import { BackButton, Frame, MenuScreen, NickScreen, SetupScreen, TitleScreen, type Speed } from './ui/Screens'
 import { CardsSheet, FinanceSheet, GameOver, JobsSheet, MyInfoSheet, PeopleSheet, StageSummary, TeamBadge, TeamScoreLine } from './ui/Sheets'
 import { playerLine, won } from './ui/format'
+import { FundLine } from './ui/Fund'
 
 // 온라인 화면(AWS 연결 포함)은 '온라인으로 하기'를 눌렀을 때만 내려받음 (혼자 하기는 가볍게)
 const Online = lazy(() => import('./online/Online').then((m) => ({ default: m.Online })))
@@ -736,6 +737,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
           </div>
         </div>
         {hudP.loans.length > 0 && <LoanLine p={hudP} />}
+        {hudP.fund && <FundLine p={hudP} />}
         {game.settings.teams && <TeamScoreLine s={game} />}
         <div className="hud-sub muted">{playerLine(game, hudP)} · <b className="hud-stats">지력 {hudP.stats.int} · 체력 {hudP.stats.str} · 매력 {hudP.stats.cha}</b></div>
         {showTips && !hudMini && (() => {
