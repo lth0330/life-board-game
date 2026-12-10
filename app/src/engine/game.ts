@@ -430,7 +430,7 @@ function beginTurn(s: GameState) {
   friendLoanTick(s, p)
 
   if (p.lottery.addicted && rng.chance(0.2)) {
-    badEvent(s, p, { text: '도박중독: 몰래 도박으로 돈을 날렸다', loss: scaleOf(s) * 2, happyLoss: 2 })
+    badEvent(s, p, { text: '도박중독: 몰래 도박으로 돈을 날렸다', loss: scaleOf(s) * 3, happyLoss: 2 }) // 12-11 사용자: 복권 당첨금 2배에 맞춰 1.5배 (×2 → ×3)
   }
   // 12-11 사용자: 빚 독촉은 갚을 날이 3차례 안으로 다가온 빚이 있을 때만 (주택담보대출은 매 턴 자동으로 갚아서 뺌)
   const left = (due: number) => due - p.turnsPlayed
@@ -2335,7 +2335,7 @@ const TYPE_POP_ART: Record<string, string> = { cityFund: 'money', visit: 'grow',
 
 export const lotteryMult = (s: GameState) => LOTTERY_MULT[stageOf(s).id as 'young'] ?? 1
 export const lotteryPrice = (s: GameState) => LOTTERY_PRICE * lotteryMult(s)
-export const LOTTERY_PRIZES = [0, 1500, 300, 30] // 청년 기준 (단계 배수를 곱함)
+export const LOTTERY_PRIZES = [0, 3000, 600, 60] // 청년 기준 (단계 배수를 곱함). 12-11 사용자 B안: 모두 2배
 export function buyLottery(s: GameState) {
   const p = cur(s)
   if (!canAct(s) || !isAdultStage(s) || p.lottery.ticket || p.money < lotteryPrice(s)) return

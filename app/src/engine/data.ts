@@ -75,7 +75,7 @@ export const INSURANCE = {
 export const CHANCE_NAMES = { reroll: '다시 굴리기', block: '방해 막기', charm: '행운 부적', coupon: '할인 쿠폰' } as const // 자세한 건 설명 줄에 (2026-11-03: 이름이 길어 창이 어지러웠음)
 export const SABOTAGE_NAMES = { rumor: '소문 퍼뜨리기', stockRumor: '주가 루머', love: '연애 방해', lawsuit: '소송 걸기' } as const
 
-export const LOTTERY_PRICE = 10
+export const LOTTERY_PRICE = 20 // 12-11 사용자: 당첨금 2배와 함께 10만 → 20만 (돌려받는 비율은 그대로 약 4배)
 // 복권 표 값·당첨금 배수 (2026-10-31 사용자: 돈이 많아지면 복권 의미가 없어짐). 시뮬레이션 돈 중간값: 중년 시작 약 2,600만 · 노년 시작 약 8,000만
 export const LOTTERY_MULT: Partial<Record<'young' | 'middle' | 'old', number>> = { young: 1, middle: 2, old: 4 }
 

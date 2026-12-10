@@ -6,7 +6,7 @@ import { BAG_MAX, CARS, DICE_ITEMS, HOUSE_RULES, HOUSES, INSURANCE, JOB_PROS_CON
 import {
   ageOf, AWARD_POINTS, awardsOf, canBankLoan, canBorrowFrom, loanCap, LOAN_RATE, LOAN_TURNS, fortuneName, friendDebt, houseValue, isAdultStage, jobOf, kidAllowance, LOAN_RATES, loanLimit, loanTotal, salaryOf, scoreOf,
   stageOf, stars, stocksValue, teamTotals, TEAM_COLORS, TEAM_NAMES, sameTeam,
-  myStakes, lotteryMult, lotteryPrice, LOTTERY_PRIZES, bagOf, bagKind, bagName, bagLabel, BAG_KIND_NAME,
+  myStakes, lotteryMult, lotteryPrice, LOTTERY_PRIZES, bagOf, bagKind, bagName, bagLabel, BAG_KIND_NAME, spouseEachTurn,
 } from '../engine/game'
 import type { DiceItem, GameState, InsuranceKind, Player, SabotageCard, Sector } from '../engine/types'
 import { playerLine, won } from './format'
@@ -428,10 +428,11 @@ export const JOB_COUNT = JOBS.length
 
 // 배우자 능력치·특성 설명 (내 정보에서 눌러서 펼침, 2026-10-21 사용자). 숫자는 engine/game.ts familyTick·traitEvent와 같게
 const SPOUSE_ATTR_HELP: [string, 'looks' | 'wealth' | 'fame' | 'kindness', string, string][] = [
-  ['외모', 'looks', '결혼할 때 행복이 더 커요 (외모 1당 +2)', '7 이상이면 운동 마니아·명품 중독·바람기 같은 특성이 잘 붙어요'],
-  ['재력', 'wealth', '매 턴 재력 × 12만을 보태 줘요. 7 이상이면 가끔 집안에서 도와줘요', '없음'],
-  ['명성', 'fame', '7 이상이면 직업 조건이 1 쉬워지고, 가끔 방송·광고 수입과 주가 상승', '7 이상이면 가끔 스캔들(행복 -4, 주가 하락)'],
-  ['성격', 'kindness', '7 이상이면 매 턴 행복 +1', '3 이하면 매 턴 행복 -1, 가끔 부부 싸움, 이혼 위험이 커져요'],
+  // 12-11: 기준선 대신 숫자가 높을수록 자주. 기록에 [배우자 ○○ n] 꼬리표
+  ['외모', 'looks', '결혼할 때 행복 보너스, 높을수록 사진·모임에서 행복 +2가 자주', '높으면 바람기 같은 특성이 잘 붙어요'],
+  ['재력', 'wealth', '매 차례 재력 × 12만, 높을수록 집안 도움이 자주·크게', '없음'],
+  ['명성', 'fame', '높을수록 방송 수입이 자주, 7 이상이면 직업 조건 1 완화', '4부터 스캔들(행복 -4, 주가 하락)이 생기고 높을수록 자주'],
+  ['성격', 'kindness', '높을수록 다정한 일(행복 +2)이 자주, 7 이상이면 매 차례 행복 +1', '낮을수록 부부 싸움(행복 -3)이 자주, 3 이하면 매 차례 행복 -1·이혼 위험'],
 ]
 const TRAIT_HELP: Record<string, string> = {
   대운: '결혼할 때 운세 포인트 +2', 짠돌이: '매 턴 나가는 생활비 20% 줄임', 요리왕: '가끔 맛있는 요리로 행복 +2', '재테크 고수': '가끔 주식으로 돈을 벌어 와요',
@@ -483,6 +484,7 @@ export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClos
         {sp ? (
           <div className="info-row">
             <b>💍 배우자 {sp.name}</b> <span>{stars(sp.grade)}</span>
+            {(() => { const e = spouseEachTurn(s, p); const parts = [e.money ? `+${won(e.money)}` : '', e.happy ? `행복 ${e.happy > 0 ? '+' : ''}${e.happy}` : ''].filter(Boolean); return parts.length ? <div className="spouse-each">💡 배우자 덕분에 매 차례 <b>{parts.join(' · ')}</b></div> : null })()}
             <div className="muted">외모 {sp.looks} · 재력 {sp.wealth} · 명성 {sp.fame} · 성격 {sp.kindness}{sp.revealed ? ` · ${sp.trait}` : ' · 특성은 아직 몰라요'}</div>
             {SPOUSE_ATTR_HELP.map(([name, key, good, bad]) => (
               <details key={key} className="spouse-help">

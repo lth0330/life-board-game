@@ -1,7 +1,7 @@
 // 연애와 결혼 (2026-10-29 game.ts에서 나눔)
 import { josa } from './josa'
 import { BAG_MAX, CAR_RESALE, CARS, DICE_ITEMS, HOUSES, HOUSE_RULES, PRESTIGE_JOBS, SECTORS, SPOUSE_NAMES, TRAITS } from './data'
-import type { ChoiceOption, DiceItem, GameState, Player, PointKind, Sector, Suitor } from './types'
+import type { ChoiceOption, DiceItem, GameState, Player, PointKind, Sector, Spouse, Suitor } from './types'
 import { breakSavings } from './money'
 import {
   adoptPet, bagFull, bagOf, canBankLoan, has, put, take, carChargesAt, carCost, carResale, couponOff, giveChance, hasMortgage, HOUSE_HAPPY, houseCost, housePriceOf, houseValue,
@@ -51,7 +51,17 @@ export function makeSuitor(s: GameState, p: Player, opts: { attr?: Attr | null; 
 export const canReunion = (s: GameState, p: Player) => canDate(s, p) && p.suitors.some((x) => x.affinity < 100)
 
 export const stars = (n: number) => '★'.repeat(n)
-export const suitorDesc = (x: Suitor) => `${stars(x.grade)} · 외모 ${x.looks} 재력 ${x.wealth} 명성 ${x.fame} 성격 ${x.kindness} · ${x.sector}`
+// 12-11 사용자: 고를 때 능력치가 뭘 하는지 바로 보이게 → 눈에 띄는 것만 한마디씩
+export function spouseHint(x: Spouse) {
+  const h: string[] = []
+  if (x.wealth >= 7) h.push(`재력: 매 차례 +${x.wealth * 12}만`)
+  if (x.kindness >= 7) h.push('성격: 매 차례 행복 +1')
+  if (x.kindness <= 3) h.push('성격: 매 차례 행복 -1, 부부 싸움')
+  if (x.fame >= 7) h.push('명성: 방송 수입·스캔들')
+  if (x.looks >= 8) h.push(`외모: 결혼 때 행복 +${8 + (x.looks - 5) * 2}`)
+  return h.length ? h.join(' · ') : '무난해요'
+}
+export const suitorDesc = (x: Suitor) => `${stars(x.grade)} · 외모 ${x.looks} 재력 ${x.wealth} 명성 ${x.fame} 성격 ${x.kindness} · ${x.sector} · 💡 ${spouseHint(x)}`
 
 export function canDate(s: GameState, p: Player) {
   const id = stageOf(s).id

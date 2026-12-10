@@ -106,34 +106,48 @@ export function eduPending(s: GameState, p: Player) {
   }
 }
 
+export const SPOUSE_ATTR_NAME = { looks: '외모', wealth: '재력', fame: '명성', kindness: '성격' } as const
+// 배우자가 매 차례 저절로 보태는 것 (내 정보 창에도 보임): 재력 × 12만(성인 단계), 성격 7 이상 행복 +1 · 3 이하 -1
+export function spouseEachTurn(s: GameState, p: Player) {
+  const sp = p.spouse
+  if (!sp) return { money: 0, happy: 0 }
+  return { money: isAdultStage(s) ? sp.wealth * 12 : 0, happy: sp.kindness >= 7 ? 1 : sp.kindness <= 3 ? -1 : 0 }
+}
 export function familyTick(s: GameState, p: Player) {
   const rng = rngOf(s)
   const sc = scaleOf(s)
   const sp = p.spouse
   if (sp) {
-    if (isAdultStage(s)) p.money += sp.wealth * 12
-    if (sp.kindness >= 7) p.happy += 1
+    // 12-11 사용자: 배우자 능력치가 뭘 하는지 모르겠고, 사건이 드물고, 왜 일어났는지 모름
+    // → 7 이상·3 이하 기준선 대신 숫자가 높을수록(낮을수록) 자주 일어나게, 기록 앞에 [배우자 ○○ n] 꼬리표
+    const tag = (k: 'looks' | 'wealth' | 'fame' | 'kindness') => `[배우자 ${SPOUSE_ATTR_NAME[k]} ${sp[k]}] `
+    const each = spouseEachTurn(s, p)
+    p.money += each.money
+    p.happy += each.happy
     if (workJob(s, p)?.id === 'chef') p.happy += 1 // 요리사 특성: 집밥
-    if (sp.kindness <= 3) {
-      p.happy -= 1
-      if (rng.chance(0.1)) { p.happy -= 3; log(s, p.id, `${josa(sp.name, '와/과')} 부부 싸움을 했다`, 'bad') }
-    }
-    if (sp.fame >= 7 && rng.chance(0.08)) {
-      p.money += sc * 3
-      p.happy += 2
-      log(s, p.id, `${josa(sp.name, '이/가')} 방송·광고에 나왔다! 수입 ${won(sc * 3)}`, 'good')
-    }
-    if (sp.fame >= 7 && rng.chance(0.05)) {
+    // 성격: 높으면 다정한 일, 낮으면 부부 싸움 (1당 1.2%)
+    if (rng.chance(sp.kindness * 0.012)) { p.happy += 2; log(s, p.id, `${tag('kindness')}${josa(sp.name, '이/가')} ${rng.pick(['맛있는 저녁을 차려 줬다', '힘든 날 꼭 안아 줬다', '깜짝 편지를 써 줬다'])}. 행복 +2`, 'good') }
+    else if (rng.chance((11 - sp.kindness) * 0.012)) { p.happy -= 3; log(s, p.id, `${tag('kindness')}${josa(sp.name, '와/과')} 부부 싸움을 했다. 행복 -3`, 'bad') }
+    // 외모: 결혼한 뒤에도 (같이 찍은 사진·모임에서 인기)
+    if (rng.chance(sp.looks * 0.01)) { p.happy += 2; log(s, p.id, `${tag('looks')}${rng.pick([`${josa(sp.name, '와/과')} 찍은 사진이 동네에서 화제가 됐다`, `모임에서 ${josa(sp.name, '이/가')} 인기 만점이었다`])}. 행복 +2`, 'good') }
+    // 명성: 방송·광고 수입(1당 1%), 스캔들(4부터 1당 0.8%), 회사 주가 상승(1당 0.5%)
+    if (rng.chance(sp.fame * 0.01)) {
+      const m = Math.round(sc * (1 + sp.fame * 0.3))
+      p.money += m
+      p.happy += 1
+      log(s, p.id, `${tag('fame')}${josa(sp.name, '이/가')} 방송·광고에 나왔다! +${won(m)}, 행복 +1`, 'good')
+    } else if (rng.chance(Math.max(0, sp.fame - 3) * 0.008)) {
       s.stockPrice[sp.sector] = Math.max(10, Math.round(s.stockPrice[sp.sector] * 0.85))
-      badEvent(s, p, { text: `${sp.name} 스캔들! (${sp.sector}주 하락)`, loss: 0, happyLoss: 4 })
-    }
-    if (sp.fame >= 7 && rng.chance(0.04)) {
+      badEvent(s, p, { text: `${tag('fame')}${sp.name} 스캔들! (${sp.sector}주 하락)`, loss: 0, happyLoss: 4 })
+    } else if (rng.chance(sp.fame * 0.005)) {
       s.stockPrice[sp.sector] = Math.round(s.stockPrice[sp.sector] * 1.15)
-      log(s, null, `${p.name}의 배우자 ${sp.name} 큰 성과! ${sp.sector}주 +15%`, 'good')
+      log(s, null, `${tag('fame')}${p.name}의 배우자 ${sp.name} 큰 성과! ${sp.sector}주 +15%`, 'good')
     }
-    if (sp.wealth >= 7 && rng.chance(0.06)) {
-      p.money += sc * 2
-      log(s, p.id, `${sp.name} 집안에서 도와줬다 +${won(sc * 2)}`, 'good')
+    // 재력: 집안에서 도와줌 (1당 1%, 많을수록 크게)
+    if (rng.chance(sp.wealth * 0.01)) {
+      const m = Math.round(sc * (1 + sp.wealth * 0.2))
+      p.money += m
+      log(s, p.id, `${tag('wealth')}${sp.name} 집안에서 도와줬다 +${won(m)}`, 'good')
     }
     if (rng.chance(0.12)) traitEvent(s, p)
     if (s.stageIdx >= 3 && p.spouse) {
