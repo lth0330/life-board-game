@@ -62,9 +62,9 @@ export const contest: SceneDef = {
   still: 7.4,
   draw: (t, cast, text) => {
     const me = cast[0], r1 = pal(cast, 1), r2 = pal(cast, 2)
-    const kind = /퀴즈/.test(text) ? 'quiz' : /노래/.test(text) ? 'song' : 'sport'
+    const kind = /퀴즈/.test(text) ? 'quiz' : /노래|동요/.test(text) ? 'song' : 'sport'
     const place = /1등/.test(text) ? 1 : /준우승/.test(text) ? 2 : 0
-    const name = kind === 'quiz' ? '퀴즈 대회' : kind === 'song' ? '노래자랑' : '체육대회'
+    const name = text.match(/^(퀴즈 대회|체육대회|노래자랑|게이트볼 대회|운동회 달리기|동요 대회)/)?.[1] ?? (kind === 'quiz' ? '퀴즈 대회' : kind === 'song' ? '노래자랑' : '체육대회') // 12-11: 나이별 대회 이름
     const RESULT = 5.4, GIVE = 6.9
     const prizeGold = place !== 2
     const lines = place === 1 ? '1등이다!' : place === 2 ? '아깝다! 그래도 2등!' : '그래도 재밌었다!'

@@ -167,7 +167,7 @@ export const SCENES: SceneEntry[] = [
   { scene: dictation, match: /받아쓰기 100점/, title: '받아쓰기 100점', mood: 'good', friends: true, ages: ['kid'], sample: '받아쓰기 100점! 지력 +1' },
   { scene: sticker, match: /칭찬 스티커/, title: '칭찬 스티커', mood: 'good', friends: true, ages: ['kid'], sample: '선생님께 칭찬 스티커를 받았다. 행복 +3' },
   { scene: jumpRope, match: /줄넘기 2단/, title: '줄넘기 2단 뛰기', mood: 'good', friends: true, ages: ['kid'], sample: '줄넘기 2단 뛰기 성공! 체력 +1' },
-  { scene: contest, match: /^(퀴즈 대회|체육대회|노래자랑)(에 나갔지만| 1등| 준우승)/, title: '대회', mood: 'good', friends: true, ages: ['kid', 'teen', 'adult', 'old'], sample: '퀴즈 대회 1등! (지력 덕분) +30만', samples: { teen: '체육대회 준우승! +10만', adult: '노래자랑에 나갔지만 입상은 못 했다' } },
+  { scene: contest, match: /^(퀴즈 대회|체육대회|노래자랑|게이트볼 대회|운동회 달리기|동요 대회)(에 나갔지만| 1등| 준우승)/, title: '대회', mood: 'good', friends: true, ages: ['kid', 'teen', 'adult', 'old'], sample: '퀴즈 대회 1등! (지력 덕분) +30만', samples: { teen: '체육대회 준우승! +10만', adult: '노래자랑에 나갔지만 입상은 못 했다' } },
   // 11-30 2차 콘티 묶음 B (청년)
   { scene: noBook, match: /책을 한 권도 안 읽었다/, title: '책을 안 읽음', mood: 'bad', ages: ['adult'], span: [22, 40], sample: '책을 한 권도 안 읽었다. 지력 -1' },
   { scene: firstPayClothes, match: /첫 월급으로 옷을/, title: '첫 월급 옷', mood: 'good', ages: ['adult'], span: [22, 32], sample: '첫 월급으로 옷을 샀다. 매력 +1' },

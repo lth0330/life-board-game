@@ -18,7 +18,8 @@ export interface SpecialOption {
   othersHappy?: number // 다른 플레이어 모두 행복 (한턱내기 같은 모두에게 좋은 일)
   ages?: Partial<Record<AgeGroup, string>> // 나이에 맞는 다른 문구 (효과는 같음, 2026-10-31 사용자)
 }
-export interface SpecialEvent { id: string; title: string; text: string; options: SpecialOption[]; ages?: Partial<Record<AgeGroup, { title?: string; text?: string }>> }
+// minAge·maxAge: 그 나이에만 나옴 (12-11 사용자: 1~4세에 학예회·학원, 초등 저학년에 수학여행은 어색)
+export interface SpecialEvent { id: string; title: string; text: string; options: SpecialOption[]; ages?: Partial<Record<AgeGroup, { title?: string; text?: string }>>; minAge?: number; maxAge?: number }
 
 // 나이대 문구: 어린이(kid)·학생(teen)·노년(old). 테마 사건은 단계와 상관없이 나와서 (2026-10-31 사용자: 아기 때 '그 시간에 할 일 하기'가 어색함)
 export type AgeGroup = 'kid' | 'teen' | 'old'
@@ -30,7 +31,7 @@ export const optionLabel = (o: SpecialOption, stage: StageId) => { const g = age
 export const SPECIALS: Partial<Record<StageId, SpecialEvent[]>> = {
   child: [
     {
-      id: 'talent', title: '장기자랑', text: '학예회 장기자랑 날이에요. 무엇으로 나갈까요?',
+      id: 'talent', title: '장기자랑', text: '학예회 장기자랑 날이에요. 무엇으로 나갈까요?', minAge: 5,
       options: [
         { id: 'sing', label: '🎤 노래', check: { stat: 'cha', need: 6, win: { stats: { cha: 1 }, happy: 3 }, lose: { happy: -2 } } },
         { id: 'draw', label: '🎨 그림 대회', check: { stat: 'int', need: 6, win: { stats: { int: 1 }, happy: 3 }, lose: { happy: -2 } } },
@@ -38,17 +39,41 @@ export const SPECIALS: Partial<Record<StageId, SpecialEvent[]>> = {
       ],
     },
     {
-      id: 'lesson', title: '학원 고르기', text: '엄마가 학원을 하나 보내 준대요.',
+      id: 'lesson', title: '학원 고르기', text: '엄마가 학원을 하나 보내 준대요.', minAge: 5,
       options: [
         { id: 'tkd', label: '🥋 태권도', cost: 2, stats: { str: 1 } },
         { id: 'piano', label: '🎹 피아노', cost: 2, stats: { cha: 1 } },
         { id: 'play', label: '🛝 안 다니고 놀기', happy: 3 },
       ],
     },
+    {
+      id: 'recital', title: '재롱잔치', text: '어린이집 재롱잔치 날이에요. 무엇을 할까요?', maxAge: 4,
+      options: [
+        { id: 'dance', label: '💃 율동', check: { stat: 'cha', need: 5, win: { stats: { cha: 1 }, happy: 3 }, lose: { happy: -1 } } },
+        { id: 'drum', label: '🥁 북 치기', check: { stat: 'str', need: 5, win: { stats: { str: 1 }, happy: 3 }, lose: { happy: -1 } } },
+        { id: 'hug', label: '🤱 엄마 품에 안겨 구경', happy: 1 },
+      ],
+    },
+    {
+      id: 'babyClass', title: '문화센터', text: '엄마가 문화센터 수업을 하나 신청해 준대요.', maxAge: 4,
+      options: [
+        { id: 'gym', label: '🤸 아기 체육', cost: 2, stats: { str: 1 } },
+        { id: 'music', label: '🎵 아기 음악', cost: 2, stats: { cha: 1 } },
+        { id: 'play', label: '🧸 집에서 놀기', happy: 3 },
+      ],
+    },
   ],
   student: [
     {
-      id: 'trip', title: '수학여행', text: '수학여행을 가요! 어떻게 보낼까요?',
+      id: 'fieldTrip', title: '현장 체험 학습', text: '현장 체험 학습을 가요! 어떻게 보낼까요?', maxAge: 11,
+      options: [
+        { id: 'big', label: '🛍️ 기념품 잔뜩', cost: 3, happy: 6 },
+        { id: 'mid', label: '🙂 적당히', cost: 1, happy: 3 },
+        { id: 'study', label: '📚 안 가고 공부', stats: { int: 1 }, happy: -3 },
+      ],
+    },
+    {
+      id: 'trip', title: '수학여행', text: '수학여행을 가요! 어떻게 보낼까요?', minAge: 12,
       options: [
         { id: 'big', label: '🛍️ 기념품 잔뜩', cost: 3, happy: 6 },
         { id: 'mid', label: '🙂 적당히', cost: 1, happy: 3 },

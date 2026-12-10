@@ -1333,7 +1333,8 @@ export const randomChance = (rng: Rng) => rng.pick(['reroll', 'block', 'charm', 
 
 // 특별 이벤트: 단계별 사건 중 하나를 골라 물어봄 (special.ts)
 function specialTile(s: GameState, p: Player, pool: typeof SPECIALS, kind: string) {
-  const list = pool[stageOf(s).id]
+  const age = ageOf(s, p)
+  const list = pool[stageOf(s).id]?.filter((e) => age >= (e.minAge ?? 0) && age <= (e.maxAge ?? 999))
   if (!list?.length) { p.happy += 2; log(s, p.id, '좋은 하루였다. 행복 +2', 'good'); return }
   const ev = rngOf(s).pick(list)
   const sc = scaleOf(s)

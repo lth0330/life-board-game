@@ -433,8 +433,17 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       // (두 길 사이 → 조금 앞 → 갈림길 칸 바깥쪽 잔디 순서)
       const evSide = Math.sign(tg.reduce((a, x) => a + x.lane, 0) - t.lane * tg.length) || 1
       const free = (x: number, y: number) => roadDist(x, y) > 120 && roadDist(x - 110, y) > 70 && roadDist(x + 110, y) > 70
-      const cand: [number, number][] = [[mx, my], [mx, my - 150], [mx, my - 300]]
-      for (const off of [330, 420, 520]) cand.push([xAt(t) + 60 - evSide * off, yAt(t) + 60], [xAt(t) + 60 - evSide * off, yAt(t) - 90])
+      // 두 길 사이를 앞쪽까지 먼저 찾음 (12-11: 바깥쪽 잔디엔 결혼식장 같은 건물이 있어 가려졌음)
+      const cand: [number, number][] = [0, 1, 2, 3, 4].map((k) => {
+        const ts = tg.map((x) => { let y = x; for (let j = 0; j < k && y.next.length; j++) y = st.tiles[y.next[0]]; return y })
+        return [ts.reduce((a, x) => a + xAt(x), 0) / ts.length + 60, ts.reduce((a, x) => a + yAt(x), 0) / ts.length + 60]
+      })
+      // 바깥쪽 잔디: 이름 있는 건물이 있는 쪽은 피하고(가려짐), 갈림길 바로 앞(카메라 쪽)도 후보
+      for (const sd of [-evSide, evSide]) {
+        const namedNear = st.tiles.some((x) => x.road === 'main' && Math.abs(x.d - t.d) <= 1.5 && ((Math.round(x.d) % 4 === 2 && !x.fork && ((x.d / 4) % 2 ? 1 : -1) === sd) || (!!x.point && (x.d % 2 ? 1 : -1) === sd)))
+        if (sideBusy(t.d, sd) || namedNear) continue
+        for (const off of [330, 420, 520]) cand.push([xAt(t) + 60 + sd * off, yAt(t) + 60], [xAt(t) + 60 + sd * off, yAt(t) + 210])
+      }
       const [sx, sy] = cand.find(([x, y]) => free(x, y)) ?? [mx, my]
       items.push(
         <div key={`f${i}`} className="sign-post mid" style={{ ...stand, left: sx - 130, top: sy - 190 }}>
