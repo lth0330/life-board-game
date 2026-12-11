@@ -249,7 +249,19 @@ export function Character({ outfit, view = 'front', size = 100, title, age, expr
           : <path d="M37 72 v38 M63 72 v38" stroke={bagC} strokeWidth={extra === 'elem' ? 5 : 4} strokeLinecap="round" />)}
         {extra === 'elem' && !back && !noBag && <g fill={shade(bagC, -0.25)} stroke={INK} strokeWidth="1"><rect x="34.5" y="96" width="5" height="4" rx="1" /><rect x="60.5" y="96" width="5" height="4" rx="1" /></g>}
         {extra === 'student' && !back && <path d="M46 72 l4 12 4 -12z" fill="#C2452D" stroke={INK} strokeWidth="1.5" />}
-        {cane && <g fill="none" strokeLinecap="round"><path d="M85 110 v80 M85 110 q0 -8 8 -8" stroke={INK} strokeWidth="7.5" /><path d="M85 110 v80 M85 110 q0 -8 8 -8" stroke="#9A6A3E" strokeWidth="4" /></g>}
+        {/* 12-11 사용자: 손잡이가 바깥쪽을 향하고 손보다 위에 떠 있었음 → 손 높이에서 몸 쪽으로 꺾고, 손을 손잡이 위에 다시 그려 쥔 모습으로 */}
+        {/* 12-11 사용자: 지팡이는 오른손 → 앞모습은 보는 쪽 왼손(aL), 뒷모습은 보는 쪽 오른손(aR). k = 바깥쪽 방향 */}
+        {cane && (back ? aR : aL).hand[1] > 100 && (() => {
+          const [hx, hy] = (back ? aR : aL).hand, k = back ? 1 : -1
+          // 뒷모습은 손잡이가 손(주먹)에 가려 안 보임 → 주먹 아래로 막대만 (12-11 사용자)
+          const d = back ? `M${hx + 1} 190 V${hy}` : `M${hx + 7 * k} 190 V${hy - 1} Q${hx + 7 * k} ${hy - 8} ${hx + 0.5 * k} ${hy - 8} Q${hx - 6 * k} ${hy - 8} ${hx - 6 * k} ${hy - 2}`
+          return (
+            <g>
+              <g fill="none" strokeLinecap="round"><path d={d} stroke={INK} strokeWidth="7.5" /><path d={d} stroke="#9A6A3E" strokeWidth="4" /></g>
+              <circle cx={hx} cy={hy} r="5.5" fill={o.skin} stroke={INK} strokeWidth={SW} />
+            </g>
+          )
+        })()}
         </g>
       </g>
     </svg>
