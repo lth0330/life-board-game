@@ -1639,3 +1639,4 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .rank-who { flex: 1; min-width: 0; }
 .rank-who .small { font-size: 0.8em; }
 .rank-score { font-size: 1.15em; white-space: nowrap; }
+.rank-tabs { margin: 4px 0 8px; }

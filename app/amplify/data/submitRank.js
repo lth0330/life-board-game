@@ -1,4 +1,4 @@
-// 랭킹 등록 (12-11): 로그인한 사람의 최고 기록만 남김. 점수가 말이 안 되면 받지 않음
+// 랭킹 등록 (12-11): 로그인한 사람의 난이도별 최고 기록만 남김. 점수가 말이 안 되면 받지 않음
 import { util } from '@aws-appsync/utils'
 import * as ddb from '@aws-appsync/utils/dynamodb'
 
@@ -15,7 +15,7 @@ export function request(ctx) {
   const name = (a.name || '이름 없음').slice(0, 12)
   const now = util.time.nowISO8601()
   return ddb.put({
-    key: { userId: sub },
+    key: { userId: `${sub}#${a.difficulty}` }, // 12-11 사용자: 난이도마다 따로 최고 기록
     item: {
       __typename: 'Rank', board: 'all', name, score: a.score,
       assetScore: a.assetScore ?? 0, happy: a.happy ?? 0, awardScore: a.awardScore ?? 0,

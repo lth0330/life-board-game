@@ -79,7 +79,7 @@ export const handler = async (ev: Ev) => {
       for (const p of profs) seen.set(ownerName(p.owner) ?? '', String(p.lastSeen ?? p.updatedAt ?? ''))
       const adminNames = new Set((admins.Users ?? []).map((u) => u.Username))
       return users.map((u) => ({
-        id: u.Username, nick: attr(u, 'preferred_username'), email: attr(u, 'email'),
+        id: u.Username, sub: attr(u, 'sub'), nick: attr(u, 'preferred_username'), email: attr(u, 'email'), // sub: 랭킹 기록 열쇠 (12-11)
         created: u.UserCreateDate?.toISOString() ?? null, lastSeen: seen.get(u.Username ?? '') || null,
         admin: adminNames.has(u.Username), enabled: u.Enabled !== false,
       }))

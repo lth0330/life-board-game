@@ -83,6 +83,7 @@ export async function login(loginId: string, password: string): Promise<string |
 
 export async function setNick(nick: string) {
   await updateUserAttributes({ userAttributes: { preferred_username: nick } })
+  await client.mutations.renameRank({ name: nick }).catch(() => {}) // 12-11 사용자: 랭킹의 내 이름도 같이 (실패해도 닉네임은 바뀜)
 }
 
 export const logoutOnline = () => signOut()
@@ -139,7 +140,7 @@ export async function changePassword(oldPassword: string, newPassword: string): 
 }
 
 // ───────── 관리자 ─────────
-export interface AdminUser { id: string; nick: string | null; email: string | null; created: string | null; lastSeen: string | null; admin: boolean; enabled: boolean }
+export interface AdminUser { id: string; sub?: string | null; nick: string | null; email: string | null; created: string | null; lastSeen: string | null; admin: boolean; enabled: boolean }
 export async function amAdmin(): Promise<boolean> {
   try {
     const t = (await fetchAuthSession()).tokens?.accessToken.payload['cognito:groups']
@@ -194,30 +195,43 @@ export async function submitRank(e: RankEntry): Promise<'new' | 'lower' | string
     return r.data ? 'new' : 'lower'
   } catch (err) { return errText(err) }
 }
+// 랭킹 탭: 전체(보통+어려움, 사람마다 높은 것 하나) · 어려움 · 보통
+export type RankTab = 'all' | 'hard' | 'normal'
+const ownerOf = (r: RankRow) => r.userId.split('#')[0]
+const bestEach = (rows: RankRow[]) => { const seen = new Set<string>(); return rows.filter((r) => (seen.has(ownerOf(r)) ? false : (seen.add(ownerOf(r)), true))) }
 // 위에서부터 limit개 + 내 기록·내 순위 (로그인 전이면 손님 권한으로 읽음)
-export async function loadRanks(limit = 50): Promise<{ top: RankRow[]; mine: RankRow | null; myPlace: number | null } | string> {
+export async function loadRanks(tab: RankTab = 'all', limit = 50): Promise<{ top: RankRow[]; mine: RankRow | null; myPlace: number | null } | string> {
   const me = await currentMe().catch(() => null)
   for (const authMode of (me ? ['userPool', 'identityPool'] : ['identityPool']) as ('userPool' | 'identityPool')[]) {
     try {
-      const r = await client.models.Rank.listRankByScore({ board: 'all' }, { sortDirection: 'DESC', limit, authMode })
+      const list = (gt?: number, n = limit) => tab === 'all'
+        ? client.models.Rank.listRankByScore({ board: 'all', ...(gt === undefined ? {} : { score: { gt } }) }, { sortDirection: 'DESC', limit: n, authMode })
+        : client.models.Rank.listRankByDifficulty({ difficulty: tab, ...(gt === undefined ? {} : { score: { gt } }) }, { sortDirection: 'DESC', limit: n, authMode })
+      const r = await list(undefined, tab === 'all' ? limit * 2 : limit) // 전체는 한 사람이 두 번 나올 수 있어 넉넉히
       if (r.errors?.length) continue
+      const top = (tab === 'all' ? bestEach(r.data) : r.data).slice(0, limit)
       let mine: RankRow | null = null, myPlace: number | null = null
       if (me) {
-        const m = await client.models.Rank.get({ userId: me.userId }, { authMode })
-        mine = m.data ?? null
+        const mineOf = async (d: string) => (await client.models.Rank.get({ userId: `${me.userId}#${d}` }, { authMode })).data ?? null
+        const mines = tab === 'all' ? [await mineOf('normal'), await mineOf('hard')] : [await mineOf(tab)]
+        for (const x of mines) if (x && (!mine || x.score > mine.score)) mine = x as RankRow
         if (mine) {
-          const at = r.data.findIndex((x) => x.userId === me.userId)
+          const at = top.findIndex((x) => ownerOf(x) === me.userId)
           if (at >= 0) myPlace = at + 1
           else {
-            const above = await client.models.Rank.listRankByScore({ board: 'all', score: { gt: mine.score } }, { limit: 1000, authMode })
-            myPlace = (above.data?.length ?? 0) + 1
+            const above = await list(mine.score, 1000)
+            myPlace = (tab === 'all' ? bestEach(above.data ?? []) : above.data ?? []).length + 1
           }
         }
       }
-      return { top: r.data, mine, myPlace }
+      return { top, mine, myPlace }
     } catch { /* 다음 방법으로 */ }
   }
   return '랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'
+}
+// 관리자가 닉네임을 바꾸면 그 사람 랭킹 기록(보통·어려움) 이름도 (12-11 사용자). 기록이 없으면 그냥 넘어감
+export async function renameRankOf(sub: string, name: string) {
+  for (const d of ['normal', 'hard']) await client.models.Rank.update({ userId: `${sub}#${d}`, name }).catch(() => null)
 }
 export async function deleteRank(userId: string): Promise<string | null> {
   try {

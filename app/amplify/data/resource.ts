@@ -48,7 +48,8 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.group('admin'), allow.guest().to(['read']), allow.authenticated().to(['read'])]),
 
-  // 혼자 하기 랭킹 (12-11 사용자): 완주 뒤 '랭킹 등록'을 누른 사람만. 한 사람당 최고 기록 1개 (userId가 열쇠)
+  // 혼자 하기 랭킹 (12-11 사용자): 완주 뒤 '랭킹 등록'을 누른 사람만. 한 사람당 난이도마다 최고 기록 1개
+  // (userId 열쇠 = '계정 sub#난이도'. 전체 순위는 화면에서 사람마다 높은 것 하나만)
   // 직접 만들거나 고치지 못하고 submitRank로만 (점수 범위 검사·더 높을 때만 바꿈). 보기는 손님도, 지우기는 관리자
   Rank: a
     .model({
@@ -66,7 +67,7 @@ const schema = a.schema({
       place: a.integer(), // 그 판에서 몇 위
     })
     .identifier(['userId'])
-    .secondaryIndexes((index) => [index('board').sortKeys(['score']).queryField('listRankByScore')])
+    .secondaryIndexes((index) => [index('board').sortKeys(['score']).queryField('listRankByScore'), index('difficulty').sortKeys(['score']).queryField('listRankByDifficulty')])
     .authorization((allow) => [allow.guest().to(['read']), allow.authenticated().to(['read']), allow.group('admin')]),
   submitRank: a.mutation()
     .arguments({
@@ -76,6 +77,15 @@ const schema = a.schema({
     .returns(a.ref('Rank'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.custom({ dataSource: a.ref('Rank'), entry: './submitRank.js' })),
+  // 닉네임을 바꾸면 내 랭킹 기록(보통·어려움) 이름도 같이 (12-11 사용자). 자기 기록만 (열쇠가 로그인한 사람 sub)
+  renameRank: a.mutation()
+    .arguments({ name: a.string().required() })
+    .returns(a.boolean())
+    .authorization((allow) => [allow.authenticated()])
+    .handler([
+      a.handler.custom({ dataSource: a.ref('Rank'), entry: './renameRankNormal.js' }),
+      a.handler.custom({ dataSource: a.ref('Rank'), entry: './renameRankHard.js' }),
+    ]),
 
   // 계정 관리 (2026-10-21, functions/account)
   // 아이디·비밀번호 찾기: 로그인 전이라 손님도 부름. 등록된 이메일로 아이디 + 코드 메일

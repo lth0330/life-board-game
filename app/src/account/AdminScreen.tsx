@@ -3,7 +3,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Frame } from '../ui/Screens'
 import { RankBoard } from '../ui/Ranking'
-import { adminDeleteUser, adminUpdateUser, adminUsers, amAdmin, cleanId, cleanPw, currentMe, EMAIL_OK, getNotice, isGoogleId, login, logoutOnline, setNotice, type AdminUser, type Me } from '../online/client'
+import { adminDeleteUser, adminUpdateUser, adminUsers, amAdmin, cleanId, cleanPw, currentMe, EMAIL_OK, getNotice, isGoogleId, login, logoutOnline, renameRankOf, setNotice, type AdminUser, type Me } from '../online/client'
 import { idInputProps } from './idInput'
 const AccountSheet = lazy(() => import('./AccountSheet'))
 
@@ -118,6 +118,7 @@ function EditUser({ u, onClose, onSaved }: { u: AdminUser; onClose: () => void; 
     const e = await adminUpdateUser(u.id, patch)
     setBusy(false)
     if (e) { setErr(e); return }
+    if (patch.nick && u.sub) await renameRankOf(u.sub, patch.nick) // 랭킹 이름도 같이 (12-11)
     onSaved()
   }
   const save = () => {

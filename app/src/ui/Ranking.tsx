@@ -31,7 +31,7 @@ export function RankSubmit({ s, login, onShow }: { s: GameState; login: boolean;
   if (state === 'new' || state === 'lower') {
     return (
       <div className="rank-done">
-        <p className="center">{state === 'new' ? '🏆 랭킹에 올렸어요!' : '예전 기록이 더 높아서 그대로 뒀어요'}</p>
+        <p className="center">{state === 'new' ? `🏆 ${s.settings.difficulty === 'hard' ? '어려움' : '보통'} 랭킹에 올렸어요!` : `${s.settings.difficulty === 'hard' ? '어려움' : '보통'}의 예전 기록이 더 높아서 그대로 뒀어요`}</p>
         <button className="wide secondary" onClick={onShow}>랭킹 보기</button>
       </div>
     )
@@ -45,10 +45,12 @@ export function RankSubmit({ s, login, onShow }: { s: GameState; login: boolean;
 }
 
 // 랭킹 창: 위 50명 + 내 최고 기록·내 순위. admin이면 지우기 버튼
+const TABS: ['all' | 'hard' | 'normal', string][] = [['all', '전체'], ['hard', '어려움'], ['normal', '보통']]
 export function RankBoard({ onClose, admin = false }: { onClose: () => void; admin?: boolean }) {
+  const [tab, setTab] = useState<'all' | 'hard' | 'normal'>('all') // 12-11 사용자: 전체·어려움·보통 골라 보기
   const [data, setData] = useState<Ranks | null>(null)
-  const load = () => { setData(null); void api().then((a) => a.loadRanks(50)).then(setData).catch(() => setData('랭킹을 불러오지 못했어요')) }
-  useEffect(load, [])
+  const load = () => { setData(null); void api().then((a) => a.loadRanks(tab, 50)).then(setData).catch(() => setData('랭킹을 불러오지 못했어요')) }
+  useEffect(load, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
   const del = async (r: Row) => {
     if (!confirm(`${r.name} ${r.score}점 기록을 지울까요?`)) return
     const e = await (await api()).deleteRank(r.userId)
@@ -56,7 +58,8 @@ export function RankBoard({ onClose, admin = false }: { onClose: () => void; adm
   }
   return (
     <Sheet title="🏆 랭킹" onClose={onClose} className="rank-sheet">
-      <p className="muted center">혼자 하기로 끝까지 간 기록이에요. 한 사람당 최고 점수 하나만 올라가요</p>
+      <div className="seg rank-tabs">{TABS.map(([v, l]) => <button key={v} className={tab === v ? 'on' : ''} aria-pressed={tab === v} onClick={() => setTab(v)}>{l}</button>)}</div>
+      <p className="muted center">{tab === 'all' ? '보통·어려움을 합친 순위예요. 한 사람당 더 높은 기록 하나만 보여요' : `${tab === 'hard' ? '어려움' : '보통'}으로 끝까지 간 기록이에요. 한 사람당 최고 점수 하나만 올라가요`}</p>
       {data === null && <p className="center muted">불러오는 중…</p>}
       {typeof data === 'string' && <p className="center bad">{data}</p>}
       {data && typeof data !== 'string' && <>
@@ -68,7 +71,7 @@ export function RankBoard({ onClose, admin = false }: { onClose: () => void; adm
         {data.top.length === 0 && <p className="center muted">아직 등록된 기록이 없어요. 첫 번째가 되어 보세요!</p>}
         <ol className="rank-list">
           {data.top.map((r, i) => (
-            <li key={r.userId} className={data.mine?.userId === r.userId ? 'me' : ''}>
+            <li key={r.userId} className={data.mine && r.userId.split('#')[0] === data.mine.userId.split('#')[0] ? 'me' : ''}>
               <b className="jua rank-no">{['🥇', '🥈', '🥉'][i] ?? i + 1}</b>
               <div className="rank-who">
                 <b>{r.name}</b> <span className="muted">{r.job}</span>
