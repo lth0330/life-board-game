@@ -65,7 +65,7 @@ const NAMED_BUILDINGS: Record<string, string[]> = {
 }
 const ROOFS = ['#B5452F', '#2C5E8A', '#7A5232', '#3F8A4F', '#8A4FA8']
 
-const TILT = 62
+const TILT = 68 // 12-11 사용자: 하늘에서 내려다보는 느낌 대신 땅에서 앞을 보는 느낌 (62 → 68)
 const LANE = 250
 // 도시 판 거리 (12-05 정리: 여기저기 흩어져 있던 숫자를 한곳에). 단위 px, 칸·찻길 가운데에서 길과 직각으로 잰 거리
 // 연석·보도 폭은 App.css .road-edge(150 → 반 75)·.road-walk(276 → 반 138)와 같이 맞출 것
@@ -209,7 +209,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const m = mid(C(t), C(st.tiles[n]))
       // 첫 칸: 길이 칸 아래에서 둥글게 끝나 말려 보였음 → 화면 앞쪽으로 곧게 이어져 나가게 (12-01)
       if (!ins.length) roads.push({ pts: [[C(t)[0], C(t)[1] + 500], C(t), m], kind: kindOf(n) })
-      for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), m], kind: kindOf(t.road === 'country' ? i : n) }) // 시골 길 끝 → 본 길 합쳐지는 곳까지 흙길
+      for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), m], kind: kindOf(t.road === 'country' || st.tiles[p].road === 'country' ? (t.road === 'country' ? i : p) : n) }) // 시골 길 끝 → 본 길 합쳐지는 곳까지 흙길 (12-11 사용자: 합쳐지기 직전 반 칸이 찻길·인도로 그려져 분홍 덩어리 → 흙길이 인도를 가로질러 찻길에 바로 닿게)
     }
     if (!outs.length) for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), [C(t)[0], C(t)[1] - 300]], kind: kindOf(i) }) // 마지막 칸도 뒤로 이어지게
   })
@@ -242,14 +242,14 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       <svg key="roads" className="road-net" style={{ left: ox, top: oy, clipPath: horizonCut > 0 ? `inset(${horizonCut}px 0 0 0)` : undefined }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
         <path d={d()} className="road-walk-edge" />
-        <path d={d()} className="road-walk" />
-        <path d={d()} className="road-walk-joint" />
-        <path d={d()} className="road-edge" />
-        {/* 12-10 사용자: 시골 길인데 아스팔트 → 시골 길만 흙길 (보도·연석·점선 없이)
-            보도·연석 위, 찻길 밑: 갈라지고 합쳐지는 곳에서 흙길이 보도를 가로질러 찻길에 바로 붙게 (보도 밑에 깔았더니 검은 선에 끊겨 보였음) */}
+        {/* 12-11 사용자: 흙길이 인도를 덮으니 인도가 비스듬히 뚝 잘려 뜬금없음 → 흙길은 인도 테두리 위·인도 밑에 깔아
+            인도는 끊기지 않고 이어지고, 흙길은 인도 바깥 가장자리에서 (테두리 선 없이) 시작하는 진입로처럼 */}
         <path d={d('country')} className="road-dirt-edge" />
         <path d={d('country')} className="road-dirt" />
         <path d={d('country')} className="road-dirt-rut" />
+        <path d={d()} className="road-walk" />
+        <path d={d()} className="road-walk-joint" />
+        <path d={d()} className="road-edge" />
         <path d={d()} className="road-asphalt" />
         <path d={d('main') + d('side')} className="road-line" />
         <path d={d('event')} className="road-line event" />
@@ -334,7 +334,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       // 12-05 사용자: 길 양옆을 더 빽빽하게 (새 건물 12개 받음) → 2칸에 하나(양쪽 번갈아) → 칸마다 양쪽 다
       // 12-05 사용자: 이름 있는 건물 앞뒤를 비우니 그쪽(주로 오른쪽)이 텅 빔, 정류장과 건물이 겹침
       // → 비우지 않고 한 줄 바깥(CITY.bldOuter)에 세워 이름 있는 건물·정류장 옆으로 보이게
-      const busAt = isMain && !nearCam && !light && dd % 8 === 4 ? -bgSide : 0
+      // 12-11 사용자: 시골 길이 합쳐지는 모퉁이에 정류장이 서서 흙길 끝을 가림 → 옆길이 갈라지거나 합쳐지는 곳 가까이엔 안 세움
+      const nearJoin = st.tiles.some((x) => x.road !== 'main' && Math.abs(x.d - t.d) < 2.6)
+      const busAt = isMain && !nearCam && !light && !nearJoin && dd % 8 === 4 ? -bgSide : 0
       for (const side of [-1, 1]) {
         if ((isMain && sideBusy(t.d, side)) || t.d < fd + panD) continue
         const out = named(side) || namedBehind(side) || busAt === side ? CITY.bldOuter : CITY.bld
