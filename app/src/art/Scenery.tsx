@@ -127,7 +127,19 @@ export function Weather({ kind }: { kind: 'leaves' | 'snow' | 'petals' }) {
 
 export function SkyScenery({ theme }: { theme?: string | null }) {
   const file = artFile('sky', theme) // 하늘 그림 (가로로 긴 그림, 아래쪽이 지평선)
-  if (file) return <img className="sky-scenery" src={file} alt="" draggable={false} style={{ objectFit: 'cover', objectPosition: 'bottom' }} />
+  // 12-11 사용자: 판이 다 멈춰 있음 → 하늘 그림 위로 새 떼가 천천히 지나가고 구름이 흘러감 (하늘 위쪽만, 판은 그대로)
+  if (file) return (
+    <>
+      <img className="sky-scenery" src={file} alt="" draggable={false} style={{ objectFit: 'cover', objectPosition: 'bottom' }} />
+      <svg className="sky-life" viewBox="0 0 1000 200" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <g className="sky-cloud-move a">{cloud(0, 30, 0.9, 'la')}</g>
+        <g className="sky-cloud-move b">{cloud(0, 62, 0.7, 'lb')}</g>
+        <g className="sky-birds-move" fill="none" stroke={K} strokeWidth="2.4" strokeLinecap="round">
+          <g className="flap"><path d="M0 40q6-6 12 0q6-6 12 0" /><path d="M30 28q5-5 10 0q5-5 10 0" /><path d="M-22 26q4-4 8 0q4-4 8 0" /></g>
+        </g>
+      </svg>
+    </>
+  )
   return (
     <svg className="sky-scenery" viewBox="0 0 1000 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g className="sun-rays"><circle cx="820" cy="70" r="52" className="sky-sun-glow" /></g>

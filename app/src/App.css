@@ -1612,3 +1612,17 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 
 /* 내 정보: 배우자가 매 차례 보태는 것 (12-11) */
 .spouse-each { margin: 4px 0 2px; font-size: 13px; color: #2A6B3A; }
+
+/* 12-11 사용자: 하늘에 움직이는 것 (새 떼·구름), 단계별 하늘 색 (어린이 아침 → 노년 노을) */
+.sky-deco .sky-life { position: absolute; left: 0; top: 0; width: 100%; height: 19%; pointer-events: none; overflow: hidden; }
+.sky-cloud-move { animation: sky-across 140s linear infinite; }
+.sky-cloud-move.b { animation-duration: 190s; animation-delay: -90s; }
+.sky-birds-move { animation: sky-across 48s linear infinite; animation-delay: -20s; }
+.sky-birds-move .flap { animation: bird-flap 0.9s ease-in-out infinite alternate; transform-origin: center; transform-box: fill-box; }
+@keyframes sky-across { from { transform: translateX(-120px); } to { transform: translateX(1120px); } }
+@keyframes bird-flap { from { transform: scaleY(1); } to { transform: scaleY(0.55); } }
+@media (prefers-reduced-motion: reduce) { .sky-cloud-move, .sky-birds-move, .sky-birds-move .flap { animation: none; } }
+.world.stage-child .sky-scenery { filter: brightness(1.06) saturate(0.92); }
+.world.stage-middle .sky-scenery { filter: sepia(0.22) saturate(1.15) hue-rotate(-8deg); }
+.world.stage-old .sky-scenery { filter: sepia(0.5) saturate(1.5) hue-rotate(-22deg) brightness(0.97); }
+.world.stage-old .sky-life { filter: sepia(0.4) hue-rotate(-20deg); }

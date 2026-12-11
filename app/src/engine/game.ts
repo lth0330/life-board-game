@@ -1084,7 +1084,7 @@ function happyScene(s: GameState, p: Player): { art: string; title: string; text
   const rng = rngOf(s)
   const sid = stageOf(s).id
   const c: { art: string; title: string; text: string; bonus: number }[] = []
-  if (sid === 'child') c.push({ art: 'playground', title: '놀이터', text: '놀이터에서 신나게 놀았다!', bonus: 0 }, { art: 'game', title: '게임', text: '친구네서 게임을 했다!', bonus: 0 })
+  if (sid === 'child') c.push({ art: 'playground', title: '놀이터', text: '놀이터에서 신나게 놀았다!', bonus: 0 }, ageOf(s, p) >= 4 ? { art: 'game', title: '게임', text: '친구네서 게임을 했다!', bonus: 0 } : { art: 'rest', title: '블록 놀이', text: '엄마랑 블록 놀이를 했다!', bonus: 0 }) // 1~3세 게임은 어색 (12-11)
   else if (sid === 'student') c.push({ art: 'karaoke', title: '노래방', text: '친구들과 노래방에 갔다!', bonus: 0 }, { art: 'friends', title: '떡볶이', text: '친구들과 떡볶이를 먹었다!', bonus: 0 })
   else {
     if (p.spouse) c.push({ art: 'travel', title: '함께 여행', text: `${josa(p.spouse.name, '와/과')} 여행을 다녀왔다!`, bonus: 1 })
@@ -1306,8 +1306,8 @@ function riskTile(s: GameState, p: Player, mult: number) {
   const sc = scaleOf(s) * mult
   const opts: Bad[] = [
     { text: '감기에 걸려 병원에 갔다', loss: sc * 2, happyLoss: 2, kind: 'health' },
-    { text: stageOf(s).id === 'child' ? '모아 둔 용돈을 잃어버렸다' : '지갑을 잃어버렸다', loss: sc * 3, happyLoss: 1 },
-    { text: '친구와 크게 싸웠다', loss: 0, happyLoss: 5 },
+    { text: stageOf(s).id === 'child' ? (ageOf(s, p) >= 4 ? '모아 둔 용돈을 잃어버렸다' : '아끼던 인형을 잃어버렸다') : '지갑을 잃어버렸다', loss: sc * 3, happyLoss: 1 },
+    { text: ageOf(s, p) >= 3 ? '친구와 크게 싸웠다' : '장난감을 뺏겨서 울었다', loss: 0, happyLoss: 5 }, // 1~2세 (12-11)
   ]
   if (mult > 1) opts.push({ text: '사업 거래처가 부도났다', loss: sc * 4, happyLoss: 3 })
   if (p.house) opts.push({ text: '집에 물이 샜다', loss: sc * 4, happyLoss: 1, kind: 'property' })
@@ -1429,7 +1429,7 @@ function drawCard(s: GameState, p: Player) {
       () => { p.stats.int = clampStat(p.stats.int + 1); log(s, p.id, `${age >= 6 ? '받아쓰기 100점!' : '숫자를 10까지 셌다!'} 지력 +1`, 'good') },
       () => { p.stats.str = clampStat(p.stats.str + 1); log(s, p.id, `${age >= 6 ? '줄넘기 2단 뛰기 성공!' : age >= 3 ? '세발자전거를 혼자 탔다!' : '혼자 걷기 시작했다!'} 체력 +1`, 'good') },
       () => { p.stats.cha = clampStat(p.stats.cha + 1); log(s, p.id, `${age >= 5 ? '장래희망 발표에서 박수를 받았다' : '노래를 불러 박수를 받았다'}. 매력 +1`, 'good') },
-      () => { p.money += sc; log(s, p.id, `이를 뺐더니 베개 밑에 동전이 있었다 +${won(sc)}`, 'good') },
+      () => { p.money += sc; log(s, p.id, `${age >= 6 ? '이를 뺐더니 베개 밑에 동전이 있었다' : '할머니가 저금통에 동전을 넣어 주셨다'} +${won(sc)}`, 'good') }, // 이는 6세쯤부터 빠짐 (12-11)
       () => badEvent(s, p, { text: age >= 3 ? '소풍 날 비가 왔다' : '놀이터 가는 날 비가 왔다', loss: 0, happyLoss: 2 }),
       () => badEvent(s, p, { text: '놀이터에서 넘어져 무릎이 까졌다', loss: sc, happyLoss: 1, kind: 'health' }),
     ],
@@ -2616,6 +2616,11 @@ export function nextStage(s: GameState) {
     p.forkChoice = null
     p.rollsLeft = st.rolls ?? 0
     p.carCharges = st.id === 'old' ? 0 : carChargesAt(p, s.stageIdx) // 12-10 사용자: 노년엔 자동차 ±1 못 씀
+    // 12-11 사용자: 노년엔 연애를 못 하니 연애 방해 카드는 소문 퍼뜨리기로 바꿔 줌
+    if (st.id === 'old' && bagOf(p).includes('love')) {
+      p.bag = bagOf(p).map((x) => (x === 'love' ? 'rumor' : x))
+      log(s, p.id, '노년엔 연애가 없어 연애 방해 카드를 소문 퍼뜨리기 카드로 바꿨다', 'info')
+    }
     // 12-10 사용자: 노년이 되면 자동차를 팔고 그 값(재산에 넣던 값 그대로)을 현금으로
     if (st.id === 'old' && p.car > 0) {
       const cash = p.carValue

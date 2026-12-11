@@ -3,7 +3,8 @@
 export type JosaPair = '이/가' | '을/를' | '은/는' | '와/과' | '으로/로'
 const FIRST_WITH_BATCHIM: Record<JosaPair, [string, string]> = { '이/가': ['이', '가'], '을/를': ['을', '를'], '은/는': ['은', '는'], '와/과': ['과', '와'], '으로/로': ['으로', '로'] }
 export function josa(word: string, pair: JosaPair): string {
-  const c = word.trim().charCodeAt(word.trim().length - 1)
+  const w = word.trim().replace(/\s*\([^)]*\)$/, '') // '학원(소기업)'처럼 괄호가 붙으면 괄호 앞 글자로 (12-11)
+  const c = w.charCodeAt(w.length - 1)
   const hangul = c >= 0xac00 && c <= 0xd7a3
   const jong = hangul ? (c - 0xac00) % 28 : 0
   const [withB, without] = FIRST_WITH_BATCHIM[pair]

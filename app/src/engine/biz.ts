@@ -233,7 +233,7 @@ export const myStakes = (s: GameState, p: Player) => s.players.filter((f) => f.b
 export function sellCompany(s: GameState, p: Player) {
   const amt = bizSale(p)
   p.money += amt
-  log(s, p.id, `${p.biz?.name ?? '회사'}(${bizRankOf(p)})를 팔고 은퇴 +${won(amt)}`, 'good')
+  log(s, p.id, `${josa(`${p.biz?.name ?? '회사'}(${bizRankOf(p)})`, '을/를')} 팔고 은퇴 +${won(amt)}`, 'good')
   shareBiz(s, p, amt, '매각')
   s.banner = { title: '회사 매각', text: `${p.name}: +${won(amt)}`, tone: 'good' }
   p.bizKeep = false

@@ -100,6 +100,8 @@ const ROAD_BG: Partial<Record<string, string[]>> = {
 const B_H: Record<string, number> = { school: 0.93, library: 0.81, apartment: 1.17, office: 1.05, park: 0.6 }
 const bgFile = (k: string) => (k.startsWith('b:') ? artFile(`building-${k.slice(2)}`) : artFile(`street-${k}`))
 const pick = <T,>(list: T[], n: number) => list[((n % list.length) + list.length) % list.length] // 대학 길은 칸 번호가 음수
+// 12-11 사용자: 미용실 같은 같은 건물이 한 화면에 여럿 → 일정한 간격 대신 섞어서 고름
+const mix = (...ns: number[]) => ns.reduce((h, n) => Math.imul(h ^ (n + 0x9e37), 0x85ebca6b) >>> 0, 0x2545f491) >>> 7
 const bgRatio = (k: string) => (k.startsWith('b:') ? B_H[k.slice(2)] : STREET_H[k])
 const STREET_H: Record<string, number> = { bakery: 1.17, mart: 1.04, cafe: 1.17, apt: 1.62, flower: 1.16, office: 1.42, clothes: 1.22, villa: 1.41,
   bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16 }
@@ -233,6 +235,26 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const [x, y] = C(t)
       for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) finish.push(<rect key={`fn${i}-${r}-${k}`} x={x - 66 + k * 13.2 - ox} y={y - 118 + r * 13 - oy} width={13.2} height={13} className={(r + k) % 2 ? 'finish-b' : 'finish-w'} />)
     })
+    // 12-11 사용자: 판이 다 멈춰 있음 → 본 길 찻길을 작은 차·버스가 천천히 오감 (위에서 본 모양, 칸 밑으로 지나감)
+    const lanePts = theme ? [] : st.tiles.filter((t) => t.road === 'main' && visible(t)).sort((a, b) => a.d - b.d).map(C)
+    const traffic: ReactElement[] = []
+    if (lanePts.length > 2) {
+      const lp = 'M' + lanePts.map(([x, y]) => `${x - ox} ${y - oy}`).join(' L')
+      traffic.push(<path key="lane" id={`lane-${s.stageIdx}`} d={lp} fill="none" stroke="none" />)
+      const car = (key: string, color: string, len: number, dur: number, delay: number, back: boolean) => (
+        <g key={key} className="car">
+          <g transform={`translate(0 ${back ? -32 : 32})`}>
+            <rect x={-len / 2} y={-22} width={len} height={44} rx={11} fill={color} stroke="#3A2E2A" strokeWidth={3} />
+            <rect x={-len / 2 + len * 0.28} y={-16} width={len * 0.36} height={32} rx={6} fill="#BFE3F5" stroke="#3A2E2A" strokeWidth={2} />
+          </g>
+          <animateMotion dur={`${dur}s`} begin={`${-delay}s`} repeatCount="indefinite" rotate="auto" keyPoints={back ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear">
+            <mpath href={`#lane-${s.stageIdx}`} />
+          </animateMotion>
+        </g>
+      )
+      const n = lanePts.length
+      traffic.push(car('c1', '#E2574C', 82, n * 2.2, 0, false), car('c2', '#4F8FD6', 78, n * 2.6, n * 1.3, true), car('c3', '#F2B33D', 124, n * 3.4, n * 2, false))
+    }
     ground.push(
       <svg key="roads" className="road-net" style={{ left: ox, top: oy, clipPath: horizonCut > 0 ? `inset(${horizonCut}px 0 0 0)` : undefined }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
@@ -249,6 +271,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         <path d={d('main') + d('side')} className="road-line" />
         <path d={d('event')} className="road-line event" />
         {zebras}
+        {traffic}
         {finish}
       </svg>,
     )
@@ -335,14 +358,18 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         const out = named(side) || namedBehind(side) || busAt === side ? CITY.bldOuter : CITY.bld
         if (t.road === 'country') continue // 시골 길은 아래 COUNTRY_PLAN으로 따로
         const list = ROAD_BG[t.road]
-        const kind = list ? pick(list, dd + (side > 0 ? 1 : 0)) : pick(STREET, dd * 7 + (side > 0 ? 3 : 0))
+        const kind = list ? pick(list, dd + (side > 0 ? 1 : 0)) : pick(STREET, mix(s.stageIdx, dd, side, 1))
         bgBld(`sb${i}${side}`, kind, cx + side * out * nx, gy + side * out * ny, side < 0)
         // 12-10 사용자: 길 바깥이 넓은 빈 잔디 → 바깥쪽(본 길은 옆길이 없는 쪽, 옆길은 본 길 반대쪽)에 한 칸 걸러 한 줄 더
         const outer = isMain || side === Math.sign(t.lane)
         if (outer && (dd + (side > 0 ? 0 : 1)) % 2 === 0) {
-          const k2 = list ? pick(list, dd + (side > 0 ? 2 : 3)) : pick(STREET, dd * 5 + (side > 0 ? 8 : 13))
+          const k2 = list ? pick(list, dd + (side > 0 ? 2 : 3)) : pick(STREET, mix(s.stageIdx, dd, side, 2))
           const o2 = out + CITY.row2
           bgBld(`sc${i}${side}`, k2, cx + side * o2 * nx, gy + side * o2 * ny, side < 0)
+        } else if (outer) {
+          // 12-11 사용자: 아직 넓은 빈 잔디 → 두 번째 줄이 없는 칸엔 세 번째 줄 (가까운 건물이 있으면 bgBld가 안 세움)
+          const o3 = out + CITY.row2 * 2
+          bgBld(`sd${i}${side}`, list ? pick(list, dd + 4) : pick(STREET, mix(s.stageIdx, dd, side, 3)), cx + side * o3 * nx, gy + side * o3 * ny, side < 0)
         }
       }
       // 12-04 사용자: 배경의 나무 덤불·화단·벤치·미끄럼틀 같은 공원 소품은 별로 → 뺌 (보도의 가로수·가로등·정류장·신호등만)
@@ -468,9 +495,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         </div>,
       )
     } else if (t.road === 'main' && !t.fork && t.d % 4 === 2) {
-      const name = NAMED_BUILDINGS[st.id][Math.floor(t.d / 4) % 4]
+      let name = NAMED_BUILDINGS[st.id][Math.floor(t.d / 4) % 4]
       const side = (t.d / 4) % 2 ? 1 : -1
-      const left = clearLeft(decorX(t, side, ...CITY.named), 220, yAt(t) + 70, side)
+      // 12-11 사용자: 카지노·세계일주 같은 이벤트 길 옆 공원(놀이터 그림)은 어색 → 다른 건물로
+      if ((name === '공원' || name === '놀이터') && st.tiles.some((x) => x.road === 'event' && Math.abs(x.d - t.d) < 5 && Math.sign(x.lane) === side)) name = NAMED_BUILDINGS[st.id][(Math.floor(t.d / 4) + 1) % 4]
+      // 12-11 사용자: 단계 끝 결승 아치 바로 앞 이름 있는 건물이 아치·마지막 칸을 가림 → 마지막 3칸 안엔 안 세움
+      const nearEnd = st.tiles.some((x) => !x.next.length && x.d - t.d < 6 && x.d >= t.d)
+      const left = nearEnd ? null : clearLeft(decorX(t, side, ...CITY.named), 220, yAt(t) + 70, side)
       // 12-04 사용자: 사건이 없는 건물에 이름을 쓸 필요가 없음 → 이름판 없이 (상점·결혼식장·대학만 이름)
       if (left !== null) items.push(
         <div key={`d${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 200, width: 220, height: 270 }}>
