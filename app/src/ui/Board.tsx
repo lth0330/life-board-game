@@ -436,6 +436,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
 
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
+    // 12-11 사용자: 지나간 건물이 바로 사라짐 → 이름 있는 건물·들르는 건물·입구 건물도 길가 건물처럼 지나가면 서서히 흐려지고, 다 흐려지면 안 그림
+    const bldGone = t.d < fd + panD - 1.5
+    const bldCls = `bld${t.d < fd + panD ? ' fading' : ''}`
     const look = tileLook(t)
     const step = steps.get(i)
     const small = look.label.length > 3
@@ -448,9 +451,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       </div>,
     )
     // 이벤트 길 입구 랜드마크: 이벤트 길 첫 칸 바깥쪽 (12-01: 보도가 넓어져 길·칸 위에 올라앉았음)
-    for (const ev of t.fork?.options.filter((o) => o.road === 'event') ?? []) {
+    for (const ev of bldGone ? [] : t.fork?.options.filter((o) => o.road === 'event') ?? []) {
       items.push(
-        <div key={`lm${i}-${ev.to}`} className="bld" style={{ ...stand, left: xAt(st.tiles[ev.to]) + (st.tiles[ev.to].lane >= 0 ? 230 : -400), top: yAt(t) - 250, width: 280, height: 290 }}>
+        <div key={`lm${i}-${ev.to}`} className={bldCls} style={{ ...stand, left: xAt(st.tiles[ev.to]) + (st.tiles[ev.to].lane >= 0 ? 230 : -400), top: yAt(t) - 250, width: 280, height: 290 }}>
           <Landmark name={ev.label} />
         </div>,
       )
@@ -494,8 +497,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const side = t.d % 2 ? 1 : -1
       const left = clearLeft(decorX(t, side, ...CITY.point), 260, yAt(t) + 60, side)
       const pname = POINT_LOOK[t.point].label
-      if (left !== null) items.push(
-        <div key={`p${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 260, width: 260, height: 320 }}>
+      if (left !== null && !bldGone) items.push(
+        <div key={`p${i}`} className={bldCls} style={{ ...stand, left, top: yAt(t) - 260, width: 260, height: 320 }}>
           <Building name={pname} theme={theme} flip={side < 0} />
         </div>,
       )
@@ -508,15 +511,15 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const nearEnd = st.tiles.some((x) => !x.next.length && x.d - t.d < 6 && x.d >= t.d)
       const left = nearEnd ? null : clearLeft(decorX(t, side, ...CITY.named), 220, yAt(t) + 70, side)
       // 12-04 사용자: 사건이 없는 건물에 이름을 쓸 필요가 없음 → 이름판 없이 (상점·결혼식장·대학만 이름)
-      if (left !== null) items.push(
-        <div key={`d${i}`} className="bld" style={{ ...stand, left, top: yAt(t) - 200, width: 220, height: 270 }}>
+      if (left !== null && !bldGone) items.push(
+        <div key={`d${i}`} className={bldCls} style={{ ...stand, left, top: yAt(t) - 200, width: 220, height: 270 }}>
           <Building name={name} color={ROOFS[i % ROOFS.length]} theme={theme} flip={side < 0} label={false} />
         </div>,
       )
     }
-    if (t.kind === 'campus') {
+    if (t.kind === 'campus' && !bldGone) {
       items.push(
-        <div key={`u${i}`} className="bld" style={{ ...stand, left: xAt(t) - 300, top: yAt(t) - 220, width: 240, height: 290 }}>
+        <div key={`u${i}`} className={bldCls} style={{ ...stand, left: xAt(t) - 300, top: yAt(t) - 220, width: 240, height: 290 }}>
           <Building name="학교" color="#8A4FA8" theme={theme} flip />
         </div>,
       )

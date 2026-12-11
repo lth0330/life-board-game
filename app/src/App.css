@@ -1476,9 +1476,9 @@ button.objection { background: #FFE08A; }
 /* 배경 건물: 이름 있는 건물(우리 집·학교)보다 흐리고 살짝 푸르게 = 멀리 있는 배경 느낌 (12-01 사용자) */
 .street-bld img { filter: saturate(0.55) brightness(1.06) contrast(0.9); opacity: 0.92; }
 /* 12-11 사용자: 지나간 건물·나무·신호등이 순식간에 사라짐 → 0.45초 동안 서서히 투명해짐 (카메라가 다가오는 동안) */
-.street-bld, .far-decor.street { transition: opacity 0.45s ease, visibility 0s; }
+.street-bld, .far-decor.street, .bld { transition: opacity 0.45s ease, visibility 0s; }
 /* 다 흐려진 뒤엔 visibility: hidden → 폰이 안 보이는 그림을 그리느라 그래픽 메모리를 쓰지 않게 (구름 그림자 때 깜빡임 원인) */
-.street-bld.fading, .far-decor.street.fading { opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s linear 0.45s; }
+.street-bld.fading, .far-decor.street.fading, .bld.fading { opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s linear 0.45s; }
 .sky-deco .sky-forest { position: absolute; left: 0; right: 0; top: calc(19% - 46px); height: 52px; background-repeat: repeat-x; background-position: 0 100%; background-size: auto 100%; }
 
 /* 로그인·회원가입: 칸 바로 아래 오류 (12-01) */
@@ -1556,9 +1556,9 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
   .event-pop.has-scene b { font-size: 26px; }
 }
 /* 12-04 사용자: 칸 아래 검은 그림자가 3D도 2D도 아님 → 보드게임 타일처럼 옆면(윗면 색을 어둡게)이 보이는 두께 있는 판 + 바닥 그림자 */
-/* 12-11 사용자: 칸 아래 옆면이 두꺼워 눌려 보임 → 두께 10 → 5 */
-.tile { box-shadow: inset 0 0 0 7px #FFFFFF, 0 5px 0 -1px var(--side, #2A2118), 0 5px 0 3px var(--ink), 0 9px 8px 2px rgba(42, 33, 24, 0.2); }
-.tile.tile-stop { box-shadow: 0 0 0 4px #B5452F, 0 5px 0 3px var(--ink), 0 0 24px 6px rgba(255, 212, 92, 0.8); }
+/* 12-11 사용자: 칸 아래 옆면이 두꺼워 눌려 보임 → 두께 10 → 3 */
+.tile { box-shadow: inset 0 0 0 7px #FFFFFF, 0 3px 0 -1px var(--side, #2A2118), 0 3px 0 3px var(--ink), 0 7px 7px 2px rgba(42, 33, 24, 0.2); }
+.tile.tile-stop { box-shadow: 0 0 0 4px #B5452F, 0 3px 0 3px var(--ink), 0 0 24px 6px rgba(255, 212, 92, 0.8); }
 /* 12-04 사용자: 표지판이 이상한 곳 + 퀄리티 낮음 → 두 길 사이 가운데, 나뭇결·못·기둥 받침 */
 .sign-post.mid { width: 260px; height: 190px; align-items: center; }
 .sign-post.mid .sign-boards { align-items: center; gap: 8px; filter: drop-shadow(0 6px 0 rgba(42, 33, 24, 0.35)); }
