@@ -90,7 +90,7 @@ const STREET = ['bakery', 'bank', 'office', 'pizza', 'mart', 'post', 'apt', 'ice
 // 12-10 사용자: 노년 도시 길은 투자 칸이 많으니 건물도 투자 느낌(은행·사무실·유리 빌딩)만
 // 12-10 사용자: 다른 갈래 길도 길 성격에 맞게 (b:는 이름 있는 건물 그림 building-*.webp)
 const ROAD_BG: Partial<Record<string, string[]>> = {
-  city: ['bank', 'office', 'tower'],
+  city: ['stock', 'exchange', 'invest', 'gold', 'bank', 'realty', 'money', 'savings', 'coin', 'tower'], // 12-11 투자 건물 그림 받음
   academy: ['books', 'b:library', 'office', 'b:school'], // 학원 길: 학원·서점·도서관
   play: ['icecream', 'b:park', 'cinema', 'pizza'], // 놀이 길: 아이스크림·놀이터·영화관
   startup: ['cafe', 'bakery', 'pizza', 'clothes', 'flower', 'salon'], // 창업 길: 작은 가게들
@@ -104,7 +104,9 @@ const pick = <T,>(list: T[], n: number) => list[((n % list.length) + list.length
 const mix = (...ns: number[]) => ns.reduce((h, n) => Math.imul(h ^ (n + 0x9e37), 0x85ebca6b) >>> 0, 0x2545f491) >>> 7
 const bgRatio = (k: string) => (k.startsWith('b:') ? B_H[k.slice(2)] : STREET_H[k])
 const STREET_H: Record<string, number> = { bakery: 1.17, mart: 1.04, cafe: 1.17, apt: 1.62, flower: 1.16, office: 1.42, clothes: 1.22, villa: 1.41,
-  bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16 }
+  bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16,
+  // 12-11 투자 건물 8개 (노년 도시 길만)
+  coin: 1.48, exchange: 1.16, gold: 1.10, invest: 1.50, money: 1.08, realty: 1.11, savings: 1.29, stock: 1.15 }
 // 12-10: 노년 시골 길 바깥쪽은 도시 건물 대신 시골 마을(country-*.webp, 사용자 A안: 대충 섞지 말고 마을처럼 묶어서)
 // 첫째 줄(길 옆) = 집·건물, 둘째 줄 = 논·밭, 작은 것은 어울리는 자리에. 입구엔 느티나무 + 정자
 // [그림, 시골 길 첫 칸부터 몇 칸째, 길 바깥 가장자리에서 떨어진 거리, 너비]

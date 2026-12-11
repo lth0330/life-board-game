@@ -101,8 +101,8 @@ export function TitleScreen({ notice, gameNotice, onAuth, onGuest, onAdmin }: { 
 }
 
 // 메뉴: 이어 하기 / 새로 하기
-export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogout, onDress, onAccount }: {
-  profile: Profile | null; slot: SaveSlot | null; onContinue: () => void; onNew: () => void; onOnline: () => void; onLogout: () => void; onDress: () => void; onAccount: () => void
+export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogout, onDress, onAccount, onRank }: {
+  profile: Profile | null; slot: SaveSlot | null; onContinue: () => void; onNew: () => void; onOnline: () => void; onLogout: () => void; onDress: () => void; onAccount: () => void; onRank: () => void
 }) {
   const [manual, setManual] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -135,6 +135,7 @@ export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogou
         <button className={`wide ${st ? 'secondary' : 'big'}`} onClick={() => (st ? setConfirm(true) : onNew())}>혼자 하기</button>
       )}
       <button className="wide secondary" onClick={onOnline}>🌐 온라인으로 하기</button>
+      <button className="wide secondary" onClick={onRank}>🏆 랭킹</button>
       {profile && <button className="wide secondary" onClick={onDress}>캐릭터 꾸미기</button>}
       {/* 작은 버튼은 한 줄에 모아 폰 한 화면에 메뉴가 다 보이게 (2026-11-29 사용자) */}
       <div className="menu-links">

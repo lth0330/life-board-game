@@ -25,6 +25,7 @@ import { Confetti, DICE_THROW_MS, DiceThrow, StageCard } from './ui/Effects'
 import { Manual } from './ui/Manual'
 import type { MiniView } from './ui/miniView'
 import type { Watcher } from './ui/MiniWatch'
+import { RankBoard, RankSubmit } from './ui/Ranking'
 import { BackButton, Frame, MenuScreen, NickScreen, SetupScreen, TitleScreen, type Speed } from './ui/Screens'
 import { CardsSheet, FinanceSheet, GameOver, JobsSheet, MyInfoSheet, PeopleSheet, StageSummary, TeamBadge, TeamScoreLine } from './ui/Sheets'
 import { playerLine, won } from './ui/format'
@@ -95,6 +96,7 @@ export default function App() {
   const [speed, setSpeed] = useState<Speed>(savedSpeed) // 새로고침해도 그대로
   const [dress, setDress] = useState(false)
   const [myAccount, setMyAccount] = useState(false)
+  const [rankBoard, setRankBoard] = useState(false) // 메뉴의 랭킹 창 (12-11)
   const [gameNotice, setGameNotice] = useState('') // 관리자 공지 (처음 화면·메뉴)
   useEffect(() => { account().then((a) => a.getNotice()).then(setGameNotice).catch(() => {}) }, [screen === 'title' || screen === 'menu']) // eslint-disable-line react-hooks/exhaustive-deps
   const [resumeRoom, setResumeRoom] = useState<string | null>(null) // 새로고침 전에 있던 온라인 방
@@ -233,7 +235,9 @@ export default function App() {
           onLogout={() => (profile ? logoutAll() : setScreen('title'))}
           onDress={() => setDress(true)}
           onAccount={() => setMyAccount(true)}
+          onRank={() => setRankBoard(true)}
         />
+        {rankBoard && <RankBoard onClose={() => setRankBoard(false)} />}
         {dress && <Dresser value={outfit} onChange={changeOutfit} onDone={() => setDress(false)} />}
         {myAccount && profile && <Suspense fallback={null}><AccountSheet loginId={profile.loginId} nick={profile.nick} onClose={() => setMyAccount(false)} /></Suspense>}
       </>
@@ -302,6 +306,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const [sheet, setSheet] = useState<SheetKind>(null)
   const [rolling, setRolling] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [rankOpen, setRankOpen] = useState(false) // 결산 화면에서 랭킹 보기 (12-11)
   const [leaveAsk, setLeaveAsk] = useState(false) // 뒤로 가기: 게임에서 나갈지 물음
   const [pendingDown, setPendingDown] = useState(false) // 선택 창을 잠깐 내렸는지
   // 위쪽 정보 칸 접기 (폰에서 판을 넓게). 이 기기에 기억
@@ -992,7 +997,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
         </div>
       )}
 
-      {game.phase === 'gameover' && !busy && <GameOver s={game} onMenu={onQuit} onNew={onNew} />}
+      {game.phase === 'gameover' && !busy && <GameOver s={game} onMenu={onQuit} onNew={onNew}
+        extra={saving && !online ? <RankSubmit s={game} login={saving === 'account'} onShow={() => setRankOpen(true)} /> : undefined} />}
+      {rankOpen && <RankBoard onClose={() => setRankOpen(false)} />}
     </div>
   )
 }

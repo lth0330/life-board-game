@@ -387,7 +387,7 @@ function TeamTotal({ s, final = false }: { s: GameState; final?: boolean }) {
   )
 }
 
-export function GameOver({ s, onMenu, onNew }: { s: GameState; onMenu: () => void; onNew?: () => void }) {
+export function GameOver({ s, onMenu, onNew, extra }: { s: GameState; onMenu: () => void; onNew?: () => void; extra?: ReactNode }) {
   const ranked = [...s.players].map((p) => ({ p, sc: scoreOf(s, p) })).sort((a, b) => b.sc.total - a.sc.total)
   return (
     <div className="sheet-backdrop">
@@ -415,6 +415,7 @@ export function GameOver({ s, onMenu, onNew }: { s: GameState; onMenu: () => voi
             </div>
           ))}
         </div>
+        {extra}
         <div className="row-btns">
           <button className="wide big secondary" onClick={onMenu}>메뉴로</button>
           {onNew && <button className="wide big" onClick={onNew}>새 게임</button>}

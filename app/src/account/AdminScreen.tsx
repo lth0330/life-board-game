@@ -2,6 +2,7 @@
 // 비밀번호는 저장 방식상 아무도 볼 수 없음
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Frame } from '../ui/Screens'
+import { RankBoard } from '../ui/Ranking'
 import { adminDeleteUser, adminUpdateUser, adminUsers, amAdmin, cleanId, cleanPw, currentMe, EMAIL_OK, getNotice, isGoogleId, login, logoutOnline, setNotice, type AdminUser, type Me } from '../online/client'
 import { idInputProps } from './idInput'
 const AccountSheet = lazy(() => import('./AccountSheet'))
@@ -160,6 +161,7 @@ function Settings() {
   const [notice, setText] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [ranks, setRanks] = useState(false) // 12-11 랭킹 관리 (이상한 기록 지우기)
   useEffect(() => { void getNotice().then(setText) }, [])
   const save = async (v: string) => {
     setBusy(true)
@@ -177,6 +179,8 @@ function Settings() {
       {msg && <p className={msg.bad ? 'bad' : 'good'}>{msg.text}</p>}
       <button className="wide big" disabled={busy} onClick={() => void save(notice.trim())}>공지 저장</button>
       <button className="wide secondary" disabled={busy || !notice} onClick={() => void save('')}>공지 내리기</button>
+      <button className="wide secondary" onClick={() => setRanks(true)}>🏆 랭킹 관리 (기록 지우기)</button>
+      {ranks && <RankBoard admin onClose={() => setRanks(false)} />}
     </div>
   )
 }

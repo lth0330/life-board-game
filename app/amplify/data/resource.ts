@@ -48,6 +48,35 @@ const schema = a.schema({
     })
     .authorization((allow) => [allow.group('admin'), allow.guest().to(['read']), allow.authenticated().to(['read'])]),
 
+  // 혼자 하기 랭킹 (12-11 사용자): 완주 뒤 '랭킹 등록'을 누른 사람만. 한 사람당 최고 기록 1개 (userId가 열쇠)
+  // 직접 만들거나 고치지 못하고 submitRank로만 (점수 범위 검사·더 높을 때만 바꿈). 보기는 손님도, 지우기는 관리자
+  Rank: a
+    .model({
+      userId: a.string().required(),
+      board: a.string().required(), // 늘 'all' (점수 순으로 찾으려고 묶는 값)
+      name: a.string(),
+      score: a.integer().required(),
+      assetScore: a.integer(),
+      happy: a.integer(),
+      awardScore: a.integer(),
+      job: a.string(),
+      difficulty: a.string(), // normal · hard
+      ai: a.integer(), // 같이 한 AI 수
+      teams: a.boolean(),
+      place: a.integer(), // 그 판에서 몇 위
+    })
+    .identifier(['userId'])
+    .secondaryIndexes((index) => [index('board').sortKeys(['score']).queryField('listRankByScore')])
+    .authorization((allow) => [allow.guest().to(['read']), allow.authenticated().to(['read']), allow.group('admin')]),
+  submitRank: a.mutation()
+    .arguments({
+      name: a.string().required(), score: a.integer().required(), assetScore: a.integer(), happy: a.integer(), awardScore: a.integer(),
+      job: a.string(), difficulty: a.string(), ai: a.integer(), teams: a.boolean(), place: a.integer(),
+    })
+    .returns(a.ref('Rank'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.custom({ dataSource: a.ref('Rank'), entry: './submitRank.js' })),
+
   // 계정 관리 (2026-10-21, functions/account)
   // 아이디·비밀번호 찾기: 로그인 전이라 손님도 부름. 등록된 이메일로 아이디 + 코드 메일
   findAccount: a.mutation().arguments({ email: a.string().required() }).returns(a.boolean())

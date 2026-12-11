@@ -181,6 +181,51 @@ export async function setNotice(notice: string): Promise<string | null> {
   } catch (e) { return errText(e) }
 }
 
+// ───────── 랭킹 (12-11 사용자: 혼자 하기 완주 뒤 등록, 한 사람당 최고 기록 1개, 보기는 누구나) ─────────
+export type RankRow = Schema['Rank']['type']
+export interface RankEntry { score: number; assetScore: number; happy: number; awardScore: number; job: string; difficulty: string; ai: number; teams: boolean; place: number }
+// 'new' 새 최고 기록 · 'lower' 예전 기록이 더 높아 그대로 · 그 밖엔 화면에 보여 줄 말
+export async function submitRank(e: RankEntry): Promise<'new' | 'lower' | string> {
+  try {
+    const me = await currentMe()
+    if (!me) return '로그인이 필요해요'
+    const r = await client.mutations.submitRank({ ...e, name: me.nick || '이름 없음' })
+    if (r.errors?.length) return r.errors[0].message === '기록이 이상해요' ? '기록이 이상해서 등록하지 못했어요' : '등록하지 못했어요. 잠시 뒤 다시 해 주세요'
+    return r.data ? 'new' : 'lower'
+  } catch (err) { return errText(err) }
+}
+// 위에서부터 limit개 + 내 기록·내 순위 (로그인 전이면 손님 권한으로 읽음)
+export async function loadRanks(limit = 50): Promise<{ top: RankRow[]; mine: RankRow | null; myPlace: number | null } | string> {
+  const me = await currentMe().catch(() => null)
+  for (const authMode of (me ? ['userPool', 'identityPool'] : ['identityPool']) as ('userPool' | 'identityPool')[]) {
+    try {
+      const r = await client.models.Rank.listRankByScore({ board: 'all' }, { sortDirection: 'DESC', limit, authMode })
+      if (r.errors?.length) continue
+      let mine: RankRow | null = null, myPlace: number | null = null
+      if (me) {
+        const m = await client.models.Rank.get({ userId: me.userId }, { authMode })
+        mine = m.data ?? null
+        if (mine) {
+          const at = r.data.findIndex((x) => x.userId === me.userId)
+          if (at >= 0) myPlace = at + 1
+          else {
+            const above = await client.models.Rank.listRankByScore({ board: 'all', score: { gt: mine.score } }, { limit: 1000, authMode })
+            myPlace = (above.data?.length ?? 0) + 1
+          }
+        }
+      }
+      return { top: r.data, mine, myPlace }
+    } catch { /* 다음 방법으로 */ }
+  }
+  return '랭킹을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'
+}
+export async function deleteRank(userId: string): Promise<string | null> {
+  try {
+    const r = await client.models.Rank.delete({ userId })
+    return r.errors?.length ? r.errors[0].message : null
+  } catch (e) { return errText(e) }
+}
+
 export async function adminDeleteUser(id: string): Promise<string | null> {
   try {
     const r = await client.mutations.adminDeleteUser({ id })

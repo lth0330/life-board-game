@@ -4,6 +4,7 @@ import { client, currentMe, finishGoogle, getNotice, googleLogin, googleReady, l
 import { loadLocalGame, newerSave, type Profile, type SaveSlot } from '../storage'
 
 export { finishGoogle, getNotice, googleLogin, googleReady, logoutOnline, setNick }
+export { submitRank, loadRanks, deleteRank, type RankRow, type RankEntry } from '../online/client'
 
 // 로그인한 사람의 계정 저장 칸을 불러옴 (없으면 만듦). 하던 게임은 이 기기 저장과 비교해 더 나중 것
 export async function openAccount(me: Me): Promise<{ profile: Profile; slot: SaveSlot | null }> {
