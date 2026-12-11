@@ -1476,8 +1476,9 @@ button.objection { background: #FFE08A; }
 /* 배경 건물: 이름 있는 건물(우리 집·학교)보다 흐리고 살짝 푸르게 = 멀리 있는 배경 느낌 (12-01 사용자) */
 .street-bld img { filter: saturate(0.55) brightness(1.06) contrast(0.9); opacity: 0.92; }
 /* 12-11 사용자: 지나간 건물·나무·신호등이 순식간에 사라짐 → 0.45초 동안 서서히 투명해짐 (카메라가 다가오는 동안) */
-.street-bld, .far-decor.street { transition: opacity 0.45s ease; }
-.street-bld.fading, .far-decor.street.fading { opacity: 0; }
+.street-bld, .far-decor.street { transition: opacity 0.45s ease, visibility 0s; }
+/* 다 흐려진 뒤엔 visibility: hidden → 폰이 안 보이는 그림을 그리느라 그래픽 메모리를 쓰지 않게 (구름 그림자 때 깜빡임 원인) */
+.street-bld.fading, .far-decor.street.fading { opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s linear 0.45s; }
 .sky-deco .sky-forest { position: absolute; left: 0; right: 0; top: calc(19% - 46px); height: 52px; background-repeat: repeat-x; background-position: 0 100%; background-size: auto 100%; }
 
 /* 로그인·회원가입: 칸 바로 아래 오류 (12-01) */
@@ -1757,3 +1758,6 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .cloud-shadow { display: none; } }
 /* 12-11 사용자: 폰에서 화면이 렉 걸린 듯 보였다 안 보였다 깜빡임 → 구름 그림자(판 위에 크게 기운 그림 여러 장이 계속 움직임)가 폰 그래픽 메모리를 많이 씀. 폰은 구름 그림자 없이 */
 @media (max-width: 700px) { .cloud-shadow { display: none; } }
+/* 12-11 사용자: 폰에서 말이 걸을 때 길 깜빡임 → 카메라가 움직이면 폰은 길 그림(큰 그림 한 장)을 새 크기로 다시 그리는데, 그 사이 잠깐 비어 보임.
+   will-change로 처음 그린 그림을 그대로 옮겨 쓰게 (길 한 장만이라 메모리 부담 적음) */
+@media (max-width: 700px) { .road-net { will-change: transform; } }
