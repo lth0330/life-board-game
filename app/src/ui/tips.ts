@@ -12,7 +12,8 @@ export const TIPS: Tip[] = [
   { text: '집이 있으면 연애할 때 호감도가 더 잘 올라요', when: (s, p) => working(s) && !p.spouse && !p.house },
   { text: '운세가 좋으면 나쁜 일을 피하기도 해요', when: () => true },
   { text: '착한 선택을 하면 운세가 올라요', when: () => true },
-  { text: '복권을 자주 사면 도박 중독에 걸릴 수 있어요', when: (s) => adult(s) },
+  { text: '복권을 자주 사면 도박 중독에 걸릴 수 있어요', when: (s) => s.stageIdx === 2 || s.stageIdx === 3 },
+  { text: '노년이 되면 가진 주식은 그때 값으로 모두 팔려요', when: (s) => s.stageIdx === 3 }, // 12-11
   { text: '능력치가 높을수록 그 능력치 미니게임이 쉬워요', when: (s) => s.stageIdx <= 1 },
   { text: '대학을 나와야 고를 수 있는 직업이 있어요', when: (s) => s.stageIdx === 1 },
   { text: '대학 생활은 최대 4차례예요', when: (s, p) => s.stageIdx === 2 && p.campusTurns > 0 },

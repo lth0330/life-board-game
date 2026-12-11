@@ -9,6 +9,7 @@ import { kidAllowance, kidUpkeep } from './kids'
 import {
   type Bad, badEvent, carResale, fortuneName, fromSavings, houseValue, isAdultStage, jobOf, jobTag, log, luckBonus, rngOf, salaryOf, say, scaleOf,
   setJob, shareJoy, stageOf, STUDENT_ALLOWANCE, won, workJob,
+  step5,
 } from './game'
 
 // ───────── 창업·퇴직금·메달 ─────────
@@ -240,7 +241,7 @@ export function sellCompany(s: GameState, p: Player) {
   p.jobId = null
 }
 
-export const coachChance = (p: Player, rank: number) => Math.min(0.95, 0.2 + p.stats.str * 0.04 + rank * 0.15 + p.medals.length * 0.1)
+export const coachChance = (p: Player, rank: number) => step5(Math.min(0.95, 0.2 + p.stats.str * 0.04 + rank * 0.15 + p.medals.length * 0.1)) // 5% 단위 (12-11)
 
 // 체력이 낮을수록 건강 문제 (성인부터, 노년엔 1.5배)
 export function healthTick(s: GameState, p: Player) {

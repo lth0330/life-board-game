@@ -12,7 +12,7 @@ export type Op =
   | ['finishMini', number, number?] // 대회는 누가 끝냈는지도
   | ['contestReady', number]
   | ['rpsPick', number, number] // 가위바위보 동시에: 누가, 무엇을
-  | ['buyLottery'] | ['cureAddiction'] | ['seekJob'] | ['playChance'] | ['playReunion'] | ['startSabotage', SabotageCard?]
+  | ['buyLottery', number[]?] | ['cureAddiction'] | ['seekJob'] | ['playChance'] | ['playReunion'] | ['startSabotage', SabotageCard?]
   | ['tradeStock', Sector, number]
   | ['toggleInsurance', InsuranceKind]
   | ['takeLoan', number]
@@ -31,7 +31,7 @@ export function applyOp(s: GameState, op: Op) {
     case 'finishMini': return finishMini(s, op[1], op[2])
     case 'contestReady': return contestReady(s, op[1])
     case 'rpsPick': return rpsPick(s, op[1], op[2])
-    case 'buyLottery': return buyLottery(s)
+    case 'buyLottery': return buyLottery(s, op[1])
     case 'cureAddiction': return cureAddiction(s)
     case 'seekJob': return seekJob(s)
     case 'playChance': return playChance(s)

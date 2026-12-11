@@ -36,8 +36,12 @@ it('사람에게는 투자를 묻고, 투자하면 돈이 창업한 사람에게
         const q = s.players[pd.playerId]
         const f = s.players[(pd.data as { founderId: number }).founderId]
         const share0 = q.record.bizShare ?? 0
+        const inv0 = f.biz?.investors?.includes(q.id) ?? false
         choose(s, 'yes') // 고른 뒤 창업한 사람 차례가 이어져서 돈은 더 바뀔 수 있음 → 투자 기록으로 확인
-        expect(q.record.bizShare).toBe(share0 - BIZ.invest)
+        // 이어진 차례에 예전 동업 배당을 받을 수 있어서(12-11) 투자금만큼 줄었거나 그보다 조금 덜 줄었는지
+        expect(inv0).toBe(false)
+        expect(q.record.bizShare!).toBeGreaterThanOrEqual(share0 - BIZ.invest)
+        expect(q.record.bizShare!).toBeLessThan(share0)
         expect(f.biz?.investors).toContain(q.id)
         continue
       }

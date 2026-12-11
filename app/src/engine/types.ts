@@ -36,6 +36,7 @@ export type Sector = '생명' | 'IT' | '화학' | '의료' | '엔터'
 export type InsuranceKind = 'health' | 'property' | 'car'
 export type ChanceCard = 'reroll' | 'block' | 'charm' | 'coupon'
 // 가방에 드는 것 (2026-11-02): 찬스·방해 카드, 💌 다시 만나기, 주사위 아이템. 이름이 서로 안 겹쳐서 그대로 씀
+export type TvNews = { kind: 'stock' | 'house'; up: boolean; pct: number; sector?: Sector; headline: string; impacts: { playerId: number; text: string; delta: number }[] }
 export type BagItem = ChanceCard | 'rumor' | 'stockRumor' | 'love' | 'lawsuit' | 'reunion' | DiceItem
 export type SabotageCard = 'rumor' | 'stockRumor' | 'love' | 'lawsuit'
 export type CarTier = 0 | 1 | 2 | 3 // 없음, 스쿠터, 일반차, 고급차
@@ -186,7 +187,7 @@ export interface Player {
   house: HouseTier
   loans: Loan[]
   creditBad: number
-  lottery: { ticket: boolean; chance: number; addicted: boolean }
+  lottery: { ticket: boolean; chance: number; addicted: boolean; nums?: number[] | null; mult?: number; bought?: boolean } // 12-11: nums 고른 번호 3개, mult 산 때 단계 배수, bought 이번 차례에 삼(중독 확률 쉬기 계산)
   stocks: Record<Sector, number>
   suitors: Suitor[]
   spouse: Spouse | null
@@ -273,6 +274,10 @@ export interface GameState {
   news?: { id: number; art: string; title: string; text: string; tone: 'good' | 'bad' | 'info'; playerId: number } | null // '지난 차례 뒤 일어난 일' 창 (칸 사건 창 뒤에 뜸)
   stockPrev: Record<Sector, number>
   summary?: string | null
+  // TV 속보 (12-11): 한 바퀴 끝에 크게 움직인 주식 뉴스(35% 넘게, 청년·중년)와 집값 급등·폭락. 복권 추첨 다음에 모두에게
+  tv?: { id: number; items: TvNews[] } | null
+  // 복권 추첨 (12-11): 한 바퀴에 한 번. n 지난 회차(번호는 seed와 회차로 정해짐, engine drawFor), show는 화면에 보여 줄 지난 추첨
+  lotto?: { n: number; show: { id: number; drawn: number[]; results: { playerId: number; nums: number[]; rank: number; prize: number }[] } | null }
   roulette?: { id: number; title: string; chance: number; ok: boolean; playerId: number } | null // 룰렛 연출 (대학 합격·감독 도전) // 중간 정산을 보여 줄 단계 이름 (청년·중년이 끝날 때) // 지난 바퀴 주가 (오르내림 표시)
   stockPrice: Record<Sector, number>
   housePrice: number // 집 시세 (처음 100 = 상점 기본값 그대로)

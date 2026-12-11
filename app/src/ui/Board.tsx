@@ -554,6 +554,34 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   }
 
   const maxD = Math.max(...st.tiles.map((t) => t.d))
+  // 12-11 사용자: 폰에선 하늘이 상태창에 가려 새·구름이 잘 안 보임 → 판 위에도 움직임
+  // 구름 그림자: 땅·길 위(칸 아래)로 천천히 비스듬히 지나감. 나비: 길가에서 팔랑팔랑 (세운 그림처럼 카메라를 봄)
+  const life: ReactElement[] = []
+  // 띠는 2칸마다(내 바로 뒤 ~ 앞 6칸, 멀리 있는 건 지평선 너머 하늘에 떠 보임). 시작 시각을 시계로 맞춰서 카메라가 움직여 새로 그려져도 자리가 안 튐
+  const nowS = Date.now() / 1000
+  for (let sd = Math.floor((fd - 1) / 2) * 2; sd <= fd + 6; sd += 2) {
+    for (let j = 0; j < 2; j++) {
+      const dur = 46 + ((sd + j) % 4) * 5
+      life.push(<div key={`cs${sd}-${j}`} className="cloud-shadow" style={{ top: 1600 - sd * 150 - 420 + j * 120, width: 520 + ((sd + j) % 3) * 140, animationDelay: `${-((nowS + sd * 13 + j * dur * 0.5) % dur).toFixed(2)}s`, animationDuration: `${dur}s` }} />)
+    }
+  }
+  for (let d = 1; d <= maxD - 1; d += 2) {
+    if (d < fd || d > fd + 4) continue // 멀리 있는 나비는 하늘에 떠 보여서 내 근처(앞 4칸)만
+    const t = st.tiles.find((x) => x.d === d && x.lane === 0) ?? st.tiles.find((x) => x.d === d)
+    if (!t) continue
+    const side = ((d - 1) / 2) % 2 ? 1 : -1, k = d % 3
+    life.push(
+      <div key={`bf${d}`} className="bfly-spot" style={{ left: xAt(t) + 60 + side * (125 + (d % 3) * 20), top: yAt(t) + 60, ...stand }}>
+        <div className={`bfly-path p${k}`} style={{ animationDelay: `${-((nowS + d * 3) % [9, 11, 10][k]).toFixed(2)}s` }}>{/* 시계로 맞춰 모든 기기에서 같은 자리 */}
+          <svg className={`bfly c${(d >> 1) % 3}`} viewBox="0 0 24 18" aria-hidden="true">
+            <g className="wing"><path d="M12 9 C6 -1 0 2 2 8 C3 11 8 11 12 9z M12 9 C7 13 3 17 6 17 C9 17 11 13 12 9z" /></g>
+            <g className="wing r"><path d="M12 9 C18 -1 24 2 22 8 C21 11 16 11 12 9z M12 9 C17 13 21 17 18 17 C15 17 13 13 12 9z" /></g>
+            <path d="M12 5 v9" stroke="#2A2118" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </div>
+      </div>,
+    )
+  }
   // 누른 채로 다른 화면 위를 지나가도 놓을 때까지 계속 따라오게 (포인터 붙잡기)
   const onDown = (e: ReactPointerEvent) => {
     if (!canPan) return
@@ -582,11 +610,11 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       <div className="camera">
         <div className="plane" style={{ transform: `rotateX(${TILT}deg)` }}>
           <div className="horizon-mark" ref={planeRef} />
-          <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}{items}</div>
+          <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}{life}{items}</div>
         </div>
       </div>
       {theme && theme !== 'summer' && <Weather kind={theme === 'winter' ? 'snow' : theme === 'spring' ? 'petals' : 'leaves'} />}
-      {panned && <button className="pan-home" onClick={(e) => { e.stopPropagation(); setPan({ x: 0, y: 0 }) }} onPointerDown={(e) => e.stopPropagation()}>내 위치로</button>}
+      {panned && <button className="pan-home" onClick={(e) => { e.stopPropagation(); setPan({ x: 0, y: 0 }) }} onPointerDown={(e) => e.stopPropagation()}>📍 내 위치로</button>}
     </div>
   )
 }

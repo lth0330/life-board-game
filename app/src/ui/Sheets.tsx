@@ -2,11 +2,12 @@ import { josa } from '../engine/josa'
 import { useState, type ReactNode } from 'react'
 import { Character } from '../art/Character'
 import { Trophy } from '../art/More'
+import { LottoBall } from '../art/Draw'
 import { BAG_MAX, CARS, DICE_ITEMS, HOUSE_RULES, HOUSES, INSURANCE, JOB_PROS_CONS, JOBS, KIDS, MEDALS, SAVINGS_FEE, SAVINGS_PLANS, SECTORS } from '../engine/data'
 import {
   ageOf, AWARD_POINTS, awardsOf, canBankLoan, canBorrowFrom, loanCap, LOAN_RATE, LOAN_TURNS, fortuneName, friendDebt, houseValue, isAdultStage, jobOf, kidAllowance, LOAN_RATES, loanLimit, loanTotal, salaryOf, scoreOf,
   stageOf, stars, stocksValue, teamTotals, TEAM_COLORS, TEAM_NAMES, sameTeam,
-  myStakes, lotteryMult, lotteryPrice, LOTTERY_PRIZES, bagOf, bagKind, bagName, bagLabel, BAG_KIND_NAME, spouseEachTurn,
+  myStakes, lotteryMult, lotteryPrice, LOTTERY_PRIZES, lottoHint, LOTTO_MAX, bagOf, bagKind, bagName, bagLabel, BAG_KIND_NAME, spouseEachTurn,
 } from '../engine/game'
 import type { DiceItem, GameState, InsuranceKind, Player, SabotageCard, Sector } from '../engine/types'
 import { playerLine, won } from './format'
@@ -31,7 +32,7 @@ interface FinanceProps {
   s: GameState
   p: Player
   canUse: boolean
-  onLottery: () => void
+  onLottery: (nums: number[]) => void
   onCure: () => void
   onTrade: (k: Sector, q: number) => void
   onInsurance: (k: InsuranceKind) => void
@@ -55,6 +56,35 @@ function ProfitText({ v }: { v: number }) {
   return <b className={r >= 0 ? 'stock-up' : 'stock-down'}>{r >= 0 ? `+${won(r)} 이익` : `${won(r)} 손해`}</b>
 }
 
+// 복권 번호 고르기 (12-11): 공 9개 중 3개, 자동 버튼, 운세 예감
+function LottoPick({ s, p, disabled, onBuy }: { s: GameState; p: Player; disabled: boolean; onBuy: (nums: number[]) => void }) {
+  const [pick, setPick] = useState<number[]>([])
+  const hint = lottoHint(s, p)
+  const toggle = (n: number) => setPick((a) => (a.includes(n) ? a.filter((x) => x !== n) : a.length < 3 ? [...a, n].sort((x, y) => x - y) : a))
+  const auto = () => {
+    const pool = Array.from({ length: LOTTO_MAX }, (_, i) => i + 1).filter((n) => n !== hint), out: number[] = []
+    while (out.length < 3) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
+    setPick(out.sort((x, y) => x - y))
+  }
+  return (
+    <div className="lotto-pick">
+      {hint ? <p className="lotto-hint">💭 왠지 <b>{hint}</b>{[1, 3, 6, 7, 8].includes(hint) ? '은' : '는'} 안 나올 것 같아요 <span className="muted">(운세 {fortuneName(p.fortune)})</span></p>
+        : p.fortune === 3 ? <p className="lotto-hint muted">💭 오늘은 감이 안 와요</p> : null}
+      <div className="lotto-grid">
+        {Array.from({ length: LOTTO_MAX }, (_, i) => i + 1).map((n) => (
+          <button key={n} className={`lotto-num${pick.includes(n) ? ' on' : ''}`} disabled={disabled} onClick={() => toggle(n)} aria-pressed={pick.includes(n)}>
+            <LottoBall n={n} size={40} dim={!pick.includes(n) && pick.length === 3} />
+          </button>
+        ))}
+      </div>
+      <div className="lotto-act">
+        <button className="ghost-btn" disabled={disabled} onClick={auto}>🎲 자동</button>
+        <button className="wide" disabled={disabled || pick.length !== 3} onClick={() => onBuy(pick)}>{pick.length === 3 ? `복권 사기 (${pick.join(' · ')})` : `번호를 ${3 - pick.length}개 더 골라요`}</button>
+      </div>
+    </div>
+  )
+}
+
 export function FinanceSheet(f: FinanceProps) {
   const [tab, setTab] = useState<'lottery' | 'stock' | 'ins' | 'loan' | 'save' | 'friend'>('stock')
   const [amount, setAmount] = useState(1000)
@@ -65,6 +95,7 @@ export function FinanceSheet(f: FinanceProps) {
   const { s, p } = f
   const adult = isAdultStage(s)
   const locked = !f.canUse || !adult
+  const old = stageOf(s).id === 'old' // 12-11 사용자: 노년엔 주식·복권 없음
   const [saveTerm, setSaveTerm] = useState<number>(SAVINGS_PLANS[0].term)
   // 청년 전에는 쓸 수 없는 버튼을 늘어놓지 않고 안내만 (2026-10-22)
   if (!adult) return (
@@ -83,8 +114,13 @@ export function FinanceSheet(f: FinanceProps) {
       </div>
       {tab === 'stock' && (
         <div className="list">
-          <p className="note">주가는 바퀴가 끝날 때 뉴스와 함께 오르내려요. 미리 알 방법은 없어요.</p>
-          {SECTORS.map((k) => (
+          {old
+            ? <p className="note">노년에는 주식을 할 수 없어요. 노년이 될 때 가진 주식은 그때 값으로 모두 자동으로 팔렸어요.</p>
+            : <>
+                <p className="note">주가는 바퀴가 끝날 때 뉴스와 함께 오르내려요. 미리 알 방법은 없어요.</p>
+                <p className="note">⚠️ 주식은 청년·중년에만 사고팔 수 있어요. 노년이 되면 가진 주식은 그때 값으로 <b>모두 자동으로 팔려요</b>.</p>
+              </>}
+          {!old && SECTORS.map((k) => (
             <div key={k} className="stock-row">
               <div>
                 <b>{k}</b> <span className="muted">{won(s.stockPrice[k])}/주</span> <StockChange now={s.stockPrice[k]} prev={s.stockPrev?.[k] ?? s.stockPrice[k]} />
@@ -105,13 +141,18 @@ export function FinanceSheet(f: FinanceProps) {
       )}
       {tab === 'lottery' && (
         <div className="list">
-          <p>한 장 {won(lotteryPrice(s))}. 당첨 여부는 다음 내 차례에 알려줘요.</p>
-          <p className="note">당첨금 1등 {won(LOTTERY_PRIZES[1] * lotteryMult(s))} · 2등 {won(LOTTERY_PRIZES[2] * lotteryMult(s))} · 3등 {won(LOTTERY_PRIZES[3] * lotteryMult(s))} (중년은 2배, 노년은 4배로 커져요)</p>
-          <p className="note">이번에 사면 도박중독에 걸릴 확률: <b>{p.lottery.chance}%</b> (살수록 +5%, 쉬면 -10%)</p>
+          {old && !p.lottery.ticket && <p className="note">노년에는 복권을 살 수 없어요.</p>}
+          {!old && <>
+          <p>한 장 {won(lotteryPrice(s))}. 1~9 중 번호 3개를 골라요. 모두 한 번씩 차례를 마치면(한 바퀴) 추첨해요.</p>
+          <p className="note">1등 3개 다 맞음 {won(LOTTERY_PRIZES[1] * lotteryMult(s))} · 2등 2개 + 보너스 {won(LOTTERY_PRIZES[2] * lotteryMult(s))} · 3등 2개 {won(LOTTERY_PRIZES[3] * lotteryMult(s))} (중년은 2배)</p>
+          <p className="note">⚠️ 복권은 청년·중년에만 살 수 있어요. 노년에는 못 사요 (중년에 산 표는 노년 첫 추첨에서 확인).</p>
+          </>}
+          <p className="note">보너스: 번호 3개 다음에 하나 더 뽑는 공. 2개 맞고 못 맞힌 번호가 보너스면 2등</p>
+          {p.lottery.ticket
+            ? <div className="lotto-mine">이번 회 내 번호 {(p.lottery.nums ?? []).map((n) => <LottoBall key={n} n={n} size={30} />)}<span className="muted">한 바퀴가 끝나면 추첨</span></div>
+            : !old && <LottoPick s={s} p={p} disabled={locked || p.money < lotteryPrice(s)} onBuy={f.onLottery} />}
+          {!old && <p className="note">이번에 사면 도박중독에 걸릴 확률: <b>{p.lottery.chance}%</b> (살수록 +5%, 쉬면 -10%)</p>}
           {p.lottery.addicted && <p className="bad">도박중독 상태예요. 매 턴 나쁜 일이 생길 수 있어요.</p>}
-          <button className="wide" disabled={locked || p.lottery.ticket || p.money < lotteryPrice(s)} onClick={f.onLottery}>
-            {p.lottery.ticket ? '이번 차례에 이미 샀어요' : '복권 사기'}
-          </button>
           {p.lottery.addicted && <button className="wide" disabled={locked || p.money < 300} onClick={f.onCure}>상담 치료 (300만)</button>}
         </div>
       )}
@@ -538,7 +579,7 @@ export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClos
 const SPECIAL_JOB_WAY: Record<string, string> = {
   ceo: '중년 \'인생 2막\' 갈림길에서 창업 길로 가면 돼요 (백수는 카페)',
   actor: '아이돌이 중년에 은퇴할 때 고를 수 있어요',
-  coach: '운동선수가 중년에 은퇴할 때 감독 도전 룰렛에 성공하면 돼요',
+  coach: '운동선수가 중년에 은퇴할 때 감독 도전 추첨에 성공하면 돼요',
 }
 const STAT_SHORT = { int: '지력', str: '체력', cha: '매력' } as const
 export function JobsSheet({ p, onClose }: { p: Player; onClose: () => void }) {

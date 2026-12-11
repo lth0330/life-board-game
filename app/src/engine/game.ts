@@ -14,7 +14,7 @@ import { DILEMMAS, eventText, eventTitle, findEvent, optionLabel, SPECIALS, spec
 import { speechLine, type SpeechKey } from './speech'
 import type {
   BagItem, ChanceCard, ChoiceOption, DiceItem, GameState, InsuranceKind, JobDef, MapTheme, MiniId, Personality, Player, SabotageCard, Sector, Settings, Stage,
-  StageId, StatKey, Suitor, Tile,
+  StageId, StatKey, Suitor, Tile, TvNews,
 } from './types'
 import { affinityGain, BRAIN_GAMES, CASINO, JOB_GAME, startCoop, startDuel, casinoStake, FEST_GAMES, meet, resolveRps, rpsPending, startContest, startMini } from './mini'
 import {
@@ -404,24 +404,9 @@ function beginTurn(s: GameState) {
   for (const k of Object.keys(p.insuranceCooldown) as InsuranceKind[]) if (p.insuranceCooldown[k] > 0) p.insuranceCooldown[k]--
   if (p.creditBad > 0) p.creditBad--
 
-  // 복권: 지난 차례에 산 표 확인, 안 샀으면 중독 확률 내려감
-  if (p.lottery.ticket) {
-    p.lottery.ticket = false
-    const r = rng.next()
-    // 1등 1% · 2등 7% · 3등 22% (전체 30%). 운세로 전체 확률이 바뀜: 대흉 -10%p, 흉 -5%p, 길 +5%p, 대길 +10%p (비율은 그대로)
-    const luck = (0.3 + [-0.1, -0.05, 0, 0.05, 0.1][p.fortune]) / 0.3
-    const rank = r < 0.01 * luck ? 1 : r < 0.08 * luck ? 2 : r < 0.3 * luck ? 3 : 0
-    const prize = LOTTERY_PRIZES[rank] * lotteryMult(s) // 1등 3,000만 → 1,500만 (2026-10-29: 산 돈의 약 5배를 돌려받아서). 중년 2배·노년 4배 (10-31)
-    if (prize > 0) {
-      p.money += prize
-      p.record.lotteryWon += prize
-      log(s, p.id, `[운세 ${fortuneName(p.fortune)}] 복권 ${rank}등 당첨! +${won(prize)}`, 'good')
-      s.banner = { title: `복권 ${rank}등!`, text: `${p.name} +${won(prize)}`, tone: 'good' }
-      if (rank <= 2) say(s, p, 'lotteryWin')
-    } else log(s, p.id, '복권 결과: 꽝… 다음 기회에', 'info')
-  } else if (isAdultStage(s)) {
-    p.lottery.chance = Math.max(10, p.lottery.chance - 10)
-  }
+  // 복권: 추첨은 한 바퀴가 끝날 때(roundEnd → drawLotto). 지난 차례에 안 샀으면 중독 확률 내려감
+  if (p.lottery.bought) p.lottery.bought = false
+  else if (isAdultStage(s)) p.lottery.chance = Math.max(10, p.lottery.chance - 10)
 
   if (isAdultStage(s)) economyTick(s, p)
   else if (stageOf(s).id === 'student') p.money += STUDENT_ALLOWANCE
@@ -461,7 +446,7 @@ function beginTurn(s: GameState) {
     s.pending = {
       type: 'career', playerId: p.id,
       title: sid === 'student' ? '고등학교 졸업! 진로를 정해요' : '스무 살까지 어떻게 살았나요?',
-      text: `수능 주사위를 굴린 뒤 합격 룰렛을 돌려요. 수능 상위권이면 합격 +15%, 하위권이면 -10%.\n지금 능력치 지력 ${p.stats.int} · 체력 ${p.stats.str} · 매력 ${p.stats.cha}\n\n[직업 조건]\n${jobGuide(p, false)}\n\n붙으면 대학 길(최대 4차례)에서 능력치를 키워요. 학자금 대출이 생기고 그동안 월급은 없어요. 떨어지면 취업하거나 재수 1번.`,
+      text: `수능 주사위를 굴린 뒤 합격 추첨을 해요. 수능 상위권이면 합격 +15%, 하위권이면 -10%.\n지금 능력치 지력 ${p.stats.int} · 체력 ${p.stats.str} · 매력 ${p.stats.cha}\n\n[직업 조건]\n${jobGuide(p, false)}\n\n붙으면 대학 길(최대 4차례)에서 능력치를 키워요. 학자금 대출이 생기고 그동안 월급은 없어요. 떨어지면 취업하거나 재수 1번.`,
       options: [
         ...UNIS.map((u) => ({ id: `uni:${u.stat}`, label: `${u.name} 지원`, desc: `${STAT_NAMES[u.stat]} ${p.stats[u.stat]} · 합격 ${Math.round(passChance(p, u.stat) * 100)}%` })),
         { id: 'work', label: '바로 취업', desc: '모아 둔 돈 +400만, 청년 첫 차례부터 직업과 월급이 생겨요' },
@@ -495,7 +480,7 @@ function beginTurn(s: GameState) {
     s.pending = {
       type: 'athleteNext', playerId: p.id, title: '선수 은퇴! 다음 인생은?', text: `선수 때 ${JOBS.find((j) => j.id === 'athlete')!.ranks[p.exAthlete]}${p.medals.length ? ` · 메달 ${p.medals.length}개` : ''} · 체력 ${p.stats.str}`,
       options: [
-        { id: 'coach', label: '감독 도전', desc: `룰렛 성공 확률 ${ch}% (체력·선수 성적·메달) · 실패하면 백수가 돼요` },
+        { id: 'coach', label: '감독 도전', desc: `성공 확률 ${ch}% (체력·선수 성적·메달) · 실패하면 백수가 돼요` },
         { id: 'biz', label: `창업: ${BUSINESSES.athlete.name}`, desc: `자금 ${won(bizCost(p))} · 체력이 바탕이에요 · 소기업부터 시작해요` },
         { id: 'rest', label: '좀 쉬기', desc: '백수가 돼요 (중년 초반 창업 갈림길에서 창업할 수 있어요)' },
       ],
@@ -1401,7 +1386,7 @@ function drawCard(s: GameState, p: Player) {
   const adult = isAdultStage(s)
   const r = rng.next()
   if (r < 0.12) return giveChance(s, p, randomChance(rng))
-  if (adult && r < 0.2) return giveSabotage(s, p, rng.pick((stageOf(s).id === 'old' ? ['rumor', 'stockRumor', 'lawsuit'] : ['rumor', 'stockRumor', 'love', 'lawsuit']) as SabotageCard[])) // 노년엔 연애 방해 없음 (12-11)
+  if (adult && r < 0.2) return giveSabotage(s, p, rng.pick((stageOf(s).id === 'old' ? ['rumor', 'lawsuit'] : ['rumor', 'stockRumor', 'love', 'lawsuit']) as SabotageCard[])) // 노년엔 연애 방해 없음 (12-11)
   const age = ageOf(s, p)
   const deck: (() => void)[] = [
     ...(age < 6 ? [] : [() => walletPick(s, p)]), // 아기는 지갑 줍기 없음 (12-11)
@@ -1600,12 +1585,14 @@ function spinRoulette(s: GameState, p: Player, title: string, chance: number, ok
 
 // 대학 3종: 능력치가 높을수록 합격 (룰렛)
 export const UNIS: { stat: StatKey; name: string }[] = [{ stat: 'int', name: '일반대' }, { stat: 'str', name: '체대' }, { stat: 'cha', name: '예대·방송대' }]
-export const passChance = (p: Player, k: StatKey) => Math.min(0.95, 0.15 + p.stats[k] * 0.09)
+// 12-11 사용자: 룰렛(구슬 20개)과 맞게 확률은 5% 단위로 내림 (63% → 60%, 99% → 95%), 5%보다 낮으면 5%
+export const step5 = (c: number) => (c >= 1 ? 1 : Math.max(0.05, Math.floor(c * 20 + 1e-9) / 20))
+export const passChance = (p: Player, k: StatKey) => step5(Math.min(0.95, 0.15 + p.stats[k] * 0.09))
 function uniTry(s: GameState, p: Player, k: StatKey, bonus = 0) {
   const u = UNIS.find((x) => x.stat === k)!
-  const ch = Math.max(0.05, Math.min(0.95, passChance(p, k) + bonus))
+  const ch = step5(Math.max(0.05, Math.min(0.95, passChance(p, k) + bonus)))
   const ok = rngOf(s).next() < ch
-  spinRoulette(s, p, `${u.name} 합격 룰렛`, ch, ok)
+  spinRoulette(s, p, `${u.name} 합격 추첨`, ch, ok)
   if (ok) {
     p.major = k
     log(s, p.id, `🎯 ${u.name} 합격! (확률 ${Math.round(ch * 100)}%)`, 'good')
@@ -1955,13 +1942,13 @@ export function choose(s: GameState, optionId: string) {
       else if (optionId === 'coach') {
         const ch = coachChance(p, rank)
         const ok = rng.next() < ch
-        spinRoulette(s, p, '감독 도전 룰렛', ch, ok)
+        spinRoulette(s, p, '감독 도전 추첨', ch, ok)
         if (ok) {
           setJob(s, p, 'coach')
           p.jobRank = rank >= 2 || p.medals.length ? 1 : 0
-          log(s, p.id, `감독 룰렛 성공! (확률 ${Math.round(ch * 100)}%) ${JOBS.find((j) => j.id === 'coach')!.ranks[p.jobRank]}가 됐다`, 'good')
+          log(s, p.id, `감독 도전 성공! (확률 ${Math.round(ch * 100)}%) ${JOBS.find((j) => j.id === 'coach')!.ranks[p.jobRank]}가 됐다`, 'good')
           s.banner = { title: '감독 도전 성공!', text: p.name, tone: 'good' }
-        } else log(s, p.id, `감독 룰렛 실패… (확률 ${Math.round(ch * 100)}%) 당분간 백수`, 'bad')
+        } else log(s, p.id, `감독 도전 실패… (확률 ${Math.round(ch * 100)}%) 당분간 백수`, 'bad')
       } else log(s, p.id, '선수 생활을 마치고 좀 쉬기로 했다', 'info')
       break
     }
@@ -2335,12 +2322,74 @@ const TYPE_POP_ART: Record<string, string> = { cityFund: 'money', visit: 'grow',
 
 export const lotteryMult = (s: GameState) => LOTTERY_MULT[stageOf(s).id as 'young'] ?? 1
 export const lotteryPrice = (s: GameState) => LOTTERY_PRICE * lotteryMult(s)
-export const LOTTERY_PRIZES = [0, 3000, 600, 60] // 청년 기준 (단계 배수를 곱함). 12-11 사용자 B안: 모두 2배
-export function buyLottery(s: GameState) {
+// 청년 기준 (단계 배수를 곱함). 12-11 사용자 B안: 모두 2배 → 같은 날 번호 추첨으로 바꾸며 2·3등을 올림 (600·60 → 700·140, 표값의 약 4.3배를 돌려받는 건 그대로)
+export const LOTTERY_PRIZES = [0, 3000, 700, 140]
+// 복권 번호 추첨 (12-11 사용자): 1~9 중 3개를 고름(수동·자동). 한 바퀴에 한 번 번호 3개 + 보너스 1개를 뽑음
+// 1등 3개 다 맞음(약 1.2%) · 2등 2개 맞고 나머지 하나가 보너스(약 3.6%) · 3등 2개 맞음(약 17.9%)
+// 운세 '가끔 예감': 길이면 절반, 대길이면 늘 이번 회에 안 나올 번호 1개를 알려 줌 (평 22.6% → 길 약 25.6% · 대길 28.6%)
+export const LOTTO_MAX = 9
+export function lottoRank(mine: number[], drawn: number[]) {
+  const main = drawn.slice(0, 3), hit = mine.filter((n) => main.includes(n)).length
+  if (hit === 3) return 1
+  if (hit === 2 && mine.some((n) => !main.includes(n) && n === drawn[3])) return 2
+  return hit === 2 ? 3 : 0
+}
+const hash01 = (a: number, b: number) => { let h = Math.imul(a + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x27d4eb2f, 0xc2b2ae35); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296 }
+// n회 추첨 번호 4개 (앞 3개 + 보너스). 게임 seed와 회차로 정해져서 게임의 다른 운(rng) 순서를 안 바꿈
+export function drawFor(s: GameState, n: number) {
+  const pool = Array.from({ length: LOTTO_MAX }, (_, i) => i + 1)
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(hash01(s.seed + n * 131, i * 17 + 3) * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] }
+  return pool.slice(0, 4)
+}
+const lottoOf = (s: GameState) => (s.lotto ??= { n: 0, show: null })
+// 운세 예감: 같은 회차·같은 사람이면 몇 번을 열어도 같은 답 (읽기만, 상태를 안 바꿈)
+export function lottoHint(s: GameState, p: Player): number | null {
+  if (p.fortune < 3) return null
+  const n = (s.lotto?.n ?? 0) + 1, next = drawFor(s, n)
+  if (p.fortune === 3 && hash01(s.seed + n, p.id * 7 + 1) >= 0.5) return null
+  const out = Array.from({ length: LOTTO_MAX }, (_, i) => i + 1).filter((x) => !next.includes(x))
+  return out[Math.floor(hash01(s.seed + n, p.id * 7 + 2) * out.length)] ?? null
+}
+const validNums = (a: unknown): a is number[] => Array.isArray(a) && a.length === 3 && new Set(a).size === 3 && a.every((n) => Number.isInteger(n) && n >= 1 && n <= LOTTO_MAX)
+function autoNums(s: GameState, p: Player) {
+  const h = lottoHint(s, p), rng = rngOf(s)
+  const pool = Array.from({ length: LOTTO_MAX }, (_, i) => i + 1).filter((n) => n !== h)
+  const out: number[] = []
+  while (out.length < 3) { const i = Math.floor(rng.next() * pool.length); out.push(pool.splice(i, 1)[0]) }
+  return out.sort((a, b) => a - b)
+}
+// 한 바퀴가 끝날 때: 표를 산 사람이 있으면 추첨, 당첨금 주고 화면에 보여 줌
+function drawLotto(s: GameState) {
+  const holders = s.players.filter((p) => p.lottery.ticket)
+  if (!holders.length) return
+  const L = lottoOf(s), drawn = drawFor(s, L.n + 1)
+  L.n++
+  const results = holders.map((p) => {
+    const nums = validNums(p.lottery.nums) ? p.lottery.nums : autoNums(s, p) // 예전 저장은 자동 번호
+    const rank = lottoRank(nums, drawn)
+    const prize = LOTTERY_PRIZES[rank] * (p.lottery.mult ?? lotteryMult(s))
+    p.lottery.ticket = false; p.lottery.nums = null
+    if (prize > 0) {
+      p.money += prize
+      p.record.lotteryWon += prize
+      log(s, p.id, `제${L.n}회 복권 ${rank}등 당첨! +${won(prize)}`, 'good')
+      if (rank <= 2) say(s, p, 'lotteryWin')
+    } else log(s, p.id, `제${L.n}회 복권 꽝… 다음 기회에`, 'info')
+    return { playerId: p.id, nums, rank, prize }
+  })
+  log(s, null, `제${L.n}회 복권 추첨: ${drawn.slice(0, 3).join(' · ')} + 보너스 ${drawn[3]}`, 'info')
+  L.show = { id: L.n, drawn, results }
+}
+export function buyLottery(s: GameState, nums?: number[]) {
   const p = cur(s)
-  if (!canAct(s) || !isAdultStage(s) || p.lottery.ticket || p.money < lotteryPrice(s)) return
+  if (!canAct(s) || !canInvest(s) || p.lottery.ticket || p.money < lotteryPrice(s)) return
+  lottoOf(s)
+  const picked = validNums(nums) ? [...nums].sort((a, b) => a - b) : autoNums(s, p)
   spend(p, lotteryPrice(s))
   p.lottery.ticket = true
+  p.lottery.nums = picked
+  p.lottery.mult = lotteryMult(s)
+  p.lottery.bought = true
   const rng = rngOf(s)
   if (!p.lottery.addicted && rng.chance(p.lottery.chance / 100)) {
     p.lottery.addicted = true
@@ -2348,7 +2397,7 @@ export function buyLottery(s: GameState) {
     s.banner = { title: '도박중독', text: p.name, tone: 'bad' }
   }
   p.lottery.chance = Math.min(50, p.lottery.chance + 5)
-  log(s, p.id, '복권을 샀다 (다음 차례에 확인)', 'info')
+  log(s, p.id, `복권을 샀다 (번호 ${picked.join(' · ')}, 한 바퀴가 끝나면 추첨)`, 'info')
   say(s, p, 'lotteryBuy')
 }
 
@@ -2373,9 +2422,27 @@ export function cureAddiction(s: GameState) {
   log(s, p.id, '상담 치료로 도박중독을 고쳤다 (-300만)', 'good')
 }
 
+// 12-11 사용자: 주식·복권은 청년·중년만. 노년이 되면 가진 주식은 그때 값으로 모두 자동으로 팔림
+export const canInvest = (s: GameState) => isAdultStage(s) && stageOf(s).id !== 'old'
+function sellAllStocks(s: GameState, p: Player) {
+  let cash = 0, gain = 0
+  for (const k of SECTORS) {
+    const n = p.stocks[k]
+    if (!n) continue
+    cash += s.stockPrice[k] * n
+    gain += s.stockPrice[k] * n - p.stockCost[k]
+    p.stocks[k] = 0
+    p.stockCost[k] = 0
+  }
+  if (!cash) return
+  gain = Math.round(gain)
+  p.money += cash
+  p.record.stockGain += gain
+  log(s, p.id, `📈 노년이 되어 주식을 모두 팔았다 +${won(cash)} (${gain >= 0 ? `+${won(gain)} 이익` : `${won(gain)} 손해`})`, gain >= 0 ? 'good' : 'info')
+}
 export function tradeStock(s: GameState, sector: Sector, qty: number) {
   const p = cur(s)
-  if (!canAct(s) || !isAdultStage(s)) return
+  if (!canAct(s) || !canInvest(s)) return
   const price = s.stockPrice[sector]
   if (qty > 0 && p.money < price * qty) return
   if (qty < 0 && p.stocks[sector] < -qty) return
@@ -2540,6 +2607,7 @@ function endTurn(s: GameState) {
   s.mini = null
   if (st.rolls && s.players.every((q) => q.rollsLeft <= 0)) { if (!startContest(s)) nextStage(s); return }
   if (!st.rolls && s.players.every((q) => q.finished)) {
+    drawLotto(s) // 마지막 바퀴에 산 표도 추첨
     s.phase = 'gameover'
     s.banner = { title: '게임 끝!', text: '최종 점수를 확인하세요', tone: 'info' }
     log(s, null, '모두 골인! 게임 끝', 'info')
@@ -2556,22 +2624,49 @@ function endTurn(s: GameState) {
   beginTurn(s)
 }
 
+// TV 속보 (12-11 사용자): 큰 주식 뉴스(35% 넘게)·집값 급등·폭락. 제목은 회차로 골라 다른 운 순서를 안 바꿈
+const TV_BIG = 0.35
+const pickHeadline = (list: string[], round: number) => list[round % list.length]
+const STOCK_HEADLINES: Record<Sector, [string[], string[]]> = {
+  생명: [['유전자 치료 기술 첫 성공', '건강식품 해외 수출 대박', '노화 연구 큰 성과 발표'], ['임상 시험 줄줄이 실패', '제품 안전성 논란 확산', '연구 결과 조작 의혹']],
+  IT: [['새 AI 서비스 대히트', '반도체 주문 폭주', '스마트폰 판매 신기록'], ['대규모 해킹 사태', '서버 먹통에 이용자 이탈', '반도체 재고 산더미']],
+  화학: [['꿈의 배터리 소재 개발', '친환경 플라스틱 대량 수주', '원료값 크게 내려'], ['공장 화재로 생산 멈춤', '유해 물질 유출 사고', '원료값 폭등']],
+  의료: [['신약 임상 대성공', '새 수술 로봇 승인', '건강검진 손님 폭발'], ['약 부작용 논란', '의료기기 대량 리콜', '보험 적용 제외 발표']],
+  엔터: [['월드투어 매진 행진', '드라마 전 세계 1위', '신인 그룹 음원 싹쓸이'], ['간판 스타 탈퇴 소동', '콘서트 줄줄이 취소', '표절 논란 확산']],
+}
+const HOUSE_HEADLINES: [string[], string[]] = [['청약 경쟁 수백 대 1', '금리 내리자 집 사려는 줄', '새 지하철 노선 발표'], ['대출 이자 크게 올라', '빈집 늘고 매물 쏟아져', '집 사려는 사람 뚝']]
+
 function roundEnd(s: GameState) {
   const rng = rngOf(s)
   s.round++
+  drawLotto(s)
   if (!isAdultStage(s)) return
   s.stockPrev = { ...s.stockPrice }
   for (const k of SECTORS) s.stockPrice[k] = Math.max(10, Math.round(s.stockPrice[k] * (1 + (rng.next() - 0.5) * 0.12)))
+  const tv: TvNews[] = []
   if (s.nextNews) {
     const n = s.nextNews
     s.stockPrice[n.sector] = Math.max(10, Math.round(s.stockPrice[n.sector] * (n.up ? 1 + n.size : 1 - n.size)))
-    log(s, null, `[뉴스] ${n.sector} ${n.up ? '호재' : '악재'}! ${n.up ? '+' : '-'}${Math.round(n.size * 100)}%`, n.up ? 'good' : 'bad')
+    const headline = pickHeadline(STOCK_HEADLINES[n.sector][n.up ? 0 : 1], s.round)
+    log(s, null, `[뉴스] ${n.sector} ${n.up ? '호재' : '악재'}! ${n.up ? '+' : '-'}${Math.round(n.size * 100)}%${n.size > TV_BIG ? ` · ${headline}` : ''}`, n.up ? 'good' : 'bad')
+    if (n.size > TV_BIG && canInvest(s)) {
+      const k = n.sector, d = s.stockPrice[k] - s.stockPrev[k]
+      tv.push({ kind: 'stock', up: n.up, pct: Math.round(n.size * 100), sector: k, headline,
+        impacts: s.players.filter((p) => p.stocks[k] > 0).map((p) => ({ playerId: p.id, text: `${k} 주식 ${p.stocks[k]}주`, delta: Math.round(p.stocks[k] * d) })) })
+    }
   }
   // 집 시세: 대체로 조금씩 오르고 가끔 크게 오르거나 떨어짐 (한 바퀴 평균 약 +1.5%)
   const boom = rng.chance(0.05), crash = !boom && rng.chance(0.05)
   const change = boom ? 0.1 : crash ? -0.12 : 0.015 + (rng.next() - 0.5) * 0.06
+  const houseBefore = s.players.map((p) => (p.house ? houseValue(s, p) : 0))
   s.housePrice = Math.max(40, Math.round(s.housePrice * (1 + change)))
-  if (boom || crash) log(s, null, `[부동산] 집값 ${boom ? '급등' : '폭락'}! ${boom ? '+10' : '-12'}% (시세 ${s.housePrice})`, boom ? 'good' : 'bad')
+  if (boom || crash) {
+    const headline = pickHeadline(HOUSE_HEADLINES[boom ? 0 : 1], s.round)
+    log(s, null, `[부동산] 집값 ${boom ? '급등' : '폭락'}! ${boom ? '+10' : '-12'}% (시세 ${s.housePrice}) · ${headline}`, boom ? 'good' : 'bad')
+    tv.push({ kind: 'house', up: boom, pct: boom ? 10 : 12, headline,
+      impacts: s.players.filter((p) => p.house).map((p) => ({ playerId: p.id, text: '집 값', delta: Math.round(houseValue(s, p) - houseBefore[p.id]) })) })
+  }
+  if (tv.length) s.tv = { id: (s.tv?.id ?? 0) + 1, items: tv }
   s.nextNews = rng.chance(0.35) ? { sector: rng.pick(SECTORS), up: rng.chance(0.5), size: 0.2 + rng.next() * 0.3 } : null
   for (const p of s.players) {
     if (p.jobId === 'scientist' && rng.chance(0.15)) {
@@ -2616,11 +2711,13 @@ export function nextStage(s: GameState) {
     p.forkChoice = null
     p.rollsLeft = st.rolls ?? 0
     p.carCharges = st.id === 'old' ? 0 : carChargesAt(p, s.stageIdx) // 12-10 사용자: 노년엔 자동차 ±1 못 씀
-    // 12-11 사용자: 노년엔 연애를 못 하니 연애 방해 카드는 소문 퍼뜨리기로 바꿔 줌
-    if (st.id === 'old' && bagOf(p).includes('love')) {
-      p.bag = bagOf(p).map((x) => (x === 'love' ? 'rumor' : x))
-      log(s, p.id, '노년엔 연애가 없어 연애 방해 카드를 소문 퍼뜨리기 카드로 바꿨다', 'info')
+    // 12-11 사용자: 노년엔 연애·주식이 없어 연애 방해·주가 루머 카드는 쓸 데가 없음 → 다른 카드로 바꾸지 않고 그냥 없어짐
+    if (st.id === 'old' && bagOf(p).some((x) => x === 'love' || x === 'stockRumor')) {
+      const had = bagOf(p).filter((x) => x === 'love' || x === 'stockRumor').map((x) => (x === 'love' ? '연애 방해' : '주가 루머'))
+      p.bag = bagOf(p).filter((x) => x !== 'love' && x !== 'stockRumor')
+      log(s, p.id, `노년엔 쓸 수 없는 ${[...new Set(had)].join('·')} 카드가 없어졌다`, 'info')
     }
+    if (st.id === 'old') sellAllStocks(s, p)
     // 12-10 사용자: 노년이 되면 자동차를 팔고 그 값(재산에 넣던 값 그대로)을 현금으로
     if (st.id === 'old' && p.car > 0) {
       const cash = p.carValue

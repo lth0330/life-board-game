@@ -14,6 +14,8 @@ import { APP_VERSION } from './version'
 import { deleteLocalGame, dropOldProfiles, GUEST, lastAccount, lastWhere, loadLocalGame, makeSlot, rememberAccount, rememberWhere, saveLocalGame, savedSpeed, saveSpeed, type Profile, type SaveSlot } from './storage'
 import type { Me } from './online/client'
 import { BannerArt, EventArt, EventPopup, Roulette } from './art/More'
+import { LottoDraw } from './art/Draw'
+import { TvNewsPop } from './art/TvNews'
 import { setBgmStage, setSoundPrefs, sfx, soundPrefs, unlockAudio } from './sound'
 import { Board, FullMap } from './ui/Board'
 import { Dresser } from './ui/Dresser'
@@ -460,6 +462,28 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   }, [game.roulette])
   const wheelWaiting = !!game.roulette && game.roulette.id !== lastWheel.current // 룰렛 차례를 기다리는 중엔 선택 창도 안 띄움
   const closeWheel = useCallback(() => setWheel(null), [])
+  // 복권 추첨 (12-11): 한 바퀴가 끝나 추첨이 있었으면 모두에게 추첨기를 보여 줌. 걷기·칸 사건 창이 끝난 뒤에
+  const lastLotto = useRef(game.lotto?.show?.id ?? 0) // 불러온 게임의 지난 추첨은 다시 안 보여 줌
+  const [lotto, setLotto] = useState<NonNullable<GameState['lotto']>['show']>(null)
+  const lottoWaiting = !!game.lotto?.show && game.lotto.show.id !== lastLotto.current
+  const closeLotto = useCallback(() => setLotto(null), [])
+  useEffect(() => {
+    const sh = game.lotto?.show
+    if (!sh || sh.id === lastLotto.current || walking || popShow || wheel || wheelWaiting) return
+    const t = setTimeout(() => { lastLotto.current = sh.id; setLotto(sh) }, 400)
+    return () => clearTimeout(t)
+  }, [game.lotto?.show, walking, popShow, wheel, wheelWaiting])
+  // TV 속보 (12-11): 복권 추첨이 끝난 뒤에
+  const lastTv = useRef(game.tv?.id ?? 0)
+  const [tv, setTv] = useState<GameState['tv']>(null)
+  const tvWaiting = !!game.tv && game.tv.id !== lastTv.current
+  const closeTv = useCallback(() => setTv(null), [])
+  useEffect(() => {
+    const t0 = game.tv
+    if (!t0 || t0.id === lastTv.current || walking || popShow || wheel || wheelWaiting || lotto || lottoWaiting) return
+    const t = setTimeout(() => { lastTv.current = t0.id; setTv(t0) }, 400)
+    return () => clearTimeout(t)
+  }, [game.tv, walking, popShow, wheel, wheelWaiting, lotto, lottoWaiting])
   // 상점 카테고리
   const [shopCat, setShopCat] = useState<string | null>(null)
   useEffect(() => { setShopCat(null) }, [game.pending])
@@ -480,7 +504,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     return () => clearTimeout(t)
   }, [hold, walking, diceShow, popBlocks])
 
-  const baseBusy = rolling || awaitDice || remoteRoll || diceShow !== null || walking || popBlocks || hold !== null || summaryOpen || wheel !== null || wheelWaiting
+  const baseBusy = rolling || awaitDice || remoteRoll || diceShow !== null || walking || popBlocks || hold !== null || summaryOpen || wheel !== null || wheelWaiting || lotto !== null || lottoWaiting || tv !== null || tvWaiting
   // 큰 사건 배너(결혼·아기·집·복권·승진·졸업)에 장면: 사건 창에서 이미 보여 줬으면 보통 배너. 장면이 도는 동안은 게임을 멈춤
   const bannerPid = banner ? game.players.filter((q) => banner.text.startsWith(q.name)).sort((a, b) => b.name.length - a.name.length)[0]?.id ?? -1 : -1
   const bScene = banner && sceneMod && bannerPid >= 0 && !banner.title.endsWith('단계') ? sceneMod.pickScene(banner.title, stageOf(game).id) : null
@@ -861,6 +885,12 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       {summaryOpen && !walking && !popShow && <StageSummary s={game} onClose={() => (online ? closeSummary() : act((s) => { s.summary = null }))} />}
 
+      {tv && !lotto && !wheel && <TvNewsPop key={tv.id} items={tv.items} onDone={closeTv} />}
+      {lotto && !wheel && (() => {
+        const rows = lotto.results.map((r) => ({ name: game.players[r.playerId]?.name ?? '', nums: r.nums, rank: r.rank, prize: r.prize, me: isMine(r.playerId) && !!game.players[r.playerId]?.human }))
+        const mine = lotto.results.find((r) => isMine(r.playerId) && game.players[r.playerId]?.human)?.nums ?? null
+        return <LottoDraw key={lotto.id} round={lotto.id} drawn={lotto.drawn} mine={mine} rows={rows} onDone={closeLotto} />
+      })()}
       {wheel && <Roulette title={wheel.title} chance={wheel.chance} ok={wheel.ok} who={game.players[wheel.playerId].name} manual={isMine(wheel.playerId) && game.players[wheel.playerId].human} onDone={closeWheel} />}
 
       {popVisible && popShow && (
@@ -905,7 +935,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {sheet === 'finance' && (
         <FinanceSheet
           s={game} p={sheetP} canUse={myTurn}
-          onLottery={() => run(['buyLottery'])} onCure={() => run(['cureAddiction'])}
+          onLottery={(nums) => run(['buyLottery', nums])} onCure={() => run(['cureAddiction'])}
           onTrade={(k, q) => run(['tradeStock', k, q])}
           onInsurance={(k) => run(['toggleInsurance', k])}
           onLoan={(a) => run(['takeLoan', a])} onRepay={(a, i) => run(['repayLoans', a, i])}
