@@ -117,7 +117,7 @@ export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogou
         {profile && <Character outfit={profile.outfit} size={36} />}
         <div>
           <b className="jua">{profile ? `${profile.nick}님, 어서 오세요` : '손님 모드'}</b>
-          <p className="muted">{profile ? `${/^google_/i.test(profile.loginId) ? '구글 계정' : profile.loginId} · 게임은 계정에 자동 저장돼요` : '게임은 이 기기에만 저장돼요'}</p>
+          {!profile && <p className="muted">게임은 이 기기에만 저장돼요</p>}{/* 12-11 사용자: 로그인했을 땐 '구글 계정 · 게임은 계정에 자동 저장돼요' 줄 뺌 */}
         </div>
       </div>
       {st && p0 && (

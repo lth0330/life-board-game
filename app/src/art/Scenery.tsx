@@ -182,11 +182,19 @@ const DECOR: Record<string, { w: number; h: number; body: ReactElement }> = {
   streettree: { w: 100, h: 145, body: CITY_STUB },
   tuft: { w: 70, h: 40, body: <g stroke={K} strokeWidth="2.4" strokeLinejoin="round" style={{ fill: 'var(--tuft, #5DAA5E)' }}><path d="M8 36l8-26 6 24 8-30 6 30 8-24 6 26z" /></g> },
 }
+const TL_CYCLE = 10 // 신호등 한 바퀴(초): App.css .tl-off 와 같게
 /** 꾸미기 그림 크기(px, 판 위) */
 export const decorSize = (kind: string): [number, number] => { const d = DECOR[kind] ?? DECOR.tuft; return [d.w * 1.6, d.h * 1.6] }
 export function GroundDecor({ kind, theme }: { kind: string; theme?: string | null }) {
   const d = DECOR[kind] ?? DECOR.tuft
   const file = artFile(`decor-${kind}`, theme)
+  // 12-11 사용자: 신호등 불빛이 바뀌게 → 그림은 세 불이 다 켜져 있어서, 꺼진 불 위에 어두운 덮개를 씌움 (초록 → 노랑 → 빨강, 시계로 맞춰 모든 기기에서 같게)
+  if (file && kind === 'traffic') return (
+    <div style={{ position: 'relative', width: d.w * 1.6, height: d.h * 1.6 }}>
+      <img className="decor-traffic" src={file} width={d.w * 1.6} height={d.h * 1.6} alt="" draggable={false} style={{ display: 'block', objectFit: 'contain' }} />
+      {(['r', 'y', 'g'] as const).map((c) => <i key={c} className={`tl-off ${c}`} style={{ animationDelay: `${-((Date.now() / 1000) % TL_CYCLE).toFixed(2)}s` }} />)}
+    </div>
+  )
   if (file) return <img className={`decor-${kind}`} src={file} width={d.w * 1.6} height={d.h * 1.6} alt="" draggable={false} style={{ display: 'block', objectFit: 'contain' }} />
   return <svg className={`decor-${kind}`} viewBox={`0 0 ${d.w + 10} ${d.h + 10}`} width={d.w * 1.6} height={d.h * 1.6} aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>{d.body}</svg>
 }

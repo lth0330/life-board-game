@@ -189,6 +189,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   // 12-11 사용자: 폰에서 캐릭터가 한 칸 갈 때마다 길이 깜빡임 → 길 그림(큰 그림 한 장)이 칸마다 크기가 바뀌어 통째로 다시 그려졌음.
   // 걷는 동안은 출발 칸 ~ 도착 칸을 한 번에 그려 두고 크기를 고정 (도착하면 다시 맞춤). 끌 때처럼
   const walkFrom = useRef<number | null>(null)
+  const flown = useRef(new Map<string, number>()) // 날아간 비둘기 무리 → 날아오른 시각 (단계마다 한 번)
   if (walkingId === null || walkTo === null) walkFrom.current = null
   else if (walkFrom.current === null) walkFrom.current = fd
   const toD = walkTo !== null && st.tiles[walkTo] ? st.tiles[walkTo].d : fd
@@ -288,13 +289,15 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   }
   // 배경 건물 하나 (밑변 양 끝과 가운데가 모두 보도 밖일 때만: 휘는 곳·갈래 길 옆에서 찻길을 덮지 않게)
   const placed: [number, number][] = []
+  // 12-11 사용자: 칸을 옮기면 지나간 건물·나무·신호등이 순식간에 사라짐 → 카메라 앞 1.5칸까지는 그대로 두고 .fading(서서히 투명)으로
+  let fadeNow = false
   const bgBld = (key: string, kind: string, bx: number, by: number, flip: boolean) => {
     const file = bgFile(kind), w = CITY.bldW, h = w * (bgRatio(kind) ?? 1)
     if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by) > CITY.bldClear)) return
     // 12-11 사용자: 같은 건물이 3~4개 겹쳐 있음 (단계 끝 두 줄·두 번째 줄·V자 땅이 길가 줄과 같은 자리에) → 이미 세운 건물과 너무 가까우면 안 세움
     if (placed.some(([x, y]) => Math.abs(x - bx) < w * 0.85 && Math.abs(y - by) < 120)) return
     placed.push([bx, by])
-    items.push(<div key={key} className="bld street-bld" style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
+    items.push(<div key={key} className={`bld street-bld${fadeNow ? ' fading' : ''}`} style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
   }
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
@@ -317,17 +320,19 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         const [w, h] = decorSize(kind)
         const x = along ? cx + side * off * nx : cx + side * off, y = along ? gy + side * off * ny : gy
         if (roadDist(x, y) < Math.min(off, 100) - 8) return
-        items.push(<div key={key} className="far-decor street" style={{ ...stand, left: x - (w * scale) / 2, top: y - h * scale, width: w * scale, height: h * scale }}><GroundDecor kind={kind} theme={theme} /></div>)
+        items.push(<div key={key} className={`far-decor street${fadeNow ? ' fading' : ''}`} style={{ ...stand, left: x - (w * scale) / 2, top: y - h * scale, width: w * scale, height: h * scale }}><GroundDecor kind={kind} theme={theme} /></div>)
       }
       const dd = Math.round(t.d)
       // 12-01 참고 그림: 보도 위에 가로등과 화단 나무가 번갈아 같은 간격 (양쪽 같게), 정류장·벤치는 가끔
       // 내 칸과 그 뒤(카메라 바로 앞)는 소품을 두지 않음: 화면 밖으로 잘려 파란 조각처럼 보이거나 캐릭터를 가렸음 (12-01)
       const nearCam = t.d < fd + panD + 0.5
+      const leaving = nearCam && t.d >= fd + panD - 1.5 // 막 지나간 칸: 흐려지며 사라지는 중
+      fadeNow = nearCam
       // 12-04 사용자: 신호등과 가로등 키가 안 맞음(120 vs 62), 나무가 찻길과 보도 사이에 이상하게 심어짐
       // → 가로등 키 ≈ 신호등(약 95), 가로수는 조금 크게, 둘 다 보도 한가운데(직각 107)
       // 갈림길 바로 앞 칸: 오른쪽 보도엔 가로등·나무 대신 신호등
-      const light = !nearCam && !t.fork && t.next.some((n) => st.tiles[n].fork)
-      if (!nearCam) for (const side of [-1, 1]) {
+      const light = (!nearCam || leaving) && !t.fork && t.next.some((n) => st.tiles[n].fork)
+      if (!nearCam || leaving) for (const side of [-1, 1]) {
         // 12-04 사용자: 보도 한가운데라 이상함 → 실제 거리처럼 찻길 쪽 끝(연석 바로 옆 84)에 조금 작게. 보도는 비어 보이게
         if (light && side > 0) { put(`tl${i}`, 'traffic', 1, CITY.prop, 0.58, true); continue }
         if (t.road === 'country' && !(dd % 2)) continue // 시골 길엔 가로등 없이 가로수만
@@ -346,9 +351,10 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       // → 비우지 않고 한 줄 바깥(CITY.bldOuter)에 세워 이름 있는 건물·정류장 옆으로 보이게
       // 12-11 사용자: 시골 길이 합쳐지는 모퉁이에 정류장이 서서 흙길 끝을 가림 → 옆길이 갈라지거나 합쳐지는 곳 가까이엔 안 세움
       const nearJoin = st.tiles.some((x) => x.road !== 'main' && Math.abs(x.d - t.d) < 2.6)
-      const busAt = isMain && !nearCam && !light && !nearJoin && dd % 8 === 4 ? -bgSide : 0
+      const busAt = isMain && (!nearCam || leaving) && !light && !nearJoin && dd % 8 === 4 ? -bgSide : 0
       for (const side of [-1, 1]) {
-        if ((isMain && sideBusy(t.d, side)) || t.d < fd + panD) continue
+        if ((isMain && sideBusy(t.d, side)) || t.d < fd + panD - 1.5) continue
+        fadeNow = t.d < fd + panD
         const out = named(side) || namedBehind(side) || busAt === side ? CITY.bldOuter : CITY.bld
         if (t.road === 'country') continue // 시골 길은 아래 COUNTRY_PLAN으로 따로
         const list = ROAD_BG[t.road]
@@ -368,6 +374,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       }
       // 12-04 사용자: 배경의 나무 덤불·화단·벤치·미끄럼틀 같은 공원 소품은 별로 → 뺌 (보도의 가로수·가로등·정류장·신호등만)
       // 신호등 칸엔 정류장·벤치를 두지 않음 (12-03: 같은 자리에 겹쳐 신호등 머리만 지붕 위로 삐져나왔음)
+      fadeNow = nearCam
       if (busAt) put(`bs${i}`, 'busstop', busAt, CITY.bus, 0.7, true) // 보도 바로 뒤 (그 칸 건물은 한 줄 바깥)
     }
   })
@@ -379,13 +386,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const edge = Math.max(...countryTiles.map((t) => Math.abs(zig.get(t) ?? 0)))
     const plan = COUNTRY_PLAN.map(([name, r, off, w]) => ({ name, d: d0 + r, off, w })).sort((a, b) => b.d - a.d) // 먼 것부터 (가까운 것이 앞을 가리게)
     for (const { name, d, off, w } of plan) {
-      if (d < fd + panD || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      if (d < fd + panD - 1.5 || d > fd + panD + (wideView ? 7.2 : 11)) continue
       const file = artFile(`country-${name}`)
       const at = { ...countryTiles[0], d }
       const x = tileX(at, new Map()) + 60 + s * (edge + off), gy = tileY(at) + 60
       if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(x + o, gy) > CITY.bldClear)) continue
       const h = w * COUNTRY_H[name]
-      items.push(<div key={`cv${name}${d}`} className="bld street-bld" style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
+      items.push(<div key={`cv${name}${d}`} className={`bld street-bld${d < fd + panD ? ' fading' : ''}`} style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
     }
   }
 
@@ -395,7 +402,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const sideDs = new Map<number, Tile[]>()
     for (const t of st.tiles) if (t.road !== 'main' && t.road !== 'event' && t.road !== 'campus') sideDs.set(Math.round(t.d), [...(sideDs.get(Math.round(t.d)) ?? []), t])
     for (const [d, ts] of sideDs) {
-      if (ts.length < 2 || d < fd + panD || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      if (ts.length < 2 || d < fd + panD - 1.5 || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      fadeNow = d < fd + panD
       const first = Math.min(...[...sideDs.keys()].filter((k) => Math.abs(k - d) < 12 && sideDs.get(k)!.length >= 2 && sideDs.get(k)![0].road === ts[0].road))
       const last = Math.max(...[...sideDs.keys()].filter((k) => Math.abs(k - d) < 12 && sideDs.get(k)!.length >= 2 && sideDs.get(k)![0].road === ts[0].road))
       if (d - first < 1 || last - d < 1) continue
@@ -407,6 +415,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       bgBld(`vf${d}`, kind, x, gy, false)
     }
     // 12-10 사용자: 단계 끝 결승 아치 주변이 휑함 → 마지막 칸 뒤로 이어지는 길 양옆에 두 줄
+    fadeNow = false
     const goal = st.tiles.find((t) => !t.next.length && t.road === 'main')
     if (goal && visible(goal)) {
       const [gx, gyy] = C(goal)
@@ -576,6 +585,42 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     }
   }
   // 나비는 12-11 사용자 요청으로 뺌
+  // 12-11 사용자(A안): 비둘기. 내 앞 1~5칸 중 몇 칸의 보도에 2~3마리가 모이를 쪼다가, 걷는 사람이 바로 앞 칸까지 오면 푸드덕 날아감 (그 단계에선 다시 안 앉음)
+  if (!theme) {
+    for (const t of st.tiles) {
+      const i = st.tiles.indexOf(t)
+      if (t.road !== 'main' || t.fork || t.d < fd - 1 || t.d > fd + 5 || !visible(t)) continue
+      const dd = Math.round(t.d)
+      // 4칸에 한 무리. 가로등 칸(짝수 칸)과 다음 칸 사이에만: 바로 앞에 가로수가 있으면 잎에 가려져 안 보였음
+      if (dd % 4 !== (s.stageIdx * 2) % 4) continue
+      const key = `${s.stageIdx}-${i}`
+      // 날아오르는 중(1.5초)에는 카메라가 지나가도 계속 그림, 다 날아간 뒤엔 안 그림
+      const at = flown.current.get(key)
+      if (at === undefined && walkingId !== null && fd >= t.d - 1) flown.current.set(key, Date.now())
+      const since = Date.now() - (flown.current.get(key) ?? Date.now())
+      const fly = flown.current.has(key)
+      if (fly && since > 1500) continue
+      if (!fly && t.d < fd + 1.5) continue // 바로 앞 칸은 이름표·사람에 가려서 그 앞부터
+      const side = dd % 8 === 4 ? -1 : (dd / 2) % 2 ? -1 : 1 // 정류장(8칸마다 오른쪽 보도 뒤) 반대편에 (정류장에 가렸음)
+      // 가로등·가로수는 칸 옆에 서니까 비둘기는 칸과 다음 칸 사이 보도에 (가려지지 않게)
+      const nx2 = t.next.find((j) => st.tiles[j].road === 'main')
+      if (nx2 === undefined) continue
+      const [ax, ay] = C(t), [bx, by] = C(st.tiles[nx2])
+      const L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L, ny = (bx - ax) / L // 이 칸 → 다음 칸 방향의 오른쪽
+      // 칸과 다음 칸 사이 찻길 가장자리에 (보도는 칸마다 가로수·가로등·건물이 빽빽해서 어디 두어도 앞의 잎·건물에 가려졌음)
+      const n = 2 + (dd % 3 === 0 ? 1 : 0)
+      for (let k = 0; k < n; k++) {
+        const f = 0.5 + [0, -0.05, 0.06][k], off = [44, 64, 28][k]
+        const x = ax + (bx - ax) * f + side * off * nx, y = ay + (by - ay) * f + side * off * ny
+        if (st.tiles.some((o) => o !== t && o.road !== 'main' && Math.hypot(C(o)[0] - x, C(o)[1] - y) < 120)) continue // 갈래 길 칸 위에 서지 않게
+        life.push(
+          <div key={`pg${key}-${k}`} className={`pigeons${fly ? ' fly' : ''}`} style={{ ...stand, left: x - 30, top: y - 48 }}>
+            <Pigeon k={k} flip={(dd + k) % 2 === 0} />
+          </div>,
+        )
+      }
+    }
+  }
   // 누른 채로 다른 화면 위를 지나가도 놓을 때까지 계속 따라오게 (포인터 붙잡기)
   const onDown = (e: ReactPointerEvent) => {
     if (!canPan) return
@@ -718,6 +763,28 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
           </ul>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** 비둘기 한 마리 (옆모습): 회색 몸·무지갯빛 목·분홍 발. 고개를 까딱이며 쪼다가(.peck), 무리가 .fly면 날개를 퍼덕이며 날아감 */
+export function Pigeon({ k, flip }: { k: number; flip: boolean }) {
+  return (
+    <div className={`pigeon p${k}`} style={{ left: 0, top: 0 }}>
+      <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true" style={{ transform: flip ? 'scaleX(-1)' : undefined, overflow: 'visible' }}>
+        <path d="M16 27 v4 M14 31 h4 M21 27 v4 M19 31 h4" stroke="#E07A8A" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M6 16 L0 13 L1 18 Z" fill="#6E7580" stroke="#2A2118" strokeWidth="1.2" strokeLinejoin="round" />
+        <ellipse cx="17" cy="19" rx="12" ry="8.5" fill="#A8AFBA" stroke="#2A2118" strokeWidth="1.6" />
+        <path className="wing-pg" d="M9 16 Q17 10 24 17 Q17 22 9 16Z" fill="#8C939E" stroke="#2A2118" strokeWidth="1.2" />
+        <path d="M11 18 h6 M12 20.5 h5" stroke="#5E6570" strokeWidth="1.2" />
+        <g className="pg-head">
+          <path d="M24 15 Q26 9 30 8 Q32 13 29 18Z" fill="#6FA08E" stroke="#2A2118" strokeWidth="1.2" />
+          <path d="M25 15 Q27 12 29 12" stroke="#9A7AB8" strokeWidth="1.6" fill="none" />
+          <circle cx="31" cy="7" r="4.6" fill="#8C939E" stroke="#2A2118" strokeWidth="1.4" />
+          <circle cx="32.4" cy="6.2" r="1.1" fill="#E8822A" />
+          <path d="M35.4 7 L39 8 L35.2 8.8Z" fill="#5A4A3E" />
+        </g>
+      </svg>
     </div>
   )
 }
