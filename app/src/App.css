@@ -655,9 +655,16 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .sheet.mini.theme-duel { background: linear-gradient(#ffe2c7, #fdf6e8); }
 
 /* 걸을 때 통통 */
-.char.walking svg { animation: walk-bob 0.23s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes walk-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-14px) rotate(3deg); } }
-@media (prefers-reduced-motion: reduce) { .char.walking svg { animation: none; } }
+/* 12-11 사용자: 칸 사이를 징검다리 건너듯 걸으면서 가볍게 폴짝 (큰 점프 말고). 한 칸(0.23초)에 한 번: 살짝 떠서 넘어가 내려앉을 때 조금 눌림. 그림자는 뜰 때 작아짐. 노인은 낮게, 아기는 기어가기 그대로 */
+.char.walking svg { animation: step-hop 0.23s ease-in-out infinite; transform-origin: 50% 100%; }
+.char.walking.elder svg { animation-name: step-hop-low; }
+@keyframes step-hop { 0% { transform: translateY(0) scale(1.03, 0.96); } 20% { transform: translateY(-6px) scale(0.98, 1.03) rotate(-2deg); } 50% { transform: translateY(-18px) scale(1, 1) rotate(1.5deg); } 82% { transform: translateY(-2px) rotate(0deg); } 100% { transform: translateY(0) scale(1.03, 0.96); } }
+@keyframes step-hop-low { 0% { transform: translateY(0) scale(1.02, 0.98); } 50% { transform: translateY(-9px) rotate(1deg); } 100% { transform: translateY(0) scale(1.02, 0.98); } }
+.shadow.walking { animation: shadow-hop 0.23s ease-in-out infinite; }
+.shadow.walking.elder { animation-name: shadow-hop-low; }
+@keyframes shadow-hop { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: 0.72; opacity: 0.6; } }
+@keyframes shadow-hop-low { 0%, 100% { scale: 1; } 50% { scale: 0.86; } }
+@media (prefers-reduced-motion: reduce) { .char.walking svg, .shadow.walking { animation: none; } }
 .scene-art { display: block; margin: 0 auto 6px; max-width: 100%; height: auto; border-radius: 14px; animation: scene-in 0.5s ease-out both; }
 @keyframes scene-in { from { transform: scale(0.85); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scene-art { animation: none; } }
@@ -722,7 +729,7 @@ button.wide:not(:disabled):active, .decision .options button:not(:disabled):acti
 .dance-btns button small { font-size: 12px; }
 
 /* 걷기: 다리가 번갈아 들림 (2026-10-17) */
-.char.walking .leg-l, .char.walking .leg-r { animation: leg-step 0.46s ease-in-out infinite; }
+.char.walking .leg-l, .char.walking .leg-r { animation: leg-step 0.46s ease-in-out infinite; } /* 폴짝 뛰면서도 다리는 걷기 */
 .char.walking .leg-r { animation-delay: -0.23s; }
 @keyframes leg-step { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .char.walking .leg-l, .char.walking .leg-r { animation: none; } }
