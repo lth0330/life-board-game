@@ -219,7 +219,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const w = Math.max(...xs) - ox + 120, h = Math.max(...ys) - oy + 120
     const seg = (r: { pts: [number, number][] }) => { const [a, b, c] = r.pts.map((q) => [q[0] - ox, q[1] - oy]); return c ? `M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}` : `M${a[0]} ${a[1]}L${b[0]} ${b[1]}` }
     // 넓은 화면은 잔디가 판 위 450px에서 끝남(.horizon-mark) → 길도 거기서 곧게 잘라 지평선 너머로 이어지는 것처럼
-    const horizonCut = (wideView ? 450 : 0) - (fd * 150 + pan.y) - oy // 폰은 판 끝(0)에서
+    // 12-11 사용자: 폰에서 끌 때 길이 깜빡임 → 자르는 선이 손가락 움직임마다 바뀌어 큰 길 그림 전체를 매번 다시 그렸음. 끄는 동안은 누른 순간 값으로 고정(놓으면 다시 맞춤)
+    const horizonCut = (wideView ? 450 : 0) - (fd * 150 + panD * 150) - oy // 폰은 판 끝(0)에서
     const d = (k?: string) => roads.filter((r) => (k ? r.kind === k : r.kind !== 'country')).map(seg).join('')
     // 횡단보도: 신호등이 서는 칸(갈림길 바로 앞)과 갈림길 사이 찻길에 흰 줄무늬 (12-03, 도시 판만)
     const zebras: ReactElement[] = []

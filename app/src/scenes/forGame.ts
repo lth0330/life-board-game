@@ -2,6 +2,7 @@
 import { SCENES, type AgeGroup, type SceneEntry } from './index'
 import type { Cast } from './Stage'
 export { ScenePlayer } from './Stage'
+export { tvScene } from './tvNews'
 
 // 게임 단계 → 장면 나이 (어린이 = 아이, 학생 = 학생, 청년·중년 = 어른, 노년 = 노인)
 const GROUP_OF: Record<string, AgeGroup> = { child: 'kid', student: 'teen', young: 'adult', middle: 'adult', old: 'old' }

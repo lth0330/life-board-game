@@ -1,5 +1,5 @@
 // TV 속보 (12-11 사용자): 한 바퀴가 끝날 때 크게 움직인 주식 뉴스·집값 급등·폭락을 TV로 보여 줌. 여러 개면 차례로
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { TvNews as News } from '../engine/types'
 import { sfx } from '../sound'
 
@@ -35,15 +35,34 @@ function Chart({ up }: { up: boolean }) {
 }
 
 // 12-11 사용자: TV 아래에 영향받은 사람은 안 보여 줌
-export function TvNewsPop({ items, onDone }: { items: News[]; onDone: () => void }) {
+// play: 장면(스튜디오 → 현장 → 결과)을 그리는 함수 (12-11 사용자: 다른 사건처럼 영상으로). 장면 코드를 아직 못 불러왔거나 움직임 줄이기면 예전 한 장 화면
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+export function TvNewsPop({ items, onDone, play }: { items: News[]; onDone: () => void; play?: (n: News, onEnd: () => void) => ReactNode }) {
   const [i, setI] = useState(0)
   const n = items[i]
+  const anim = !!play && !reduced()
   const next = () => (i + 1 < items.length ? setI(i + 1) : onDone())
+  const endT = useRef(0)
   useEffect(() => {
     sfx(n.up ? 'win' : 'warn')
+    if (anim) return () => clearTimeout(endT.current)
     const t = setTimeout(next, SHOW_MS)
     return () => clearTimeout(t)
   }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (anim) {
+    // 장면이 끝나면 결과 카드를 1.2초 더 보여 주고 다음 뉴스로
+    const onEnd = () => { clearTimeout(endT.current); endT.current = window.setTimeout(next, 1200) }
+    return (
+      <div className="roulette-pop tv-pop wide" role="dialog" aria-label={`속보: ${n.headline}, ${n.kind === 'stock' ? `${n.sector} 주식` : '집값'} ${n.up ? '▲' : '▼'} ${n.pct}%`} onClick={next}>
+        <div className="tv-set wide">
+          <svg viewBox="0 0 40 14" className="tv-ant" aria-hidden="true"><path d="M20 14 L8 1 M20 14 L32 1" stroke={INK} strokeWidth="1.6" strokeLinecap="round" /><circle cx="8" cy="1.5" r="1.5" fill="#C2453A" /><circle cx="32" cy="1.5" r="1.5" fill="#C2453A" /></svg>
+          <div className="tv-body"><div className="tv-screen scene-screen" key={i}>{play(n, onEnd)}</div></div>
+          <div className="tv-feet" aria-hidden="true"><i /><i /></div>
+        </div>
+        {items.length > 1 && <span className="roulette-hint">{i + 1}/{items.length}</span>}
+      </div>
+    )
+  }
   const what = n.kind === 'stock' ? `${n.sector} 주식` : '집값'
   const big = `${what} ${n.up ? '▲' : '▼'} ${n.pct}%`
   const tone = n.up ? 'up' : 'down'

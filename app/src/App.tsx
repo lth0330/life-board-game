@@ -885,7 +885,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       {summaryOpen && !walking && !popShow && <StageSummary s={game} onClose={() => (online ? closeSummary() : act((s) => { s.summary = null }))} />}
 
-      {tv && !lotto && !wheel && <TvNewsPop key={tv.id} items={tv.items} onDone={closeTv} />}
+      {tv && !lotto && !wheel && <TvNewsPop key={tv.id} items={tv.items} onDone={closeTv} play={sceneMod ? (n, end) => <sceneMod.ScenePlayer scene={sceneMod.tvScene(n)} cast={[]} onDone={end} /> : undefined} />}
       {lotto && !wheel && (() => {
         const rows = lotto.results.map((r) => ({ name: game.players[r.playerId]?.name ?? '', nums: r.nums, rank: r.rank, prize: r.prize, me: isMine(r.playerId) && !!game.players[r.playerId]?.human }))
         const mine = lotto.results.find((r) => isMine(r.playerId) && game.players[r.playerId]?.human)?.nums ?? null
