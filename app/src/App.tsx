@@ -748,7 +748,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       onPointerDown={(e) => { unlockAudio(); if ((e.target as HTMLElement).closest('.world')) swipeY.current = { y: e.clientY, t: Date.now() } }}
       onPointerUp={(e) => { const sw = swipeY.current; if (sw && sw.y - e.clientY > 70 && Date.now() - sw.t < 300) doRoll(); swipeY.current = null }}
     >
-      <Board s={game} focus={shown} posOf={posOf} walkingId={walking ? game.pathPlayer : null} canPan={myTurn || (pendingDown && !!game.pending && isMine(game.pending.playerId))} emotes={emotes} hands={hands} say={speech} showSteps={myTurn || (!p.human && game.phase === 'roll' && !busy)} />
+      <Board s={game} focus={shown} posOf={posOf} walkingId={walking ? game.pathPlayer : null} walkTo={walking ? game.path[game.path.length - 1] : null} canPan={myTurn || (pendingDown && !!game.pending && isMine(game.pending.playerId))} emotes={emotes} hands={hands} say={speech} showSteps={myTurn || (!p.human && game.phase === 'roll' && !busy)} />
 
       <header className={`hud${hudMini ? ' mini' : ''}`}>
         <div className="hud-row">

@@ -1242,7 +1242,6 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .leaf-zone.v { top: 0; bottom: 14%; border-top: 0; border-left: 2px dashed rgba(42, 33, 24, 0.35); }
 .leaf-btn.bfly i { width: 30px; height: 22px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 30% 40%, #fff 0 18%, transparent 20%), radial-gradient(circle at 70% 40%, #fff 0 18%, transparent 20%), #F49AB4; animation: bfly-flap 0.25s ease-in-out infinite alternate; }
 .leaf-btn.bfly.c1 i { background-color: #FFD45C; } .leaf-btn.bfly.c2 i { background-color: #8FC8F0; }
-@keyframes bfly-flap { to { transform: scaleX(0.45); } }
 .snow-grid.water { background: #bfe6f8; }
 .snow-grid.water .snow-wall { border-radius: 40px; height: 40px; background: repeating-linear-gradient(90deg, #E2553B 0 18px, #fff 18px 36px); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.12); }
 .snow-grid.water .snow-cell.hit::after { background: radial-gradient(circle, #8FD3F8 0 45%, rgba(143, 211, 248, 0) 70%); }
@@ -1731,19 +1730,7 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
   background: radial-gradient(ellipse at 50% 50%, rgba(20, 40, 35, 0.3) 0, rgba(20, 40, 35, 0.24) 40%, rgba(20, 40, 35, 0.08) 60%, transparent 71%);
   transform: translate3d(0, 0, 1.5px); animation: cloud-shadow 60s linear infinite; }
 @keyframes cloud-shadow { from { transform: translate3d(0, 0, 1.5px); } to { transform: translate3d(4200px, -420px, 1.5px); } }
-.bfly-spot { position: absolute; width: 0; height: 0; pointer-events: none; }
-.bfly-path { position: absolute; left: -32px; bottom: 0; animation: bfly-a 9s ease-in-out infinite; }
-.bfly-path.p1 { animation-name: bfly-b; animation-duration: 11s; }
-.bfly-path.p2 { animation-name: bfly-c; animation-duration: 10s; }
-.bfly { width: 64px; height: 48px; display: block; overflow: visible; animation: bfly-bob 0.6s ease-in-out infinite alternate; }
-.bfly .wing { transform-origin: 12px 9px; animation: bfly-flap 0.16s ease-in-out infinite alternate; }
-.bfly .wing path { stroke: #2A2118; stroke-width: 1.2; stroke-linejoin: round; }
-.bfly.c0 .wing path { fill: #FFD45C; } .bfly.c1 .wing path { fill: #FFFFFF; } .bfly.c2 .wing path { fill: #F7A24B; }
-@keyframes bfly-flap { from { transform: scaleX(1); } to { transform: scaleX(0.25); } }
-@keyframes bfly-bob { from { translate: 0 0; } to { translate: 0 -10px; } }
-@keyframes bfly-a { 0%, 100% { transform: translate(0, -40px) scaleX(1); } 25% { transform: translate(140px, -75px) scaleX(1); } 26%, 50% { transform: translate(220px, -45px) scaleX(-1); } 75% { transform: translate(60px, -90px) scaleX(-1); } 76%, 99% { transform: translate(-80px, -55px) scaleX(1); } }
-@keyframes bfly-b { 0%, 100% { transform: translate(0, -60px) scaleX(-1); } 30% { transform: translate(-180px, -35px) scaleX(-1); } 31%, 60% { transform: translate(-120px, -95px) scaleX(1); } 61%, 99% { transform: translate(100px, -50px) scaleX(-1); } }
-@keyframes bfly-c { 0%, 100% { transform: translate(0, -50px) scaleX(1); } 40% { transform: translate(180px, -85px) scaleX(1); } 41%, 80% { transform: translate(40px, -35px) scaleX(-1); } 81%, 99% { transform: translate(-100px, -70px) scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .cloud-shadow, .bfly-spot { display: none; } }
-/* 12-11 사용자: 폰에서 화면이 렉 걸린 듯 보였다 안 보였다 깜빡임 → 구름 그림자(판 위에 크게 기운 그림 여러 장이 계속 움직임)가 폰 그래픽 메모리를 많이 씀. 폰은 구름 그림자 없이 (나비는 작아서 그대로) */
+@keyframes bfly-flap { from { transform: scaleX(1); } to { transform: scaleX(0.25); } } /* 봄 테마 게임 나비 단추가 씀 */
+@media (prefers-reduced-motion: reduce) { .cloud-shadow { display: none; } }
+/* 12-11 사용자: 폰에서 화면이 렉 걸린 듯 보였다 안 보였다 깜빡임 → 구름 그림자(판 위에 크게 기운 그림 여러 장이 계속 움직임)가 폰 그래픽 메모리를 많이 씀. 폰은 구름 그림자 없이 */
 @media (max-width: 700px) { .cloud-shadow { display: none; } }

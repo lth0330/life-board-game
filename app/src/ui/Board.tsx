@@ -133,6 +133,7 @@ interface Props {
   showSteps: boolean
   posOf?: (p: Player) => number // 걷는 연출 중에는 실제 위치 대신 지금 보여줄 칸
   walkingId?: number | null // 지금 걷고 있는 사람 (통통 튀는 동작)
+  walkTo?: number | null // 걷는 중이면 도착할 칸 (길 그림을 걷는 동안 고정하는 데 씀)
   canPan?: boolean // 끌어서 보기는 내 차례에만
   emotes?: Record<number, Expr> // 지금 머리 위에 띄울 표정 (플레이어 번호 → 표정)
   say?: { playerId: number; text: string } | null // AI 말 (그 캐릭터 머리 위에, 2026-10-21)
@@ -148,7 +149,7 @@ function darker(hex: string) {
   return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`
 }
 
-export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = null, canPan = false, emotes = {}, hands = {}, say = null }: Props) {
+export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = null, walkTo = null, canPan = false, emotes = {}, hands = {}, say = null }: Props) {
   const theme = s.settings.theme // 테마 맵 판 겉모습 (2026-10-29). 테마 미니게임·사건은 engine
   const groundFile = artFile('ground', theme) // 땅 그림 파일 (반복 무늬)
   const st = s.stages[s.stageIdx]
@@ -185,7 +186,15 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const xAt = (t: Tile) => tileX(t, zig) // 좁은 옆길은 지그재그 (칸끼리 안 겹치게)
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
   const visible = (t: Tile) => t.d >= fd + panD - 2.5 - slack && t.d <= fd + panD + (wideView ? 7.2 : 11) + slack
-  const roadVisible = (t: Tile) => t.d >= fd + panD - 2.5 - slack && t.d <= fd + panD + 13 + slack
+  // 12-11 사용자: 폰에서 캐릭터가 한 칸 갈 때마다 길이 깜빡임 → 길 그림(큰 그림 한 장)이 칸마다 크기가 바뀌어 통째로 다시 그려졌음.
+  // 걷는 동안은 출발 칸 ~ 도착 칸을 한 번에 그려 두고 크기를 고정 (도착하면 다시 맞춤). 끌 때처럼
+  const walkFrom = useRef<number | null>(null)
+  if (walkingId === null || walkTo === null) walkFrom.current = null
+  else if (walkFrom.current === null) walkFrom.current = fd
+  const toD = walkTo !== null && st.tiles[walkTo] ? st.tiles[walkTo].d : fd
+  const rLo = walkFrom.current !== null ? Math.min(walkFrom.current, toD) : fd + panD
+  const rHi = walkFrom.current !== null ? Math.max(walkFrom.current, toD) : fd + panD
+  const roadVisible = (t: Tile) => t.d >= rLo - 2.5 - slack && t.d <= rHi + 13 + slack
   const steps = showSteps ? distancesFrom(st, focusPos, 6) : new Map<number, number>()
   const items: ReactElement[] = []
   // 갈라진 길이 지나는 쪽에는 건물·나무를 더 바깥으로 밀어냄
@@ -225,7 +234,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     // 횡단보도: 신호등이 서는 칸(갈림길 바로 앞)과 갈림길 사이 찻길에 흰 줄무늬 (12-03, 도시 판만)
     const zebras: ReactElement[] = []
     if (!theme) st.tiles.forEach((t, i) => {
-      if (!visible(t) || t.road !== 'main' || t.fork || t.d < fd + panD + 0.5) return
+      if (!roadVisible(t) || t.road !== 'main' || t.fork || t.d < rLo + 0.5) return // 길 그림 안이라 길과 같은 기준 (걷는 동안 안 바뀌게)
       const f = t.next.find((n) => st.tiles[n].fork)
       if (f === undefined) return
       const [mx, my] = mid(C(t), C(st.tiles[f])), [fx, fy] = C(st.tiles[f]), [tx, ty] = C(t)
@@ -235,7 +244,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     // 12-04 사용자: 단계 끝까지 가도 끝인 줄 모름 → 마지막 칸 바로 뒤 찻길에 체크무늬 결승선 (아치는 아래 칸 그리기에서)
     const finish: ReactElement[] = []
     st.tiles.forEach((t, i) => {
-      if (!visible(t) || t.next.length) return
+      if (!roadVisible(t) || t.next.length) return
       const [x, y] = C(t)
       for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) finish.push(<rect key={`fn${i}-${r}-${k}`} x={x - 66 + k * 13.2 - ox} y={y - 118 + r * 13 - oy} width={13.2} height={13} className={(r + k) % 2 ? 'finish-b' : 'finish-w'} />)
     })
@@ -566,23 +575,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       life.push(<div key={`cs${sd}-${j}`} className="cloud-shadow" style={{ top: 1600 - sd * 150 - 420 + j * 120, width: 520 + ((sd + j) % 3) * 140, animationDelay: `${-((nowS + sd * 13 + j * dur * 0.5) % dur).toFixed(2)}s`, animationDuration: `${dur}s` }} />)
     }
   }
-  for (let d = 1; d <= maxD - 1; d += 2) {
-    if (d < fd || d > fd + 4) continue // 멀리 있는 나비는 하늘에 떠 보여서 내 근처(앞 4칸)만
-    const t = st.tiles.find((x) => x.d === d && x.lane === 0) ?? st.tiles.find((x) => x.d === d)
-    if (!t) continue
-    const side = ((d - 1) / 2) % 2 ? 1 : -1, k = d % 3
-    life.push(
-      <div key={`bf${d}`} className="bfly-spot" style={{ left: xAt(t) + 60 + side * (125 + (d % 3) * 20), top: yAt(t) + 60, ...stand }}>
-        <div className={`bfly-path p${k}`} style={{ animationDelay: `${-((nowS + d * 3) % [9, 11, 10][k]).toFixed(2)}s` }}>{/* 시계로 맞춰 모든 기기에서 같은 자리 */}
-          <svg className={`bfly c${(d >> 1) % 3}`} viewBox="0 0 24 18" aria-hidden="true">
-            <g className="wing"><path d="M12 9 C6 -1 0 2 2 8 C3 11 8 11 12 9z M12 9 C7 13 3 17 6 17 C9 17 11 13 12 9z" /></g>
-            <g className="wing r"><path d="M12 9 C18 -1 24 2 22 8 C21 11 16 11 12 9z M12 9 C17 13 21 17 18 17 C15 17 13 13 12 9z" /></g>
-            <path d="M12 5 v9" stroke="#2A2118" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        </div>
-      </div>,
-    )
-  }
+  // 나비는 12-11 사용자 요청으로 뺌
   // 누른 채로 다른 화면 위를 지나가도 놓을 때까지 계속 따라오게 (포인터 붙잡기)
   const onDown = (e: ReactPointerEvent) => {
     if (!canPan) return
