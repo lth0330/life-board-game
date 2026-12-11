@@ -124,7 +124,8 @@ const COUNTRY_PLAN: [string, number, number, number][] = [
   ['greenhouse', 7, 380, 200], ['scarecrow', 7.55, 640, 80],
   ['house', 8, 380, 190], ['field', 8.1, 620, 240],
 ]
-const stand: CSSProperties = { transformOrigin: '50% 100%', transform: `rotateX(-${TILT}deg)` }
+// 12-11 사용자: 판을 끌면 건물·나무가 깜빡임 → 밑변이 바닥과 딱 붙어 있으면 브라우저가 바닥 앞/뒤를 헷갈려 잠깐 숨김. 바닥에서 3px 띄움
+const stand: CSSProperties = { transformOrigin: '50% 100%', transform: `translateZ(3px) rotateX(-${TILT}deg)` }
 
 interface Props {
   s: GameState
@@ -237,26 +238,6 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const [x, y] = C(t)
       for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) finish.push(<rect key={`fn${i}-${r}-${k}`} x={x - 66 + k * 13.2 - ox} y={y - 118 + r * 13 - oy} width={13.2} height={13} className={(r + k) % 2 ? 'finish-b' : 'finish-w'} />)
     })
-    // 12-11 사용자: 판이 다 멈춰 있음 → 본 길 찻길을 작은 차·버스가 천천히 오감 (위에서 본 모양, 칸 밑으로 지나감)
-    const lanePts = theme ? [] : st.tiles.filter((t) => t.road === 'main' && visible(t)).sort((a, b) => a.d - b.d).map(C)
-    const traffic: ReactElement[] = []
-    if (lanePts.length > 2) {
-      const lp = 'M' + lanePts.map(([x, y]) => `${x - ox} ${y - oy}`).join(' L')
-      traffic.push(<path key="lane" id={`lane-${s.stageIdx}`} d={lp} fill="none" stroke="none" />)
-      const car = (key: string, color: string, len: number, dur: number, delay: number, back: boolean) => (
-        <g key={key} className="car">
-          <g transform={`translate(0 ${back ? -32 : 32})`}>
-            <rect x={-len / 2} y={-22} width={len} height={44} rx={11} fill={color} stroke="#3A2E2A" strokeWidth={3} />
-            <rect x={-len / 2 + len * 0.28} y={-16} width={len * 0.36} height={32} rx={6} fill="#BFE3F5" stroke="#3A2E2A" strokeWidth={2} />
-          </g>
-          <animateMotion dur={`${dur}s`} begin={`${-delay}s`} repeatCount="indefinite" rotate="auto" keyPoints={back ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear">
-            <mpath href={`#lane-${s.stageIdx}`} />
-          </animateMotion>
-        </g>
-      )
-      const n = lanePts.length
-      traffic.push(car('c1', '#E2574C', 82, n * 2.2, 0, false), car('c2', '#4F8FD6', 78, n * 2.6, n * 1.3, true), car('c3', '#F2B33D', 124, n * 3.4, n * 2, false))
-    }
     ground.push(
       <svg key="roads" className="road-net" style={{ left: ox, top: oy, clipPath: horizonCut > 0 ? `inset(${horizonCut}px 0 0 0)` : undefined }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
@@ -273,7 +254,6 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         <path d={d('main') + d('side')} className="road-line" />
         <path d={d('event')} className="road-line event" />
         {zebras}
-        {traffic}
         {finish}
       </svg>,
     )
