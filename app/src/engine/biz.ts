@@ -169,7 +169,10 @@ const bizOppBonus = (p: Player) => Math.round(bizStat(p) / 2) + luckBonus(p)
 export function bizOppRule(p: Player, ev: BizEvent) {
   const r = BIZ_RISK[ev.risk]
   const b = bizOppBonus(p)
-  return `주사위 + ${b}(사업 능력치 ${bizStat(p)}의 절반${luckBonus(p) ? `, 운세 ${luckBonus(p) > 0 ? '+' : ''}${luckBonus(p)}` : ''}) → ${r.great} 이상 대성공(${ev.grow ? '회사 성장' : `${r.reward}배`}) · ${r.ok} 이상 효과 없음(반만 돌려받음) · 그 밑 실패`
+  return `주사위 + ${b}(사업 능력치 ${bizStat(p)}의 절반${luckBonus(p) ? `, 운세 ${luckBonus(p) > 0 ? '+' : ''}${luckBonus(p)}` : ''})
+${r.great} 이상: 대성공 (${ev.grow ? '회사 성장' : `${r.reward}배`})
+${r.ok} 이상: 효과 없음 (반만 돌려받음)
+그 밑: 실패` // 12-11 사용자: 줄이 아무 데서나 넘어감 → 결과별로 줄 나눔
 }
 export function bizOpportunity(s: GameState, p: Player) {
   const rng = rngOf(s)

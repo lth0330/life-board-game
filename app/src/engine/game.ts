@@ -441,7 +441,9 @@ function beginTurn(s: GameState) {
   if (careerJob?.boom && careerJob.id !== 'ceo') {
     const below = p.stats[careerJob.key] < (careerJob.req[careerJob.key] ?? 0) ? ' -1(능력치 부족)' : ''
     const charm = careerJob.id === 'youtuber' ? (p.stats.cha >= 7 ? ' +1(매력)' : p.stats.cha <= 3 ? ' -1(매력)' : '') : ''
-    diceCheck(s, p, '커리어 주사위', `${careerJob.name} ${careerJob.ranks[p.jobRank]} · 주사위${luckBonusText(p)}${below}${charm} → 5 이상이면 한 단계 위, 2 이하면 한 단계 아래`, { kind: 'career' })
+    diceCheck(s, p, '커리어 주사위', `${careerJob.name} ${careerJob.ranks[p.jobRank]} · 주사위${luckBonusText(p)}${below}${charm} 
+5 이상: 한 단계 위 ⬆
+2 이하: 한 단계 아래 ⬇` /* 12-11 사용자: 줄이 아무 데서나 넘어감 → 결과별로 줄 나눔 */, { kind: 'career' })
   } else if (!p.collegeDecided && (lastStudentTurn || sid === 'young')) {
     s.pending = {
       type: 'career', playerId: p.id,
@@ -770,7 +772,10 @@ export function roll(s: GameState, bonus = 0, useCar = false, item: DiceItem | n
     p.carCharges--
     log(s, p.id, `${CARS[p.car].name} 능력 사용 (남은 ${p.carCharges}번)`, 'info')
   }
-  if (carOn || has(p, 'reroll')) {
+  // 12-11 사용자: 다시 굴리기 카드가 있으면 굴릴 때마다 물어봐서 귀찮음 → 자동차가 없으면 위기 칸에 걸릴 때만 물어봄
+  const landing = stageOf(s).tiles[walkAhead(stageOf(s), p.pos, s.lastRoll, p.forkChoice)]
+  const rerollAsk = has(p, 'reroll') && (!p.human || carOn || landing?.kind === 'risk')
+  if (carOn || rerollAsk) {
     if (p.human) {
       const n = s.lastRoll
       const opts: ChoiceOption[] = carOn
@@ -783,7 +788,7 @@ export function roll(s: GameState, bonus = 0, useCar = false, item: DiceItem | n
       if (has(p, 'reroll')) opts.push({ id: 'reroll', label: '다시 굴리기 (찬스 카드)' })
       s.pending = {
         type: 'afterRoll', playerId: p.id, title: `주사위 ${n}`,
-        text: carOn ? `${CARS[p.car].name} 능력: 몇 칸 갈까요?` : '이대로 갈까요?', options: opts,
+        text: carOn ? `${CARS[p.car].name} 능력: 몇 칸 갈까요?` : '⚠️ 위기 칸에 걸려요. 다시 굴릴까요?', options: opts,
         data: { item: used, bonus },
       }
       s.phase = 'decision'
@@ -2008,7 +2013,8 @@ export function choose(s: GameState, optionId: string) {
     case 'special': {
       const ev = findEvent(stageOf(s).id, (pd.data as { ev: string }).ev)
       const o = ev?.options.find((x) => x.id === optionId)
-      if (ev && o?.check && p.human) diceCheck(s, p, ev.title, `${STAT_NAMES[o.check.stat]} ${p.stats[o.check.stat]} + 주사위 → ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id })
+      if (ev && o?.check && p.human) diceCheck(s, p, ev.title, `${STAT_NAMES[o.check.stat]} ${p.stats[o.check.stat]} + 주사위
+${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id })
       else if (ev && o) applySpecial(s, p, ev, o)
       break
     }

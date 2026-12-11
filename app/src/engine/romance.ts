@@ -59,9 +59,9 @@ export function spouseHint(x: Spouse) {
   if (x.kindness <= 3) h.push('성격: 매 차례 행복 -1, 부부 싸움')
   if (x.fame >= 7) h.push('명성: 방송 수입·스캔들')
   if (x.looks >= 8) h.push(`외모: 결혼 때 행복 +${8 + (x.looks - 5) * 2}`)
-  return h.length ? h.join(' · ') : '무난해요'
+  return h.join(' · ') // 12-11 사용자: 눈에 띄는 게 없으면 '무난해요'는 쓸모없음 → 비움
 }
-export const suitorDesc = (x: Suitor) => `${stars(x.grade)} · 외모 ${x.looks} 재력 ${x.wealth} 명성 ${x.fame} 성격 ${x.kindness} · ${x.sector} · 💡 ${spouseHint(x)}`
+export const suitorDesc = (x: Suitor) => { const h = spouseHint(x); return `${stars(x.grade)} · 외모 ${x.looks} 재력 ${x.wealth} 명성 ${x.fame} 성격 ${x.kindness} · ${x.sector}${h ? ` · 💡 ${h}` : ''}` }
 
 export function canDate(s: GameState, p: Player) {
   const id = stageOf(s).id

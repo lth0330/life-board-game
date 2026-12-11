@@ -859,7 +859,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
             <div className={`options${pending.type === 'cityFund' ? ' grid3' : ''}`}>
               {pending.options.filter((o) => pending.type !== 'shop' || o.id === 'pass' || (shopCat && SHOP_CATS.find((c) => c.id === shopCat)!.match(o.id))).map((o) => (
                 <button key={o.id} disabled={o.disabled || (rpsData?.sim ? rpsMine === undefined : !isMine(pending.playerId))} onClick={() => { sfx('click'); if (rpsData?.sim && rpsMine !== undefined) run(['rpsPick', rpsMine, +o.id]); else run(['choose', o.id]) }}>
-                  <b>{o.label}</b>{o.desc && <span>{o.desc}</span>}
+                  <b>{o.label}</b>{o.desc && (() => { const [main, hint] = o.desc.split(' · 💡 '); return <>{main && <span>{main}</span>}{hint && <span className="opt-hint">💡 {hint}</span>}</> })()}{/* 12-11 사용자: 능력치 효과가 눈에 안 띔 → 💡 뒤는 따로 강조 */}
                 </button>
               ))}
             </div>

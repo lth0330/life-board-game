@@ -272,6 +272,8 @@ export function LottoDraw({ round, drawn, mine, rows = [], onDone }: { round: nu
   const done = got >= 5
   const rank = mine && done ? lottoRank(mine, drawn) : -1
   useEffect(() => { if (done && rank > 0) sfx('fanfare'); else if (done && mine) sfx('lose') }, [done, rank, mine])
+  // 12-11 점검: 닫기를 누를 때까지 게임이 멈춰 있었음(남의 차례에도) → 다 뽑고 6초 뒤 저절로 닫힘
+  useEffect(() => { if (!done) return; const t = setTimeout(() => doneRef.current(), 6000); return () => clearTimeout(t) }, [done])
   const bs = balls.current
   const shown = drawn.slice(0, Math.min(got, 4))
   const numBall = (n: number) => (

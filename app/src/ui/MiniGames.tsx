@@ -553,13 +553,20 @@ function Dance({ level, outfit, age, onDone, report, exact }: { level: number; o
   const seq = useMemo(() => Array.from({ length: len }, () => ARROWS[rand(4)]), [len])
   const [shown, setShown] = useState(0) // 지금까지 보여 준 개수 (len이면 내 차례)
   const [picked, setPicked] = useState<string[]>([])
+  // 12-11 사용자: 시작을 누르자마자 첫 동작이 나와 놓침 → 3·2·1 센 다음 보여 줌
+  const [cd, setCd] = useState(3)
   useEffect(() => {
-    if (shown >= len) return
+    if (cd <= 0) return
+    const t = setTimeout(() => setCd((n) => n - 1), 800)
+    return () => clearTimeout(t)
+  }, [cd])
+  useEffect(() => {
+    if (cd > 0 || shown >= len) return
     const t = setTimeout(() => setShown((n) => n + 1), 700)
     return () => clearTimeout(t)
-  }, [shown, len])
+  }, [shown, len, cd])
   const showing = shown < len
-  useEffect(() => { report?.({ show: showing, seq: (showing ? [seq[shown]] : picked).map((a) => POSE_OF[a]), n: shown, m: len }) }, [showing, shown, picked, seq, len, report])
+  useEffect(() => { if (cd > 0) return; report?.({ show: showing, seq: (showing ? [seq[shown]] : picked).map((a) => POSE_OF[a]), n: shown, m: len }) }, [showing, shown, picked, seq, len, report, cd])
   // 12-03 사용자: 잘못 고르면 되돌릴 수 없었음 → 되돌리기, 다 고르면 '완료'를 눌러야 끝 (마지막 것도 고칠 수 있게)
   const [done, setDone] = useState(false)
   const pick = (a: string) => {
@@ -578,12 +585,14 @@ function Dance({ level, outfit, age, onDone, report, exact }: { level: number; o
   useKeys({ ArrowUp: key('↑'), ArrowDown: key('↓'), ArrowLeft: key('←'), ArrowRight: key('→'), Backspace: () => { if (!showing) undo() }, Enter: () => { if (!showing) finish() } })
   return (
     <div className="mini-body">
-      <p>{showing ? '춤 동작을 잘 보세요' : '본 순서대로 따라 하세요!'}</p>
-      <div className="dance-stage" key={shown}>
+      <p>{cd > 0 ? '곧 시작해요! 춤 동작을 잘 보세요' : showing ? '춤 동작을 잘 보세요' : '본 순서대로 따라 하세요!'}</p>
+      <div className="dance-stage" key={cd > 0 ? `c${cd}` : shown}>
+        {cd > 0 ? <b className="jua mini-big dance-count">{cd}</b> : <>
         {showing && <span className="dance-step"><b>{shown + 1}</b>번째 / {len}</span>}
         {showing
           ? <Character outfit={outfit} age={age} pose={POSE_OF[seq[shown]]} expr="happy" size={70} title={POSE_NAME[seq[shown]]} />
           : !done ? <Character outfit={outfit} age={age} pose={picked.length ? POSE_OF[picked[picked.length - 1]] : 'idle'} size={70} title="따라 할 차례" /> : <b className="jua mini-big">끝!</b>}
+        </>}
       </div>
       <div className="mini-seq dance-seq">{Array.from({ length: len }, (_, i) => <span key={i}>{picked[i] ? <Character outfit={outfit} pose={POSE_OF[picked[i]]} size={14} /> : ''}</span>)}</div>
       <div className="mini-grid dance-btns">{ARROWS.map((a) => <button key={a} disabled={showing || done || picked.length >= len} onClick={() => pick(a)} aria-label={POSE_NAME[a]}><Character outfit={outfit} pose={POSE_OF[a]} size={20} /><small>{POSE_NAME[a]}</small></button>)}</div>

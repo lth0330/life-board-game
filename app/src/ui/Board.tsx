@@ -70,7 +70,7 @@ const LANE = 250
 // 도시 판 거리 (12-05 정리: 여기저기 흩어져 있던 숫자를 한곳에). 단위 px, 칸·찻길 가운데에서 길과 직각으로 잰 거리
 // 연석·보도 폭은 App.css .road-edge(150 → 반 75)·.road-walk(276 → 반 138)와 같이 맞출 것
 const CITY = {
-  walkFrom: 75, walkTo: 138, // 보도 (연석 끝 ~ 보도 끝)
+  walkFrom: 79, walkTo: 138, // 보도 (연석 끝 ~ 보도 끝)
   prop: 86, // 가로등·가로수·신호등: 보도의 찻길 쪽 끝 (12-04 사용자)
   dirtProp: 112, // 시골 흙길(폭 반 80) 가의 가로수: 길 바로 밖 풀밭
   bus: 200, // 정류장: 보도 바로 뒤
@@ -169,12 +169,22 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   // 그 높이를 재서 하늘 그림 아래 끝(지평선)을 맞춤. 잔디 밖으로 나가는 칸·건물은 그리지 않음 (폰은 예전 그대로)
   const worldRef = useRef<HTMLDivElement>(null), planeRef = useRef<HTMLDivElement>(null)
   const [hz, setHz] = useState<number | null>(null)
+  // 12-11 사용자: 건물이 지나치기도 전에 사라짐 → 화면 맨 아래에 닿는 판 위 자리(판 좌표 y)를 재서, 건물 밑동이 화면 아래로 나갈 때 흐려지게
+  const probeRef = useRef<HTMLDivElement>(null)
+  const [bottomP, setBottomP] = useState<number | null>(null)
   const [wideView, setWideView] = useState(() => window.innerWidth > 600)
   useEffect(() => {
     const fit = () => {
       const w = worldRef.current, p = planeRef.current
       const wide = window.innerWidth > 600
       setWideView(wide)
+      const pr = probeRef.current
+      if (w && pr) {
+        const bottom = w.getBoundingClientRect().bottom
+        let lo = 0, hi = 2400
+        for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; pr.style.top = `${m}px`; if (pr.getBoundingClientRect().top < bottom) lo = m; else hi = m }
+        setBottomP(Math.round(lo))
+      }
       if (!w || !p || !wide) { setHz(null); return }
       setHz(Math.round(p.getBoundingClientRect().top - w.getBoundingClientRect().top))
     }
@@ -185,7 +195,11 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const zig = useMemo(() => zigOffsets(st), [st])
   const xAt = (t: Tile) => tileX(t, zig) // 좁은 옆길은 지그재그 (칸끼리 안 겹치게)
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
-  const visible = (t: Tile) => t.d >= fd + panD - 2.5 - slack && t.d <= fd + panD + (wideView ? 7.2 : 11) + slack
+  // 건물 밑동(칸 가운데 + 100)이 화면 아래 끝에 닿는 깊이 → 조금 앞(0.35칸)에서 흐려지기 시작, 그 뒤 2.5칸 지나면 안 그림 (다 흐려진 뒤)
+  const camD = fd + panD
+  const exitD = bottomP !== null ? (tileY(st.tiles[0]) + st.tiles[0].d * 150 + 100 - bottomP) / 150 : -1
+  const fadeLine = camD + exitD + 0.35, goneLine = fadeLine - 2.5
+  const visible = (t: Tile) => t.d >= Math.min(camD - 2.5, goneLine) - slack && t.d <= fd + panD + (wideView ? 7.2 : 11) + slack
   // 12-11 사용자: 폰에서 캐릭터가 한 칸 갈 때마다 길이 깜빡임 → 길 그림(큰 그림 한 장)이 칸마다 크기가 바뀌어 통째로 다시 그려졌음.
   // 걷는 동안은 출발 칸 ~ 도착 칸을 한 번에 그려 두고 크기를 고정 (도착하면 다시 맞춤). 끌 때처럼
   const walkFrom = useRef<number | null>(null)
@@ -193,9 +207,16 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   if (walkingId === null || walkTo === null) walkFrom.current = null
   else if (walkFrom.current === null) walkFrom.current = fd
   const toD = walkTo !== null && st.tiles[walkTo] ? st.tiles[walkTo].d : fd
-  const rLo = walkFrom.current !== null ? Math.min(walkFrom.current, toD) : fd + panD
-  const rHi = walkFrom.current !== null ? Math.max(walkFrom.current, toD) : fd + panD
-  const roadVisible = (t: Tile) => t.d >= rLo - 2.5 - slack && t.d <= rHi + 13 + slack
+  // 12-11 사용자: 2.1.3 뒤에도 주사위 던질 때·걸을 때 깜빡임 → 길 그림 범위를 넉넉히(앞으로 6칸 더) 잡아 두고, 필요한 범위를 벗어날 때만 다시 잡음
+  // (예전엔 던질 때·도착할 때마다 범위가 바뀌어 큰 길 그림을 통째로 다시 그렸음)
+  const wf = walkFrom.current
+  const needLo = Math.min(camD, wf ?? camD, walkTo !== null ? toD : camD) - 2.5 - slack
+  const needHi = Math.max(camD, wf ?? camD, walkTo !== null ? toD : camD) + 13 + slack
+  const roadWin = useRef<[number, number, number] | null>(null)
+  const rw = roadWin.current
+  if (!rw || rw[2] !== s.stageIdx || needLo < rw[0] || needHi > rw[1] || rw[1] - rw[0] > needHi - needLo + 16) roadWin.current = [needLo - 2, needHi + 6, s.stageIdx]
+  const [rLo, rHi] = roadWin.current!
+  const roadVisible = (t: Tile) => t.d >= rLo && t.d <= rHi
   const steps = showSteps ? distancesFrom(st, focusPos, 6) : new Map<number, number>()
   const items: ReactElement[] = []
   // 갈라진 길이 지나는 쪽에는 건물·나무를 더 바깥으로 밀어냄
@@ -210,6 +231,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const prevOf = new Map<number, number[]>()
   st.tiles.forEach((t, i) => { for (const n of t.next) prevOf.set(n, [...(prevOf.get(n) ?? []), i]) })
   const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const thru = (a: [number, number], c0: [number, number], e: [number, number]): [number, number][] => [a, [2 * c0[0] - (a[0] + e[0]) / 2, 2 * c0[1] - (a[1] + e[1]) / 2], e]
   const roads: { pts: [number, number][]; kind: string }[] = [] // pts: 시작·(꺾는 점)·끝
   st.tiles.forEach((t, i) => {
     if (!roadVisible(t)) return // 길은 보이는 칸보다 몇 칸 더 (지평선에서 잘림, 12-04 사용자: 길이 둥글게 끝나 보임)
@@ -219,7 +241,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const m = mid(C(t), C(st.tiles[n]))
       // 첫 칸: 길이 칸 아래에서 둥글게 끝나 말려 보였음 → 화면 앞쪽으로 곧게 이어져 나가게 (12-01)
       if (!ins.length) roads.push({ pts: [[C(t)[0], C(t)[1] + 500], C(t), m], kind: kindOf(n) })
-      for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), m], kind: kindOf(t.road === 'country' || st.tiles[p].road === 'country' ? (t.road === 'country' ? i : p) : n) }) // 시골 길 끝 → 본 길 합쳐지는 곳까지 흙길 (12-11 사용자: 합쳐지기 직전 반 칸이 찻길·인도로 그려져 분홍 덩어리 → 흙길이 인도를 가로질러 찻길에 바로 닿게)
+      // 12-11 사용자: 칸이 인도까지 삐져나옴 → 곡선이 칸 가운데를 지나가게 (꺾는 점을 칸 가운데보다 조금 바깥에 둬서 곡선이 칸 가운데를 지남)
+      for (const p of ins) roads.push({ pts: thru(mid(C(st.tiles[p]), C(t)), C(t), m), kind: kindOf(t.road === 'country' || st.tiles[p].road === 'country' ? (t.road === 'country' ? i : p) : n) }) // 시골 길 끝 → 본 길 합쳐지는 곳까지 흙길 (12-11 사용자: 합쳐지기 직전 반 칸이 찻길·인도로 그려져 분홍 덩어리 → 흙길이 인도를 가로질러 찻길에 바로 닿게)
     }
     if (!outs.length) for (const p of ins) roads.push({ pts: [mid(C(st.tiles[p]), C(t)), C(t), [C(t)[0], C(t)[1] - 300]], kind: kindOf(i) }) // 마지막 칸도 뒤로 이어지게
   })
@@ -231,13 +254,12 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     // 넓은 화면은 잔디가 판 위 450px에서 끝남(.horizon-mark) → 길도 거기서 곧게 잘라 지평선 너머로 이어지는 것처럼
     // 12-11 사용자: 폰에서 끌 때 길이 깜빡임 → 자르는 선이 손가락 움직임마다 바뀌어 큰 길 그림 전체를 매번 다시 그렸음. 끄는 동안은 누른 순간 값으로 고정(놓으면 다시 맞춤)
     // 12-11 사용자: 걸을 때도 길이 깜빡임 → 걷는 동안도 자르는 선을 바꾸지 않음 (도착 칸 기준으로 고정: 걷는 동안 길이 지평선 쪽으로 조금 더 길게 보일 뿐)
-    const cutD = walkFrom.current !== null ? rHi : fd + panD
-    const horizonCut = (wideView ? 450 : 0) - cutD * 150 - oy // 폰은 판 끝(0)에서
+    // 12-11: 자르는 선을 길 그림에 두지 않고, 움직이지 않는 판 위 틀(.road-clip)이 지평선 아래만 보여 줌 → 카메라가 움직여도 길 그림은 그대로 옮겨지기만 함
     const d = (k?: string) => roads.filter((r) => (k ? r.kind === k : r.kind !== 'country')).map(seg).join('')
     // 횡단보도: 신호등이 서는 칸(갈림길 바로 앞)과 갈림길 사이 찻길에 흰 줄무늬 (12-03, 도시 판만)
     const zebras: ReactElement[] = []
     if (!theme) st.tiles.forEach((t, i) => {
-      if (!roadVisible(t) || t.road !== 'main' || t.fork || t.d < rLo + 0.5) return // 길 그림 안이라 길과 같은 기준 (걷는 동안 안 바뀌게)
+      if (!roadVisible(t) || t.road !== 'main' || t.fork) return // 길 그림 안이라 길과 같은 기준 (걷는 동안 안 바뀌게)
       const f = t.next.find((n) => st.tiles[n].fork)
       if (f === undefined) return
       const [mx, my] = mid(C(t), C(st.tiles[f])), [fx, fy] = C(st.tiles[f]), [tx, ty] = C(t)
@@ -252,7 +274,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) finish.push(<rect key={`fn${i}-${r}-${k}`} x={x - 66 + k * 13.2 - ox} y={y - 118 + r * 13 - oy} width={13.2} height={13} className={(r + k) % 2 ? 'finish-b' : 'finish-w'} />)
     })
     ground.push(
-      <svg key="roads" className="road-net" style={{ left: ox, top: oy, clipPath: horizonCut > 0 ? `inset(${horizonCut}px 0 0 0)` : undefined }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <svg key="roads" className="road-net" style={{ left: ox, top: oy }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
         <path d={d()} className="road-walk-edge" />
         {/* 12-11 사용자: 흙길이 인도를 덮으니 인도가 비스듬히 뚝 잘려 뜬금없음 → 흙길은 인도 테두리 위·인도 밑에 깔아
@@ -355,8 +377,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const nearJoin = st.tiles.some((x) => x.road !== 'main' && Math.abs(x.d - t.d) < 2.6)
       const busAt = isMain && (!nearCam || leaving) && !light && !nearJoin && dd % 8 === 4 ? -bgSide : 0
       for (const side of [-1, 1]) {
-        if ((isMain && sideBusy(t.d, side)) || t.d < fd + panD - 1.5) continue
-        fadeNow = t.d < fd + panD
+        if ((isMain && sideBusy(t.d, side)) || t.d < goneLine) continue
+        fadeNow = t.d < fadeLine
         const out = named(side) || namedBehind(side) || busAt === side ? CITY.bldOuter : CITY.bld
         if (t.road === 'country') continue // 시골 길은 아래 COUNTRY_PLAN으로 따로
         const list = ROAD_BG[t.road]
@@ -388,13 +410,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const edge = Math.max(...countryTiles.map((t) => Math.abs(zig.get(t) ?? 0)))
     const plan = COUNTRY_PLAN.map(([name, r, off, w]) => ({ name, d: d0 + r, off, w })).sort((a, b) => b.d - a.d) // 먼 것부터 (가까운 것이 앞을 가리게)
     for (const { name, d, off, w } of plan) {
-      if (d < fd + panD - 1.5 || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      if (d < goneLine || d > fd + panD + (wideView ? 7.2 : 11)) continue
       const file = artFile(`country-${name}`)
       const at = { ...countryTiles[0], d }
       const x = tileX(at, new Map()) + 60 + s * (edge + off), gy = tileY(at) + 60
       if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(x + o, gy) > CITY.bldClear)) continue
       const h = w * COUNTRY_H[name]
-      items.push(<div key={`cv${name}${d}`} className={`bld street-bld${d < fd + panD ? ' fading' : ''}`} style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
+      items.push(<div key={`cv${name}${d}`} className={`bld street-bld${d < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
     }
   }
 
@@ -404,8 +426,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const sideDs = new Map<number, Tile[]>()
     for (const t of st.tiles) if (t.road !== 'main' && t.road !== 'event' && t.road !== 'campus') sideDs.set(Math.round(t.d), [...(sideDs.get(Math.round(t.d)) ?? []), t])
     for (const [d, ts] of sideDs) {
-      if (ts.length < 2 || d < fd + panD - 1.5 || d > fd + panD + (wideView ? 7.2 : 11)) continue
-      fadeNow = d < fd + panD
+      if (ts.length < 2 || d < goneLine || d > fd + panD + (wideView ? 7.2 : 11)) continue
+      fadeNow = d < fadeLine
       const first = Math.min(...[...sideDs.keys()].filter((k) => Math.abs(k - d) < 12 && sideDs.get(k)!.length >= 2 && sideDs.get(k)![0].road === ts[0].road))
       const last = Math.max(...[...sideDs.keys()].filter((k) => Math.abs(k - d) < 12 && sideDs.get(k)!.length >= 2 && sideDs.get(k)![0].road === ts[0].road))
       if (d - first < 1 || last - d < 1) continue
@@ -434,11 +456,12 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     return null
   }
 
+  const signAt = new Map<number, [number, number]>() // 갈림길 칸 → 표지판 자리 (깃발이 겹치면 깃발을 뺌)
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
     // 12-11 사용자: 지나간 건물이 바로 사라짐 → 이름 있는 건물·들르는 건물·입구 건물도 길가 건물처럼 지나가면 서서히 흐려지고, 다 흐려지면 안 그림
-    const bldGone = t.d < fd + panD - 1.5
-    const bldCls = `bld${t.d < fd + panD ? ' fading' : ''}`
+    const bldGone = t.d < goneLine
+    const bldCls = `bld${t.d < fadeLine ? ' fading' : ''}`
     const look = tileLook(t)
     const step = steps.get(i)
     const small = look.label.length > 3
@@ -479,9 +502,21 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         if (sideBusy(t.d, sd) || namedNear) continue
         for (const off of [330, 420, 520]) cand.push([xAt(t) + 60 + sd * off, yAt(t) + 60], [xAt(t) + 60 + sd * off, yAt(t) + 210])
       }
-      const [sx, sy] = cand.find(([x, y]) => free(x, y)) ?? [mx, my]
-      items.push(
-        <div key={`f${i}`} className="sign-post mid" style={{ ...stand, left: sx - 130, top: sy - 190 }}>
+      // 12-11 사용자: 세 갈래(본 길 + 이벤트 길 둘)는 '두 길 사이'가 본 길 한가운데라 표지판이 본 길을 가림 → 이웃한 두 길 사이 잔디(조금 앞쪽까지)도 후보로
+      if (tg.length > 2) {
+        const byX = [...tg].sort((a, b) => xAt(a) - xAt(b))
+        const pairs: [number, number][] = []
+        for (let j = 0; j + 1 < byX.length; j++) for (const k of [1, 2, 3, 4]) {
+          const [a, b] = [byX[j], byX[j + 1]].map((x) => { let y = x; for (let q = 0; q < k && y.next.length; q++) y = st.tiles[y.next[0]]; return y })
+          pairs.push([(xAt(a) + xAt(b)) / 2 + 60, (yAt(a) + yAt(b)) / 2 + 60])
+        }
+        cand.splice(0, 5, ...pairs) // 가운데(본 길 위) 후보는 빼고
+      }
+      const [sx, sy] = cand.find(([x, y]) => free(x, y)) ?? cand.find(([x, y]) => roadDist(x, y) > 90) ?? [mx, my]
+      signAt.set(i, [sx, sy])
+      const signD = (tileY(t) + t.d * 150 + 60 - sy) / 150 // 표지판이 선 깊이 (갈림길보다 몇 칸 앞에 설 수 있음)
+      if (signD >= goneLine) items.push(
+        <div key={`f${i}`} className={`sign-post mid${signD < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: sx - 130, top: sy - 190 }}>
           <div className="sign-boards">
             {t.fork.options.map((o) => {
               const target = st.tiles[o.to]
@@ -536,10 +571,16 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     }
     // 갈라진 길의 첫 칸에 길 이름 깃발
     const prev = st.tiles.find((x) => x.fork && x.next.includes(i))
-    if (prev && t.road !== 'main') {
-      const name = t.road === 'event' ? EVENT_ROAD_NAME[st.id] : prev.fork!.options.find((o) => o.to === i)?.label ?? ''
+    // 12-11 사용자: 세 갈래 길은 깃발이 표지판과 겹쳐 어지러움 → 표지판에 이름이 다 있으니 깃발은 두 갈래 길에만
+    // 12-11: 두 갈래 길도 표지판이 바로 옆이면 깃발과 겹침 → 그땐 깃발 없이 (이름은 표지판에). 깃발은 그 칸에 다다르면 흐려짐(칸 이름을 가렸음)
+    const sg = prev ? signAt.get(st.tiles.indexOf(prev)) : undefined
+    const nearSign = !!sg && Math.hypot(sg[0] - xAt(t) - 60, sg[1] - yAt(t) - 60) < 330
+    if (prev && t.road !== 'main' && prev.fork!.options.length < 3 && !bldGone && !nearSign) {
+      // 12-11: 이벤트 길이 둘(두뇌 올림피아드·학교 축제)인 단계에서 두 깃발 모두 첫 이벤트 이름이었음 → 갈림길 표지판 이름을 씀
+      const optLabel = prev.fork!.options.find((o) => o.to === i)?.label
+      const name = t.road === 'event' ? (optLabel?.replace(/ 길$/, '') ?? EVENT_ROAD_NAME[st.id]) : optLabel ?? ''
       items.push(
-        <div key={`g${i}`} className="road-flag" style={{ ...stand, left: xAt(t) - 10, top: yAt(t) - 150 }}>
+        <div key={`g${i}`} className={`road-flag${t.d < camD + 0.6 ? ' fading' : ''}`} style={{ ...stand, left: xAt(t) - 10, top: yAt(t) - 150 }}>
           <span>{name}</span>
         </div>,
       )
@@ -599,13 +640,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       // 4칸에 한 무리. 가로등 칸(짝수 칸)과 다음 칸 사이에만: 바로 앞에 가로수가 있으면 잎에 가려져 안 보였음
       if (dd % 4 !== (s.stageIdx * 2) % 4) continue
       const key = `${s.stageIdx}-${i}`
-      // 날아오르는 중(1.5초)에는 카메라가 지나가도 계속 그림, 다 날아간 뒤엔 안 그림
+      // 날아오르는 중(2.3초)에는 카메라가 지나가도 계속 그림, 다 날아간 뒤엔 안 그림
       const at = flown.current.get(key)
-      if (at === undefined && walkingId !== null && fd >= t.d - 1) flown.current.set(key, Date.now())
+      if (at === undefined && walkingId !== null && fd >= t.d - 0.5) flown.current.set(key, Date.now()) // 12-11 사용자: 바로 사라지는 것 같음 → 바로 옆 칸에 올 때 날아오름
       const since = Date.now() - (flown.current.get(key) ?? Date.now())
       const fly = flown.current.has(key)
-      if (fly && since > 1500) continue
-      if (!fly && t.d < fd + 1.5) continue // 바로 앞 칸은 이름표·사람에 가려서 그 앞부터
+      if (fly && since > 2300) continue
+      if (!fly && t.d < fd - 0.5) continue // 날아오르기 전엔 바로 앞 칸이어도 그림 (12-11: 날기 전에 먼저 안 보이게 됐음) // 바로 앞 칸은 이름표·사람에 가려서 그 앞부터
       const side = dd % 8 === 4 ? -1 : (dd / 2) % 2 ? -1 : 1 // 정류장(8칸마다 오른쪽 보도 뒤) 반대편에 (정류장에 가렸음)
       // 가로등·가로수는 칸 옆에 서니까 비둘기는 칸과 다음 칸 사이 보도에 (가려지지 않게)
       const nx2 = t.next.find((j) => st.tiles[j].road === 'main')
@@ -654,7 +695,12 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       <div className="camera">
         <div className="plane" style={{ transform: `rotateX(${TILT}deg)` }}>
           <div className="horizon-mark" ref={planeRef} />
-          <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}{life}{items}</div>
+          <div className="plane-probe" ref={probeRef} />
+          {/* 길: 판에 붙은 틀(지평선 아래만 보임) 안에서 카메라와 똑같이 움직임 */}
+          <div className="road-clip" style={{ top: wideView ? 450 : 0 }}>
+            <div key={s.stageIdx} className={`road-move${dragging ? ' dragging' : ''}`} style={{ top: -(wideView ? 450 : 0), transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}</div>
+          </div>
+          <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{life}{items}</div>
         </div>
       </div>
       {theme && theme !== 'summer' && <Weather kind={theme === 'winter' ? 'snow' : theme === 'spring' ? 'petals' : 'leaves'} />}

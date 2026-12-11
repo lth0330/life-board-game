@@ -190,7 +190,8 @@ export function GroundDecor({ kind, theme }: { kind: string; theme?: string | nu
   const file = artFile(`decor-${kind}`, theme)
   // 12-11 사용자: 신호등 불빛이 바뀌게 → 그림은 세 불이 다 켜져 있어서, 꺼진 불 위에 어두운 덮개를 씌움 (초록 → 노랑 → 빨강, 시계로 맞춰 모든 기기에서 같게)
   if (file && kind === 'traffic') return (
-    <div style={{ position: 'relative', width: d.w * 1.6, height: d.h * 1.6 }}>
+    // 12-11 사용자: 신호등이 길에 잘려 보임 → 이 틀이 원래 크기(240px)라 작게 세운 자리(0.58배)보다 아래로 삐져나가 기둥이 땅 밑으로 들어갔음 → 바깥 크기에 맞춤
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       <img className="decor-traffic" src={file} width={d.w * 1.6} height={d.h * 1.6} alt="" draggable={false} style={{ display: 'block', objectFit: 'contain' }} />
       {(['r', 'y', 'g'] as const).map((c) => <i key={c} className={`tl-off ${c}`} style={{ animationDelay: `${-((Date.now() / 1000) % TL_CYCLE).toFixed(2)}s` }} />)}
     </div>
