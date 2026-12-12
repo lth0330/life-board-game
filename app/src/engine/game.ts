@@ -2633,14 +2633,14 @@ function endTurn(s: GameState) {
 // TV 속보 (12-11 사용자): 큰 주식 뉴스(35% 넘게)·집값 급등·폭락. 제목은 회차로 골라 다른 운 순서를 안 바꿈
 const TV_BIG = 0.35
 const pickHeadline = (list: string[], round: number) => list[round % list.length]
-const STOCK_HEADLINES: Record<Sector, [string[], string[]]> = {
+export const STOCK_HEADLINES: Record<Sector, [string[], string[]]> = {
   생명: [['유전자 치료 기술 첫 성공', '건강식품 해외 수출 대박', '노화 연구 큰 성과 발표'], ['임상 시험 줄줄이 실패', '제품 안전성 논란 확산', '연구 결과 조작 의혹']],
   IT: [['새 AI 서비스 대히트', '반도체 주문 폭주', '스마트폰 판매 신기록'], ['대규모 해킹 사태', '서버 먹통에 이용자 이탈', '반도체 재고 산더미']],
   화학: [['꿈의 배터리 소재 개발', '친환경 플라스틱 대량 수주', '원료값 크게 내려'], ['공장 화재로 생산 멈춤', '유해 물질 유출 사고', '원료값 폭등']],
   의료: [['신약 임상 대성공', '새 수술 로봇 승인', '건강검진 손님 폭발'], ['약 부작용 논란', '의료기기 대량 리콜', '보험 적용 제외 발표']],
   엔터: [['월드투어 매진 행진', '드라마 전 세계 1위', '신인 그룹 음원 싹쓸이'], ['간판 스타 탈퇴 소동', '콘서트 줄줄이 취소', '표절 논란 확산']],
 }
-const HOUSE_HEADLINES: [string[], string[]] = [['청약 경쟁 수백 대 1', '금리 내리자 집 사려는 줄', '새 지하철 노선 발표'], ['대출 이자 크게 올라', '빈집 늘고 매물 쏟아져', '집 사려는 사람 뚝']]
+export const HOUSE_HEADLINES: [string[], string[]] = [['청약 경쟁 수백 대 1', '금리 내리자 집 사려는 줄', '새 지하철 노선 발표'], ['대출 이자 크게 올라', '빈집 늘고 매물 쏟아져', '집 사려는 사람 뚝']]
 
 function roundEnd(s: GameState) {
   const rng = rngOf(s)

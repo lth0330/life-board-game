@@ -1,7 +1,8 @@
 // 장면: TV 속보 (12-11 사용자: "다른 사건 영상처럼"). 한 바퀴가 끝날 때 큰 주식 뉴스·집값 급등·폭락을 9초 장면으로
 // ① 뉴스 스튜디오: 앵커가 "속보입니다" → 뒤 큰 화면에 분야 그림·그래프 ② 현장 4가지 (주식 오름·내림 = 증권가 거리 전광판,
 // 집값 급등 = 견본주택 앞 긴 줄, 집값 폭락 = 부동산 창문에 '급매' 종이) ③ 결과 카드 'IT 주식 ▲ 42%'
-// 나오는 사람은 플레이어가 아니라 이름 없는 시민 (세상에 일어난 일). 나중에(B안) 제목마다 다른 현장으로 늘릴 수 있음
+// 나오는 사람은 플레이어가 아니라 이름 없는 시민 (세상에 일어난 일)
+// 12-12 B안: 제목 36개마다 다른 현장 (tvFields1~3.tsx, 제목으로 고름). 목록에 없는 제목이면 위의 4가지
 import { Actor, FrontActor, GROUND, H, W, type Cast, type SceneDef } from './Stage'
 import { Bubble, Sweat } from './Fx'
 import { Exclaim, Gloom } from './Fx2'
@@ -10,10 +11,14 @@ import { CLAP, HOLD_HEAD, STAND, gaitOf } from './poses'
 import { DEFAULT_OUTFIT } from '../engine/outfit'
 import type { TvNews } from '../engine/types'
 import type { Expr } from '../art/Character'
+import { FIELDS1 } from './tvFields1'
+import { FIELDS2 } from './tvFields2'
+import { FIELDS3 } from './tvFields3'
+
 
 const CUT = 3.2 // 스튜디오 → 현장
-const CARD = 7.0 // 결과 카드
-const DUR = 9.4
+const CARD = 7.8 // 결과 카드 (현장 4.6초)
+const DUR = 10.2
 const RED = '#E04848', BLUE = '#3B7BE0'
 
 // 앵커와 시민들 (기본 모습)
@@ -202,7 +207,7 @@ function StockStreet({ u, n }: { u: number; n: TvNews }) {
 }
 
 /** 견본주택: 큰 유리 건물 · '데굴타운 견본주택' 간판 · '청약 접수 중' 현수막 · 깃발 · 풍선 */
-function ModelHouse({ u }: { u: number }) {
+export function ModelHouse({ u, empty }: { u: number; empty?: boolean }) {
   return (
     <g>
       <rect width={W} height={H} fill="#BFE4F7" />
@@ -230,7 +235,10 @@ function ModelHouse({ u }: { u: number }) {
       {/* 깃발 */}
       {[232, 300].map((x, i) => <g key={x}><path d={`M${x} ${GROUND} V100`} stroke={INK} strokeWidth="2" /><path d={`M${x} 102 Q${x + 10} ${104 + Math.sin(u * 5 + i) * 3} ${x + 20} 102 V116 Q${x + 10} ${118 + Math.sin(u * 5 + i) * 3} ${x} 116Z`} fill={i ? '#F2C230' : '#E0533F'} stroke={INK} strokeWidth="1.2" /></g>)}
       {/* 풍선 (끈은 입구 옆 기둥에 묶음) */}
-      {[['#E0533F', -8], ['#F2C230', 0], ['#5E8FC9', 8]].map(([c, dx], i) => <g key={i}><path d={`M208 120 Q${208 + Number(dx)} 104 ${208 + Number(dx) * 1.4} ${90 + Math.sin(u * 2 + i) * 2}`} stroke={INK} strokeWidth=".8" fill="none" /><ellipse cx={208 + Number(dx) * 1.4} cy={84 + Math.sin(u * 2 + i) * 2} rx="6" ry="7.5" fill={String(c)} stroke={INK} strokeWidth="1.2" /></g>)}
+      {/* empty = 손님 없음: 풍선이 바람 빠져 축 처짐 */}
+      {[['#E0533F', -8], ['#F2C230', 0], ['#5E8FC9', 8]].map(([c, dx], i) => empty
+        ? <g key={i}><path d={`M208 120 Q${208 + Number(dx) * 2} 118 ${208 + Number(dx) * 2.4} 126`} stroke={INK} strokeWidth=".8" fill="none" /><ellipse cx={208 + Number(dx) * 2.4} cy={130} rx="4" ry="5" fill={String(c)} stroke={INK} strokeWidth="1.2" opacity=".8" /></g>
+        : <g key={i}><path d={`M208 120 Q${208 + Number(dx)} 104 ${208 + Number(dx) * 1.4} ${90 + Math.sin(u * 2 + i) * 2}`} stroke={INK} strokeWidth=".8" fill="none" /><ellipse cx={208 + Number(dx) * 1.4} cy={84 + Math.sin(u * 2 + i) * 2} rx="6" ry="7.5" fill={String(c)} stroke={INK} strokeWidth="1.2" /></g>)}
       <rect y={GROUND} width={W} height={H - GROUND} fill="#C8BFB2" />
       <path d={`M0 ${GROUND} H${W}`} stroke={INK} strokeWidth="2" />
     </g>
@@ -238,7 +246,7 @@ function ModelHouse({ u }: { u: number }) {
 }
 
 /** 아파트 단지 앞 부동산: 흐린 하늘 · 뒤 아파트 동 · 창문에 '급매' 종이가 줄줄이 · 바람에 낙엽 */
-function AgencyStreet({ u }: { u: number }) {
+export function AgencyStreet({ u, count = 8 }: { u: number; count?: number }) {
   const papers = [['급매', 0], ['급매', 1], ['가격 인하', 0], ['급매', 1], ['급매', 0], ['반값', 1], ['급매', 0], ['가격 인하', 1]] as const
   return (
     <g>
@@ -256,7 +264,7 @@ function AgencyStreet({ u }: { u: number }) {
       <text x="154" y="89" textAnchor="middle" fontSize="10" fill="#fff">데굴 공인중개사</text>
       <rect x="66" y="100" width="130" height="46" fill="#B9D3E2" stroke={INK} strokeWidth="1.6" />
       <path d="M131 100 V146" stroke={INK} strokeWidth="1.4" />
-      {papers.map(([s, red], i) => {
+      {papers.slice(0, count).map(([s, red], i) => {
         const x = 70 + (i % 4) * 31, y = 104 + Math.floor(i / 4) * 21
         return <g key={i} transform={`translate(${x} ${y}) rotate(${((i * 7) % 5) - 2})`}><rect width="27" height="18" fill="#fff" stroke={INK} strokeWidth=".9" /><text x="13.5" y="12" textAnchor="middle" fontSize={s.length > 2 ? 6 : 8} fill={red ? '#D2362F' : '#2A2118'}>{s}</text></g>
       })}
@@ -312,6 +320,8 @@ function ResultCard({ t, n }: { t: number; n: TvNews }) {
 
 /** 현장: 장면마다 시민들이 다르게 반응 (u = 현장 시작부터 초) */
 function Field({ u, n }: { u: number; n: TvNews }) {
+  const own = FIELDS1[n.headline] ?? FIELDS2[n.headline] ?? FIELDS3[n.headline] // 서로 가져오는 파일이라 함수 안에서 찾음
+  if (own) return <>{own(u, n)}</>
   if (n.kind === 'stock') {
     // 시민들이 전광판을 올려다봄(뒷모습) → 오르면 만세·박수 / 내리면 돌아서서 놀람·머리 감싸기
     const turn = !n.up && u > 1.7
@@ -327,9 +337,9 @@ function Field({ u, n }: { u: number; n: TvNews }) {
         {n.up && <Actor c={CITIZENS[3]} x={262} pose={CLAP(u)} expr="happy" flip size={54} />}
         {!n.up && <Actor c={CITIZENS[4]} x={40} pose={u > 1.2 ? HOLD_HEAD(u) : STAND} expr={u > 1.2 ? 'sad' : 'normal'} size={54} />}
         {n.up && <Exclaim t={u} t0={1.0} x={144} y={60} text="!!" />}
-        {n.up && <Bubble t={u} t0={1.4} t1={3.8} at={92} y={60} text="올랐다!" size={12} />}
+        {n.up && <Bubble t={u} t0={1.4} t1={4.4} at={92} y={60} text="올랐다!" size={12} />}
         {!n.up && <><Sweat t={u} t0={1.9} x={152} y={70} /><Sweat t={u} t0={2.2} x={204} y={72} /><Gloom t={u} t0={2.4} x={150} y={56} /></>}
-        {!n.up && <Bubble t={u} t0={2.0} t1={3.8} at={40} y={46} text="다 파랗네…" size={12} />}
+        {!n.up && <Bubble t={u} t0={2.0} t1={4.4} at={40} y={46} text="다 파랗네…" size={12} />}
       </g>
     )
   }
@@ -359,7 +369,7 @@ function Field({ u, n }: { u: number; n: TvNews }) {
       <Actor c={CITIZENS[0]} x={x} size={56} flip pose={u < walkEnd ? g.pose(u) : { ...STAND, head: -6 }} expr={u > walkEnd + 0.4 ? 'sad' : 'normal'} />
       <Exclaim t={u} t0={walkEnd + 0.1} x={206} y={44} text="!" />
       <Sweat t={u} t0={walkEnd + 0.6} x={218} y={62} />
-      <Bubble t={u} t0={walkEnd + 0.7} t1={3.8} at={206} y={42} text="또 내렸네…" size={12} tail="right" />
+      <Bubble t={u} t0={walkEnd + 0.7} t1={4.4} at={206} y={42} text="또 내렸네…" size={12} tail="right" />
     </g>
   )
 }
