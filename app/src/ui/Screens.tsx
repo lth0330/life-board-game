@@ -112,7 +112,8 @@ export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogou
     // 12-03 사용자: 로그인한 뒤에도 버전이 보이게 → 처음 화면처럼 맨 아래 작은 줄
     <Frame onBack={profile ? undefined : onLogout} foot={<span className="foot-ver"><p className="app-version">버전 {APP_VERSION}</p></span>}>
       {/* 12-02 사용자: 메뉴(로그인 뒤)에선 공지 없이 그 자리까지 로고를 크게 (공지는 처음 화면에서 이미 봄) */}
-      <div className="title-logo"><Logo size={340} /></div>
+      {/* 12-14 사용자: 그림 폭을 아래 버튼들과 같게 */}
+      <div className="title-logo menu-logo"><Logo size={1000} /></div>
       <div className="menu-hello">
         {profile && <Character outfit={profile.outfit} size={36} />}
         <div>
