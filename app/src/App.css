@@ -1810,10 +1810,10 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .draw-wrap svg { filter: none; }
 
 /* ───── 친구·알림·방 초대 (12-14) ───── */
-.bell-fab { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); z-index: 60; width: 44px; height: 44px; border-radius: 14px; border: 3px solid var(--ink); background: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 4px 0 var(--ink); font-size: 20px; }
-.bell-fab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.bell-fab { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); z-index: 60; width: 44px; height: 44px; border-radius: 14px; border: 3px solid var(--ink); background: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; font-size: 20px; }
+.bell-fab:active { transform: translateY(1px); }
 .bell-count { position: absolute; right: -8px; top: -8px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #C0392B; color: #fff; border: 2px solid var(--ink); font-size: 12px; line-height: 18px; text-align: center; }
-.alert-toast { position: fixed; left: 50%; top: max(60px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%); z-index: 61; width: min(380px, calc(100% - 24px)); background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 12px; box-shadow: 0 6px 0 var(--ink), 0 14px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 8px; animation: toast-in 0.3s ease-out; }
+.alert-toast { position: fixed; left: 50%; top: max(60px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%); z-index: 61; width: min(380px, calc(100% - 24px)); background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px; animation: toast-in 0.3s ease-out; }
 .alert-toast p { margin: 0; text-align: center; }
 @keyframes toast-in { from { transform: translate(-50%, -16px); opacity: 0; } }
 .social-sheet { gap: 10px; }
@@ -1826,3 +1826,21 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .friends { display: flex; flex-direction: column; gap: 8px; }
 .friends h3 { margin: 6px 0 0; font-size: 17px; }
 .friend-input { min-height: 44px; border-radius: 10px; border: 2px solid var(--ink); padding: 0 12px; font-size: 16px; min-width: 0; background: #fff; }
+
+/* ───── 체감 난이도 시험 페이지 (12-14, ?nanido) ───── */
+.lab { min-height: 100dvh; background: #CFE8F7; padding: 16px 10px 40px; overflow-y: auto; }
+.lab-card { width: min(560px, 100%); margin: 0 auto; background: var(--paper); border: var(--line); border-radius: 22px; padding: 16px 14px 20px; display: flex; flex-direction: column; gap: 8px; }
+.lab-card h1 { margin: 0; font-size: 26px; text-align: center; }
+.lab-card h2 { margin: 10px 0 0; font-size: 19px; }
+.lab-card p { margin: 0; }
+.lab-progress { position: relative; height: 26px; border: 2px solid var(--ink); border-radius: 13px; background: #fff; overflow: hidden; }
+.lab-progress span { position: absolute; inset: 0 auto 0 0; background: #8BD17C; }
+.lab-progress b { position: relative; display: block; text-align: center; line-height: 22px; font-size: 14px; }
+.lab-row { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 6px 8px 6px 12px; }
+.lab-name { font-size: 15px; }
+.lab-res { font-size: 12px; color: var(--ink-soft); text-align: right; }
+.lab-feel { font-size: 13px; min-width: 3em; text-align: center; }
+.lab-row.f-easy { background: #E6F0FF; } .lab-row.f-ok { background: #E6F7E2; } .lab-row.f-hard { background: #FDE5E2; }
+.lab-feels { display: flex; flex-direction: column; gap: 6px; }
+.lab-feels .on { outline: 3px solid #2E7D32; }
+.lab-text { width: 100%; min-height: 160px; font-size: 12px; border: 2px solid var(--ink); border-radius: 10px; padding: 8px; }
