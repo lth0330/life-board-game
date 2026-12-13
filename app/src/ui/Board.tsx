@@ -266,6 +266,34 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const ang = (Math.atan2(fy - ty, fx - tx) * 180) / Math.PI
       zebras.push(<g key={`zb${i}`} transform={`translate(${mx - ox} ${my - oy}) rotate(${ang})`}>{[-52, -31, -10, 11, 32].map((y) => <rect key={y} x={-20} y={y} width={40} height={13} rx={2} className="road-zebra" />)}</g>)
     })
+    // 12-14 사용자: 갈림길에서 인도에 초록 잔디가 조금씩 보임 → 갈라지는(합쳐지는) 두 길 사이 V자 끝이 뾰족하게 인도 사이로 파고들었음.
+    // 두 길 가운데 선을 따라 인도를 한 줄 더 깔아, 두 길 사이가 충분히 벌어진 곳(가운데 사이 500)부터 잔디가 둥글게 시작하게
+    let vfill = ''
+    const legs = (i: number, out: boolean, j: number): [number, number][] => {
+      const t = st.tiles[i], u = st.tiles[j]
+      const far = out ? u.next.find((n) => st.tiles[n].road === u.road) : (prevOf.get(j) ?? []).find((n) => st.tiles[n].road === u.road)
+      return [C(t), mid(C(t), C(u)), C(u), ...(far !== undefined ? [mid(C(u), C(st.tiles[far]))] : [])]
+    }
+    st.tiles.forEach((t, i) => {
+      if (theme || !roadVisible(t)) return
+      for (const out of [true, false]) {
+        const js = (out ? t.next : prevOf.get(i) ?? []).filter((j) => st.tiles[j].road !== 'country' && t.road !== 'country').sort((a, b) => C(st.tiles[a])[0] - C(st.tiles[b])[0])
+        for (let k = 0; k + 1 < js.length; k++) {
+          const A = legs(i, out, js[k]), B = legs(i, out, js[k + 1])
+          const pts: [number, number][] = []
+          for (let q = 0; q + 1 < Math.min(A.length, B.length); q++) {
+            let done = false
+            for (let v = 0; v <= 1; v += 0.1) {
+              const a = [A[q][0] + (A[q + 1][0] - A[q][0]) * v, A[q][1] + (A[q + 1][1] - A[q][1]) * v], b = [B[q][0] + (B[q + 1][0] - B[q][0]) * v, B[q][1] + (B[q + 1][1] - B[q][1]) * v]
+              pts.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
+              if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 500) { done = true; break }
+            }
+            if (done) break
+          }
+          if (pts.length > 1) vfill += pts.map(([x, y], n) => `${n ? 'L' : 'M'}${x - ox} ${y - oy}`).join('')
+        }
+      }
+    })
     // 12-04 사용자: 단계 끝까지 가도 끝인 줄 모름 → 마지막 칸 바로 뒤 찻길에 체크무늬 결승선 (아치는 아래 칸 그리기에서)
     const finish: ReactElement[] = []
     st.tiles.forEach((t, i) => {
@@ -277,12 +305,14 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       <svg key="roads" className="road-net" style={{ left: ox, top: oy }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
         <path d={d()} className="road-walk-edge" />
+        <path d={vfill} className="road-walk-edge" />
         {/* 12-11 사용자: 흙길이 인도를 덮으니 인도가 비스듬히 뚝 잘려 뜬금없음 → 흙길은 인도 테두리 위·인도 밑에 깔아
             인도는 끊기지 않고 이어지고, 흙길은 인도 바깥 가장자리에서 (테두리 선 없이) 시작하는 진입로처럼 */}
         <path d={d('country')} className="road-dirt-edge" />
         <path d={d('country')} className="road-dirt" />
         <path d={d('country')} className="road-dirt-rut" />
         <path d={d()} className="road-walk" />
+        <path d={vfill} className="road-walk" />
         <path d={d()} className="road-walk-joint" />
         <path d={d()} className="road-edge" />
         <path d={d()} className="road-asphalt" />
@@ -294,12 +324,26 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     )
   }
   // 12-04: 길가 소품·배경 건물이 찻길 위에 서지 않게, 보이는 모든 찻길 가운데 선까지의 거리를 잼
-  const roadPts: [number, number][] = roads.flatMap((r) => {
+  // 12-14 사용자: 학생 단계 갈림길에서 건물이 인도까지 들어옴 → 길 위 점들 사이가 멀면(곧은 길은 9점) 점과 점 사이를 지나는 길을 못 봐서
+  // 실제보다 멀다고 잼. 점이 아니라 이웃한 두 점을 잇는 선분까지의 거리로
+  const roadSegs: [number, number, number, number][] = roads.flatMap((r) => {
     const [a, b, c] = r.pts
-    if (!c) return Array.from({ length: 9 }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / 8, a[1] + ((b[1] - a[1]) * k) / 8] as [number, number])
-    return Array.from({ length: 13 }, (_, k) => { const u = k / 12, v = 1 - u; return [v * v * a[0] + 2 * u * v * b[0] + u * u * c[0], v * v * a[1] + 2 * u * v * b[1] + u * u * c[1]] as [number, number] })
+    const n = c ? 12 : 8
+    const at = (k: number): [number, number] => {
+      const u = k / n, v = 1 - u
+      return c ? [v * v * a[0] + 2 * u * v * b[0] + u * u * c[0], v * v * a[1] + 2 * u * v * b[1] + u * u * c[1]] : [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
+    }
+    return Array.from({ length: n }, (_, k) => [...at(k), ...at(k + 1)] as [number, number, number, number])
   })
-  const roadDist = (x: number, y: number) => Math.min(Infinity, ...roadPts.map(([px, py]) => Math.hypot(px - x, py - y)))
+  const roadDist = (x: number, y: number) => {
+    let m = Infinity
+    for (const [x1, y1, x2, y2] of roadSegs) {
+      const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy
+      const u = L ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / L)) : 0
+      m = Math.min(m, Math.hypot(x1 + dx * u - x, y1 + dy * u - y))
+    }
+    return m
+  }
   // 칸에서 길이 지나가는 방향의 오른쪽 (보도는 길과 직각 방향으로 떨어져 있음, 휘는 곳에서 옆으로만 띄우면 찻길에 걸렸음)
   const rightOf = (i: number): [number, number] => {
     const t = st.tiles[i]
@@ -317,7 +361,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   let fadeNow = false
   const bgBld = (key: string, kind: string, bx: number, by: number, flip: boolean) => {
     const file = bgFile(kind), w = CITY.bldW, h = w * (bgRatio(kind) ?? 1)
-    if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by) > CITY.bldClear)) return
+    // 12-14 사용자: 학생 단계 갈림길에서 건물이 인도까지 들어옴 → 서 있는 그림은 밑변 뒤쪽(화면 위쪽) 땅도 덮음.
+    // 옆으로 퍼지는 갈래 길은 건물 바로 뒤를 지나가서 밑변만 재면 괜찮다고 나왔음 → 밑변과 그 뒤 60·120까지 재기
+    if (!file || ![0, 60, 120].every((b) => [-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by - b) > CITY.bldClear))) return
     // 12-11 사용자: 같은 건물이 3~4개 겹쳐 있음 (단계 끝 두 줄·두 번째 줄·V자 땅이 길가 줄과 같은 자리에) → 이미 세운 건물과 너무 가까우면 안 세움
     if (placed.some(([x, y]) => Math.abs(x - bx) < w * 0.85 && Math.abs(y - by) < 120)) return
     placed.push([bx, by])
@@ -823,17 +869,30 @@ export function Pigeon({ k, flip }: { k: number; flip: boolean }) {
   return (
     <div className={`pigeon p${k}`} style={{ left: 0, top: 0 }}>
       <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true" style={{ transform: flip ? 'scaleX(-1)' : undefined, overflow: 'visible' }}>
-        <path d="M16 27 v4 M14 31 h4 M21 27 v4 M19 31 h4" stroke="#E07A8A" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M6 16 L0 13 L1 18 Z" fill="#6E7580" stroke="#2A2118" strokeWidth="1.2" strokeLinejoin="round" />
-        <ellipse cx="17" cy="19" rx="12" ry="8.5" fill="#A8AFBA" stroke="#2A2118" strokeWidth="1.6" />
-        <path className="wing-pg" d="M9 16 Q17 10 24 17 Q17 22 9 16Z" fill="#8C939E" stroke="#2A2118" strokeWidth="1.2" />
-        <path d="M11 18 h6 M12 20.5 h5" stroke="#5E6570" strokeWidth="1.2" />
+        {/* 12-14 사용자: 디테일 부족 → 발가락·꼬리 검은 띠·등 음영·보랏빛 가슴·날개 검은 줄 2개·초록→보라 목·주황 눈·부리 위 흰 혹 (그라데이션 없이 면으로: 여러 마리라 id 겹침 피함) */}
+        <g stroke="#D9707F" strokeWidth="1.5" strokeLinecap="round" fill="none"><path d="M16 25.5 V30 M13.8 30.8 L16 30 L18.3 30.8 M16 30 L16.4 31.6" /><path d="M21 25.5 V30 M18.8 30.8 L21 30 L23.3 30.8 M21 30 L21.4 31.6" /></g>
+        <path d="M7.5 15 L0.3 12.2 L0.6 19.6 L7.5 19.8Z" fill="#7C838E" stroke="#2A2118" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d="M0.3 12.2 L2.6 13.1 L2.8 19.7 L0.6 19.6Z" fill="#2E3138" />
+        <path d="M5 17 Q7.5 10.5 19.5 11 Q28.5 11.8 29.3 18 Q28.6 26.4 18 26.6 Q8.6 26.6 5 17Z" fill="#AEB5C0" />
+        <path d="M5.6 16 Q8 10.8 19.5 11.2 Q27 11.8 28.6 15.6 Q18 14 5.6 16Z" fill="#949BA7" />
+        <path d="M8 22 Q16 26 26 22.4 Q24 26.4 18 26.5 Q11 26.6 8 22Z" fill="#C6CCD4" />
+        <path d="M22.5 14.5 Q28.8 15 28.6 20.5 Q26.6 25.2 21.5 25.2 Q24.5 20 22.5 14.5Z" fill="#AFA4BE" opacity="0.85" />
+        <path d="M5 17 Q7.5 10.5 19.5 11 Q28.5 11.8 29.3 18 Q28.6 26.4 18 26.6 Q8.6 26.6 5 17Z" fill="none" stroke="#2A2118" strokeWidth="1.5" />
+        <g className="wing-pg">
+          <path d="M7.6 15.4 Q14.5 11 23.2 14.4 Q21 21.2 11 20.6 Q6.4 18.6 7.6 15.4Z" fill="#A0A7B2" stroke="#2A2118" strokeWidth="1.2" />
+          <path d="M8 15.8 L4.6 18 L10 20.2Z" fill="#666D78" stroke="#2A2118" strokeWidth="1" strokeLinejoin="round" />
+          <path d="M12.4 16.3 Q16 15.2 19.6 16.8 M11.6 18.5 Q15.2 17.6 18.8 19.1" stroke="#2E3138" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+        </g>
         <g className="pg-head">
-          <path d="M24 15 Q26 9 30 8 Q32 13 29 18Z" fill="#6FA08E" stroke="#2A2118" strokeWidth="1.2" />
-          <path d="M25 15 Q27 12 29 12" stroke="#9A7AB8" strokeWidth="1.6" fill="none" />
-          <circle cx="31" cy="7" r="4.6" fill="#8C939E" stroke="#2A2118" strokeWidth="1.4" />
-          <circle cx="32.4" cy="6.2" r="1.1" fill="#E8822A" />
-          <path d="M35.4 7 L39 8 L35.2 8.8Z" fill="#5A4A3E" />
+          <path d="M22.6 15.2 Q23.6 9.4 27.8 7.6 L31.2 9.2 Q32.6 14.4 29.4 18.6 Q25.6 18.2 22.6 15.2Z" fill="#4FA383" />
+          <path d="M22.6 15.2 Q25 13 30.8 12.6 Q31.6 16 29.4 18.6 Q25.6 18.2 22.6 15.2Z" fill="#8E72B2" />
+          <path d="M22.6 15.2 Q23.6 9.4 27.8 7.6 L31.2 9.2 Q32.6 14.4 29.4 18.6 Q25.6 18.2 22.6 15.2Z" fill="none" stroke="#2A2118" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M25 14.6 Q26.6 12.2 29.4 12.4" stroke="#C9B7E0" strokeWidth="0.9" fill="none" opacity="0.8" />
+          <circle cx="31" cy="7" r="4.5" fill="#8A919C" stroke="#2A2118" strokeWidth="1.4" />
+          <circle cx="32.5" cy="6.4" r="1.5" fill="#E8822A" stroke="#2A2118" strokeWidth="0.5" />
+          <circle cx="32.8" cy="6.4" r="0.65" fill="#2A2118" />
+          <path d="M35.1 7.1 L38.9 8.1 L35 9Z" fill="#4A3F38" stroke="#2A2118" strokeWidth="0.6" strokeLinejoin="round" />
+          <ellipse cx="35.5" cy="7.1" rx="1.1" ry="0.75" fill="#F2EEE4" />
         </g>
       </svg>
     </div>

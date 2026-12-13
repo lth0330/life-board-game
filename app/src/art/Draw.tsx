@@ -172,6 +172,8 @@ export function Roulette({ title, chance, ok, who, manual, onDone }: { title: st
           {phase === 'stopped' && <circle cx="80" cy="107" r="8" fill="none" stroke={outOk ? '#5DBB72' : '#F07A62'} strokeWidth="2" className="jar-ring" />}
         </svg>
       </button>
+      {/* 12-14 사용자: 추첨할 때 화면 깜빡임 → 누르면 안내 글이 없어지고 결과 땐 버튼이 바뀌어 창 높이가 바뀌며 창 전체가 위아래로 튀었음. 아래 칸 높이를 고정 */}
+      <div className={`roulette-foot${manual ? ' manual' : ''}`}>
       {phase === 'stopped'
         ? <button className={`jua roulette-result ${ok ? 'ok' : 'no'}`} onClick={onDone}>{ok ? '성공!' : '아쉬워요…'}</button>
         : manual
@@ -179,9 +181,10 @@ export function Roulette({ title, chance, ok, who, manual, onDone }: { title: st
               <button className="wide big roulette-btn" disabled={!hold} {...handlers} onContextMenu={(e) => e.preventDefault()}>
                 {phase === 'ready' ? '👆 꾹 눌러서 돌리기' : phase === 'mix' ? '돌리는 중… 떼면 멈춰요' : '공이 나오는 중…'}
               </button>
-              {phase === 'ready' && <span className="roulette-hint">누르고 있는 동안 통이 돌고, 손을 떼면 공이 하나 나와요</span>}
+              <span className="roulette-hint" style={{ visibility: phase === 'ready' ? 'visible' : 'hidden' }}>누르고 있는 동안 통이 돌고, 손을 떼면 공이 하나 나와요</span>
             </>
           : <span className="roulette-hint">{who} 차례 · 추첨 중…</span>}
+      </div>
     </div>
   )
 }

@@ -712,7 +712,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     if (spinning) {
       setSpinning(false)
       setRolling(false)
-      if (online && !online.host) setAwaitDice(true) // 방장 결과가 올 때까지 계속 굴러가게
+      // 결과가 올 때까지 주사위를 그대로 둠: 손님은 방장 결과까지, 혼자 하기·방장도 결과를 보여 주는 다음 화면까지
+      // (12-14 사용자: 멈출 때 깜빡임 → '굴리는 중'을 끈 화면과 결과를 넣은 화면 사이에 주사위가 한 번 사라졌다 다시 생겼음)
+      setAwaitDice(true)
       if (checkPending) run(['choose', 'roll'])
       else run(['roll', 0, carMode, itemMode])
       return
@@ -821,7 +823,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       </div>
 
       {spinning && checkPending && <div className="check-hint" role="status"><b className="jua">{checkPending.title}</b><span>{checkPending.text}</span></div>}
-      {(rolling || awaitDice || remoteRoll || diceShow !== null) && <DiceThrow value={rolling || awaitDice || remoteRoll ? null : diceShow?.value ?? null} second={rolling ? (itemMode === 'twin' ? null : undefined) : diceShow?.second} />}
+      {(rolling || awaitDice || remoteRoll || diceShow !== null) && <DiceThrow value={rolling || awaitDice || remoteRoll ? null : diceShow?.value ?? null} second={rolling || (awaitDice && diceShow === null) ? (itemMode === 'twin' ? null : undefined) : diceShow?.second} />}
 
       {/* 선택 창 잠깐 내리기: 내리면 판을 끌어 보거나 지도를 볼 수 있음 (2026-10-22 친구 피드백) */}
       {pending && pendingDown && (

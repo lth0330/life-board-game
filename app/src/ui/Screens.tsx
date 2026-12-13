@@ -120,6 +120,8 @@ export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogou
           {!profile && <p className="muted">게임은 이 기기에만 저장돼요</p>}{/* 12-11 사용자: 로그인했을 땐 '구글 계정 · 게임은 계정에 자동 저장돼요' 줄 뺌 */}
         </div>
       </div>
+      {/* 12-14 사용자: 버튼들은 글씨·높이를 줄이고 아래로 모아, 로고 그림과 '이어 하기' 사이를 넓게 */}
+      <div className="menu-btns">
       {st && p0 && (
         <button className="wide big" onClick={onContinue}>
           이어 하기
@@ -137,6 +139,7 @@ export function MenuScreen({ profile, slot, onContinue, onNew, onOnline, onLogou
       <button className="wide secondary" onClick={onOnline}>🌐 온라인으로 하기</button>
       <button className="wide secondary" onClick={onRank}>🏆 랭킹</button>
       {profile && <button className="wide secondary" onClick={onDress}>캐릭터 꾸미기</button>}
+      </div>
       {/* 작은 버튼은 한 줄에 모아 폰 한 화면에 메뉴가 다 보이게 (2026-11-29 사용자) */}
       <div className="menu-links">
         {profile && <button className="wide ghost" onClick={onAccount}>내 계정</button>}

@@ -1796,3 +1796,15 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .logbox .log-good, .logbox .log-bad, .logbox .log-info { color: var(--ink); }
 .logbox .num-up { color: #1F7A3A; font-weight: 700; }
 .logbox .num-down { color: #C0392B; font-weight: 700; }
+
+/* 12-14 사용자: 로그인 뒤 메뉴 버튼(이어 하기~캐릭터 꾸미기)은 글씨·높이를 줄여 아래로 모으고, 로고 그림과 사이를 넓게 */
+.menu-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.menu-btns button.wide { min-height: 40px; font-size: 15px; }
+.menu-btns button.wide.big { min-height: 48px; font-size: 18px; margin-top: 0; }
+.menu-btns .btn-sub { font-size: 11.5px; }
+.menu-btns .note { margin: 0; }
+
+/* 12-14 사용자: 합격 추첨 깜빡임 → 아래 칸 높이 고정(창이 위아래로 튀지 않게), 계속 움직이는 추첨기 그림에 그림자 효과(filter)를 빼서 매 순간 다시 그리는 일을 줄임 (바닥 그림자는 그림 안에 있음) */
+.roulette-foot { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-height: 40px; }
+.roulette-foot.manual { min-height: 104px; }
+.draw-wrap svg { filter: none; }
