@@ -15,6 +15,7 @@ import { Character } from '../art/Character'
 import { cleanOutfit, type Outfit } from '../engine/outfit'
 import { Dresser } from '../ui/Dresser'
 import { rememberWhere } from '../storage'
+import { InviteFriends, SocialBell } from './Social'
 import {
   client, createRoom, isRoomOwner, openRooms, parse, saveRoom, sendAction,
   type ActionPayload, type LobbyState, type Me, type Room, type Seat,
@@ -71,6 +72,7 @@ function OnlineHome({ me, outfit, onOutfit, onRoom, onBack }: { me: Me; outfit: 
   }
   return (
     <Frame onBack={onBack}>
+      <SocialBell me={me} outfit={outfit} onJoinRoom={onRoom} />
       <div className="menu-hello">
         <Character outfit={outfit} size={44} />
         <b className="jua">{me.nick}님, 어서 오세요</b>
@@ -269,6 +271,7 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
       ) : (
         <p className="center">방장이 시작하기를 기다리는 중…</p>
       )}
+      <InviteFriends me={me} room={room} />
       <button className="wide ghost" onClick={() => void leave()}>{isHost ? '방 닫고 나가기' : '나가기'}</button>
     </Frame>
   )

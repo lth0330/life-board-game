@@ -38,6 +38,7 @@ const Online = lazy(() => import('./online/Online').then((m) => ({ default: m.On
 // 로그인 화면과 계정 저장도 AWS 코드라 필요할 때만
 const AuthScreen = lazy(() => import('./account/AuthScreen'))
 const AccountSheet = lazy(() => import('./account/AccountSheet'))
+const SocialBell = lazy(() => import('./online/Social').then((m) => ({ default: m.SocialBell }))) // 12-14 친구·알림·방 초대
 const AdminScreen = lazy(() => import('./account/AdminScreen'))
 // 미니게임 화면은 처음 화면에 필요 없어서 따로 받음 (2026-10-29: 첫 화면 빨리). 게임 화면이 열리면 미리 받아 둠
 type SceneMod = typeof import('./scenes/forGame')
@@ -241,6 +242,7 @@ export default function App() {
         />
         {rankBoard && <RankBoard onClose={() => setRankBoard(false)} />}
         {dress && <Dresser value={outfit} onChange={changeOutfit} onDone={() => setDress(false)} />}
+        {profile && <Suspense fallback={null}><SocialBell me={profile} outfit={outfit} onJoinRoom={(id) => { setResumeRoom(id); setScreen('online') }} /></Suspense>}
         {myAccount && profile && <Suspense fallback={null}><AccountSheet loginId={profile.loginId} nick={profile.nick} onClose={() => setMyAccount(false)} /></Suspense>}
       </>
     )

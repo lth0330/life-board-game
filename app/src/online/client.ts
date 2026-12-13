@@ -310,3 +310,87 @@ export async function sendAction(roomId: string, me: Me, kind: string, extra: Re
   const payload: ActionPayload = { userId: me.userId, ...extra }
   await client.models.Action.create({ roomId, name: me.nick, kind, payload: JSON.stringify(payload), expiresAt: expires(1) })
 }
+
+// ───────── 친구·알림·방 초대 (12-14 사용자, A안: 친구에게만 초대) ─────────
+export type Alert = Schema['Alert']['type']
+export interface PlayerCard { userId: string; name: string; outfit?: Outfit | null }
+// 친구 찾기 명부에 내 이름·옷을 올림 (메뉴에 들어올 때·닉네임·옷을 바꿀 때)
+export async function setPlayer(me: Me, outfit?: Outfit) {
+  if (!me.nick) return
+  await client.mutations.setPlayer({ name: me.nick, outfit: outfit ? JSON.stringify(outfit) : undefined }).catch(() => null)
+}
+// 닉네임 앞글자로 찾기 (나는 빼고)
+export async function findPlayers(me: Me, q: string): Promise<PlayerCard[] | string> {
+  const name = q.trim()
+  if (!name) return []
+  try {
+    const r = await client.models.Player.listPlayerByName({ board: 'all', name: { beginsWith: name } }, { limit: 20 })
+    if (r.errors?.length) return '찾지 못했어요. 잠시 뒤 다시 해 주세요'
+    return r.data.filter((p) => p.userId !== me.userId).map((p) => ({ userId: p.userId, name: p.name, outfit: parse<Outfit | null>(p.outfit, null) }))
+  } catch (e) { return errText(e) }
+}
+// 내 알림 전부 (내가 받은 것 + 내가 보낸 것). 기한 지난 것은 빼고
+export async function loadAlerts(): Promise<Alert[] | null> {
+  try {
+    const all: Alert[] = []
+    let nextToken: string | null | undefined
+    do {
+      const r = await client.models.Alert.list({ limit: 200, nextToken })
+      if (r.errors?.length) return null
+      all.push(...r.data)
+      nextToken = r.nextToken
+    } while (nextToken)
+    const now = Date.now() / 1000
+    return all.filter((a) => !a.expiresAt || a.expiresAt > now)
+  } catch { return null }
+}
+// 친구: 수락한 친구 신청 (내가 보냈든 받았든)
+export interface Friend { userId: string; name: string; alertId: string }
+export const friendsOf = (alerts: Alert[], me: Me): Friend[] => {
+  const seen = new Set<string>()
+  return alerts.filter((a) => a.kind === 'friend' && a.status === 'yes').flatMap((a) => {
+    const mineSent = a.fromId === me.userId
+    const id = mineSent ? a.toId : a.fromId
+    if (seen.has(id)) return []
+    seen.add(id)
+    return [{ userId: id, name: (mineSent ? a.toName : a.fromName) ?? '친구', alertId: a.id }]
+  })
+}
+export async function askFriend(me: Me, to: PlayerCard, alerts: Alert[]): Promise<string | null> {
+  const between = alerts.filter((a) => a.kind === 'friend' && a.status !== 'no' && ((a.fromId === me.userId && a.toId === to.userId) || (a.toId === me.userId && a.fromId === to.userId)))
+  if (between.some((a) => a.status === 'yes')) return '이미 친구예요'
+  if (between.some((a) => a.fromId === me.userId)) return '이미 신청했어요'
+  if (between.length) return `${to.name}님이 먼저 신청했어요. 알림에서 수락해 주세요`
+  try {
+    const r = await client.models.Alert.create({ toId: to.userId, toName: to.name, fromId: me.userId, fromName: me.nick, kind: 'friend', status: 'wait', expiresAt: expires(30) })
+    return r.data ? null : '신청하지 못했어요'
+  } catch (e) { return errText(e) }
+}
+export async function inviteFriend(me: Me, f: Friend, room: Room): Promise<string | null> {
+  try {
+    const r = await client.models.Alert.create({ toId: f.userId, toName: f.name, fromId: me.userId, fromName: me.nick, kind: 'invite', status: 'wait', roomId: room.id, roomCode: room.code, expiresAt: expires(1) })
+    return r.data ? null : '초대하지 못했어요'
+  } catch (e) { return errText(e) }
+}
+// 수락·거절 (받은 사람만). 수락한 친구 신청은 지워지지 않게 기한을 없앰
+export async function answerAlert(a: Alert, yes: boolean) {
+  const r = await client.models.Alert.update({ id: a.id, status: yes ? 'yes' : 'no', ...(yes && a.kind === 'friend' ? { expiresAt: null } : {}) })
+  return r.data
+}
+export async function removeAlert(id: string) {
+  await client.models.Alert.delete({ id }).catch(() => null)
+}
+// 새 알림·바뀐 알림을 바로 받기 (받은 것·보낸 것 모두. 서버가 내 것만 보내 줌)
+export function watchAlerts(onChange: () => void) {
+  const subs = [client.models.Alert.onCreate(), client.models.Alert.onUpdate(), client.models.Alert.onDelete()].map((o) => o.subscribe({ next: onChange, error: () => {} }))
+  return () => subs.forEach((s) => s.unsubscribe())
+}
+// 친구의 지금 닉네임 (닉네임을 바꿔도 알림에 적힌 옛 이름 대신)
+export async function playerNames(ids: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  await Promise.all([...new Set(ids)].map(async (id) => {
+    const r = await client.models.Player.get({ userId: id }).catch(() => null)
+    if (r?.data?.name) out[id] = r.data.name
+  }))
+  return out
+}

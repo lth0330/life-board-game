@@ -1808,3 +1808,21 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .roulette-foot { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-height: 40px; }
 .roulette-foot.manual { min-height: 104px; }
 .draw-wrap svg { filter: none; }
+
+/* ───── 친구·알림·방 초대 (12-14) ───── */
+.bell-fab { position: fixed; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); z-index: 60; width: 44px; height: 44px; border-radius: 14px; border: 3px solid var(--ink); background: var(--paper); display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 4px 0 var(--ink); font-size: 20px; }
+.bell-fab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.bell-count { position: absolute; right: -8px; top: -8px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #C0392B; color: #fff; border: 2px solid var(--ink); font-size: 12px; line-height: 18px; text-align: center; }
+.alert-toast { position: fixed; left: 50%; top: max(60px, calc(env(safe-area-inset-top) + 56px)); transform: translateX(-50%); z-index: 61; width: min(380px, calc(100% - 24px)); background: var(--paper); border: 3px solid var(--ink); border-radius: 18px; padding: 12px; box-shadow: 0 6px 0 var(--ink), 0 14px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 8px; animation: toast-in 0.3s ease-out; }
+.alert-toast p { margin: 0; text-align: center; }
+@keyframes toast-in { from { transform: translate(-50%, -16px); opacity: 0; } }
+.social-sheet { gap: 10px; }
+.alert-list { display: flex; flex-direction: column; gap: 8px; }
+.alert-item { border: 2px solid var(--ink); border-radius: 14px; background: #fff; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.alert-item.done { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+.alert-item p { margin: 0; }
+.alert-item .row { gap: 6px; }
+.small-btn { min-height: 38px; padding: 0 12px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
+.friends { display: flex; flex-direction: column; gap: 8px; }
+.friends h3 { margin: 6px 0 0; font-size: 17px; }
+.friend-input { min-height: 44px; border-radius: 10px; border: 2px solid var(--ink); padding: 0 12px; font-size: 16px; min-width: 0; background: #fff; }

@@ -24,7 +24,7 @@ profileTable.grantReadWriteData(backend.account.resources.lambda)
 
 // 방·행동 기록은 expiresAt 시각이 지나면 DynamoDB가 알아서 지움 (보통 하루 이틀 안에)
 const { amplifyDynamoDbTables } = backend.data.resources.cfnResources
-for (const t of ['Room', 'Action']) amplifyDynamoDbTables[t].timeToLiveAttribute = { attributeName: 'expiresAt', enabled: true }
+for (const t of ['Room', 'Action', 'Alert']) amplifyDynamoDbTables[t].timeToLiveAttribute = { attributeName: 'expiresAt', enabled: true }
 
 // 이메일 대신 게임 아이디로 로그인 (대소문자 구별 안 함), 이메일은 받지 않음
 const { cfnUserPool } = backend.auth.resources.cfnResources

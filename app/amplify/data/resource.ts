@@ -87,6 +87,39 @@ const schema = a.schema({
       a.handler.custom({ dataSource: a.ref('Rank'), entry: './renameRankHard.js' }),
     ]),
 
+  // ───── 친구·알림·방 초대 (12-14 사용자, A안: 친구에게만 초대) ─────
+  // 친구 찾기 명부: 로그인한 사람은 누구나 닉네임으로 찾아봄. 쓰기는 setPlayer로 자기 줄만 (메뉴에 들어올 때·닉네임·옷을 바꿀 때)
+  Player: a
+    .model({
+      userId: a.string().required(), // 계정 sub
+      board: a.string().required(), // 늘 'all' (이름 순으로 찾으려고 묶는 값)
+      name: a.string().required(),
+      outfit: a.json(),
+    })
+    .identifier(['userId'])
+    .secondaryIndexes((index) => [index('board').sortKeys(['name']).queryField('listPlayerByName')])
+    .authorization((allow) => [allow.authenticated().to(['read']), allow.group('admin')]),
+  setPlayer: a.mutation()
+    .arguments({ name: a.string().required(), outfit: a.json() })
+    .returns(a.ref('Player'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.custom({ dataSource: a.ref('Player'), entry: './setPlayer.js' })),
+  // 알림: 친구 신청·방 초대. 보낸 사람(owner)과 받는 사람(toId) 둘만 봄. 받는 사람이 수락·거절(status)
+  // 친구 = 수락한 친구 신청 (따로 친구 표를 두지 않음, 끊으면 그 알림을 지움). 방 초대는 1일, 기다리는 친구 신청은 30일 뒤 지워짐
+  Alert: a
+    .model({
+      toId: a.string().required(), // 받는 사람 sub
+      toName: a.string(),
+      fromId: a.string().required(), // 보낸 사람 sub
+      fromName: a.string(),
+      kind: a.enum(['friend', 'invite']),
+      status: a.enum(['wait', 'yes', 'no']),
+      roomId: a.string(),
+      roomCode: a.string(),
+      expiresAt: a.integer(),
+    })
+    .authorization((allow) => [allow.owner(), allow.ownerDefinedIn('toId').identityClaim('sub').to(['read', 'update', 'delete'])]),
+
   // 계정 관리 (2026-10-21, functions/account)
   // 아이디·비밀번호 찾기: 로그인 전이라 손님도 부름. 등록된 이메일로 아이디 + 코드 메일
   findAccount: a.mutation().arguments({ email: a.string().required() }).returns(a.boolean())
