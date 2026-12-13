@@ -88,7 +88,7 @@ export const STAGE_DEFS: StageDef[] = [
         { road: 'country', label: '시골 길', desc: '매 턴 행복 +1. 위기 없이 텃밭·행복 칸만 있어요' },
       ],
     },
-    event: { at: 14, rejoin: 20, len: 8, name: '카지노', minis: ['oddEven', 'highLow', 'slot'], desc: '마지막 역전 기회! 가진 돈의 10~50%를 걸어요 (실력에 운세가 더해져요. 도박중독에 주의해요)' },
+    event: { at: 14, rejoin: 20, len: 8, name: '카지노', minis: ['oddEven', 'highLow', 'slot', 'shell'], desc: '마지막 역전 기회! 가진 돈의 10~50%를 걸어요 (실력에 운세가 더해져요. 도박중독에 주의해요)' },
   },
 ]
 

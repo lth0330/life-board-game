@@ -1,10 +1,25 @@
 // 아래쪽 기록 창 (2026-10-21 사용자, 게임 채팅창처럼 탭): 진행(게임 기록) · 채팅(온라인 사람끼리)
 // 늘 보이고, 줄 부분을 누르면 1줄 ↔ 5줄. 채팅은 온라인에서만. 전체 탭은 없앰 (2026-10-21 사용자)
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GameState, LogEntry } from '../engine/types'
 import type { ChatMsg } from '../online/Online'
 
 const CHAT_MAX = 60
+// 12-14 사용자: 줄 전체를 초록·빨강으로 칠하지 않고, 늘고 준 숫자만 색 (같이 놀았다 (행복 +3) → '행복 +3'만 초록). 나머지 글은 검정
+const NUM = /(?<=^|[\s(\[,·])((?:(?:행복|체력|지력|매력|호감도|운세 포인트|팀 점수|점수) )?[+-]\d+(?:,\d{3})*(?:\.\d+)?(?:만|%p|%|점|칸|배)?)/g
+export function paintNums(text: string): ReactNode[] {
+  const out: ReactNode[] = []
+  let last = 0
+  for (const m of text.matchAll(NUM)) {
+    const i = m.index ?? 0
+    if (i > last) out.push(text.slice(last, i))
+    const up = !m[0].includes('-') // 이름 없이 '-300만'이면 줄어든 것
+    out.push(<span key={i} className={up ? 'num-up' : 'num-down'}>{m[0]}</span>)
+    last = i + m[0].length
+  }
+  if (last < text.length) out.push(text.slice(last))
+  return out
+}
 type Tab = 'log' | 'chat'
 type Line = { key: string; kind: 'log'; l: LogEntry } | { key: string; kind: 'chat'; c: ChatMsg }
 
@@ -43,7 +58,7 @@ export function LogBox({ game, chat, onSend, hold = false }: { game: GameState; 
         {shown.length === 0 && <div className="muted">{tab === 'chat' ? '아직 채팅이 없어요' : ''}</div>}
         {shown.map((x) => x.kind === 'log' ? (
           <div key={x.key} className={`log-${x.l.tone}`}>
-            {name(x.l.playerId) && <b style={{ color: name(x.l.playerId)!.color }}>{name(x.l.playerId)!.name} </b>}{x.l.text}
+            {name(x.l.playerId) && <b style={{ color: name(x.l.playerId)!.color }}>{name(x.l.playerId)!.name} </b>}{paintNums(x.l.text)}
           </div>
         ) : (
           <div key={x.key} className="chat-line">

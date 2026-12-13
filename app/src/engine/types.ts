@@ -12,7 +12,7 @@ export type MiniId =
   | 'race' | 'tug' | 'throw'
   | 'memory' | 'pairs' | 'quickmath'
   | 'firstImpression' | 'rhythm' | 'confess' | 'dance' // firstImpression = 하트 받기 (2026-11-02 첫인상 고르기에서 바꿈, 이름표는 저장 때문에 그대로)
-  | 'oddEven' | 'highLow' | 'slot'
+  | 'oddEven' | 'highLow' | 'slot' | 'shell'
   | 'snap' | 'pack' | 'photo'
   | 'leaves' | 'snowball' | 'flower' | 'melon' | 'butterfly' | 'watergun' // 테마 맵 전용 (2026-10-29): 가을 낙엽 잡기·겨울 눈싸움·봄 꽃 심기·여름 수박 깨기. 나비 잡기·물총 싸움은 예전 저장용
   // 직업 미니게임 '오늘의 업무' (2026-11-02 사용자): 청년·중년 💼 업무 칸에서. 직업마다 하나

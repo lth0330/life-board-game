@@ -55,6 +55,7 @@ const HOW: Record<string, string> = {
   oddEven: '주사위 두 개가 구르다가 컵에 덮여요. 컵 속 두 주사위의 합이 홀수일지 짝수일지 맞히세요. 운세가 좋으면(길·대길) 맞혔을 때 대박이 더 잘 나와요.',
   highLow: '다음 카드가 지금 카드보다 높을지 낮을지 두 번 맞히세요. 카드는 1~13이에요. 운세가 좋으면(길·대길) 두 번째 판에 힌트가 나와요.',
   slot: '시작을 누르면 릴 3개의 그림이 차례로 돌아요. 누른 순간의 그림에서 멈추니 타이밍을 맞춰 같은 그림 셋을 만드세요. 운세가 나쁘면 조금 더 빨리 돌고, 가끔 한 칸 미끄러져요.',
+  shell: '컵 하나에 공을 넣고 컵 세 개를 섞어요. 공이 든 컵을 두 번 맞히세요. 두 번 다 맞히면 대박이에요. 운세가 좋을수록 천천히, 적게 섞어요.',
   snap: '랜드마크가 왔다 갔다 해요. 사진 틀 안에 들어왔을 때 "찰칵!"을 누르세요. 3장 중 잘 찍은 사진이 많을수록 좋아요.',
   pack: '물건이 하나씩 나와요. 여행에 필요한 것은 챙기고, 필요 없는 것은 두고 가세요. 시간 안에 골라야 해요.',
   leaves: '낙엽이 위에서 떨어져요. 땅에 닿기 전에 낙엽을 눌러서 잡으세요. 8초 동안 목표만큼 잡으면 성공이에요.',
@@ -75,7 +76,7 @@ const MINI_THEME: Record<string, string> = {
   race: 'sport', tug: 'sport', throw: 'sport',
   memory: 'brain', pairs: 'brain', quickmath: 'brain',
   firstImpression: 'fest', rhythm: 'fest', confess: 'fest', dance: 'fest',
-  oddEven: 'casino', highLow: 'casino', slot: 'casino',
+  oddEven: 'casino', highLow: 'casino', slot: 'casino', shell: 'casino',
   snap: 'travel', pack: 'travel', photo: 'travel',
   leaves: 'fall', snowball: 'snow', flower: 'bloom', melon: 'sun', butterfly: 'bloom', watergun: 'sun',
 }
@@ -150,7 +151,7 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
   const canPractice = practiced < practiceLimit
   // 12-04 사용자: 공 던지기·춤 기억하기 말고는 너무 쉬움 → 한 단계 어렵게 (표시되는 난이도 이름은 그대로). 홀짝·하이로우는 운 게임이라 그대로
   // 12-05: 사진 찍기는 한 단계 올리니 거의 못 깸(누르는 순간 ±0.04초) → 예전 난이도로
-  const lv = ['throw', 'dance', 'oddEven', 'highLow', 'snap'].includes(mini.game) ? mini.level : mini.level + 1
+  const lv = ['throw', 'dance', 'oddEven', 'highLow', 'shell', 'snap'].includes(mini.game) ? mini.level : mini.level + 1
   const body = (() => {
     switch (mini.game) {
       case 'timing': return <Timing level={lv} rounds={1} duel={isDuel} onDone={done} report={report} />
@@ -174,6 +175,7 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
       case 'oddEven': return <OddEven level={lv} onDone={done} />
       case 'highLow': return <HighLow level={lv} onDone={done} />
       case 'slot': return <Slot level={lv} onDone={done} />
+      case 'shell': return <Shell level={lv} onDone={done} />
       case 'snap': return <Snap level={lv} onDone={done} report={report} />
       case 'pack': return <Pack level={lv} onDone={done} report={report} />
       default: {
@@ -1120,6 +1122,77 @@ function OddEven({ level, onDone }: { level: number; onDone: (v: number) => void
         <button disabled={!ready || bet !== null} onClick={() => guess(false)}>짝</button>
       </div>
       <KeyHint>← 홀 · → 짝</KeyHint>
+    </div>
+  )
+}
+
+// 야바위 (12-14 사용자): 컵 세 개 중 하나에 공을 넣고 섞음 → 공이 든 컵 맞히기 두 판. 운세가 좋으면 천천히·적게 섞음
+function Shell({ level, onDone }: { level: number; onDone: (v: number) => void }) {
+  const ball = useMemo(() => rand(3), []) // 공이 든 컵 번호 (컵이 움직여도 그대로)
+  const [pos, setPos] = useState([0, 1, 2]) // 컵마다 지금 자리
+  const posRef = useRef(pos)
+  const [round, setRound] = useState(0)
+  const [stage, setStage] = useState<'show' | 'mix' | 'pick' | 'open'>('show')
+  const [lift, setLift] = useState<number[]>([])
+  const [arc, setArc] = useState<Record<number, 'up' | 'down'>>({})
+  const [picked, setPicked] = useState<number | null>(null)
+  const [right, setRight] = useState(0)
+  const swaps = LX(level, [4, 6, 8]) + round
+  const dur = Math.round(LX(level, [560, 460, 370]) * (round ? 0.85 : 1)) // 한 번 바꾸는 데 걸리는 시간 (ms)
+  useEffect(() => {
+    const ts: ReturnType<typeof setTimeout>[] = []
+    const at = (ms: number, f: () => void) => ts.push(setTimeout(f, ms))
+    setStage('show'); setPicked(null); setArc({})
+    at(300, () => { setLift([ball]); sfx('cupUp') })
+    at(1300, () => { setLift([]); sfx('cupDown') })
+    at(1800, () => setStage('mix'))
+    for (let i = 0; i < swaps; i++) {
+      at(1800 + i * dur, () => {
+        const a = rand(3)
+        const b = (a + 1 + rand(2)) % 3 // 서로 다른 두 자리
+        const p = posRef.current
+        const ca = p.indexOf(a), cb = p.indexOf(b)
+        const n = [...p]; n[ca] = b; n[cb] = a
+        posRef.current = n
+        setPos(n); setArc({ [ca]: 'up', [cb]: 'down' })
+        sfx('tick')
+      })
+      at(1800 + i * dur + dur * 0.5, () => setArc({}))
+    }
+    at(1800 + swaps * dur + 150, () => setStage('pick'))
+    return () => ts.forEach(clearTimeout)
+  }, [round, ball, swaps, dur])
+  const guess = (place: number) => {
+    if (stage !== 'pick') return
+    const cup = pos.indexOf(place)
+    const r = right + (cup === ball ? 1 : 0)
+    setPicked(cup); setRight(r); setStage('open')
+    setLift(cup === ball ? [cup] : [cup, ball])
+    sfx('cupUp')
+    setTimeout(() => {
+      if (round === 0) { setLift([]); setRound(1) }
+      else onDone(r === 2 ? 2 : r === 1 ? 1 : 0)
+    }, 1500)
+  }
+  useKeys({ ArrowLeft: () => guess(0), ArrowDown: () => guess(1), ArrowUp: () => guess(1), ArrowRight: () => guess(2) })
+  const msg = stage === 'show' ? '공이 이 컵에 들어가요. 잘 보세요!'
+    : stage === 'mix' ? '섞는 중… 눈을 떼지 마세요'
+    : stage === 'pick' ? '공이 든 컵은 어디일까요?'
+    : picked === ball ? '찾았다!' : '아쉬워요, 여기 있었어요'
+  return (
+    <div className="mini-body">
+      <p>{msg} <small>({round + 1}/2판 · 맞힘 {right})</small></p>
+      <div className={`shell-table${stage === 'pick' ? ' can-pick' : ''}`}>
+        {[0, 1, 2].map((c) => (
+          <button key={c} type="button" className={`shell-cup${arc[c] ? ` ${arc[c]}` : ''}${lift.includes(c) ? ' lift' : ''}${picked === c ? ' picked' : ''}`}
+            style={{ left: `${pos[c] * 33.333}%`, transitionDuration: stage === 'mix' ? `${Math.round(dur * 0.9)}ms` : undefined }}
+            disabled={stage !== 'pick'} onClick={() => guess(pos[c])} aria-label={`${['왼쪽', '가운데', '오른쪽'][pos[c]]} 컵`}>
+            {c === ball && <span className="shell-ball" aria-hidden="true" />}
+            <span className="shell-cover" style={{ transitionDuration: stage === 'mix' ? `${Math.round(dur * 0.45)}ms` : undefined }}><Cup width={86} /></span>
+          </button>
+        ))}
+      </div>
+      <KeyHint>← 왼쪽 · ↓ 가운데 · → 오른쪽</KeyHint>
     </div>
   )
 }

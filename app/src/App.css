@@ -562,7 +562,7 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 @keyframes pop-bob { 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .event-pop, .event-pop svg { animation: none; } }
 /* 사건 장면 (11-28): 창을 넓혀 장면을 위에, 글은 아래 */
-.event-pop.has-scene { width: min(460px, calc(100% - 16px)); padding: 10px 12px 14px; gap: 2px; top: 46%; }
+.event-pop.has-scene { width: min(520px, calc(100% - 6px)); padding: 6px 5px 12px; gap: 2px; top: 46%; } /* 12-14 사용자: 폰에서 조금 더 크게 (양옆 여백 16→6, 안쪽 12→5) */
 .event-pop.has-scene b { font-size: 22px; margin-top: 4px; }
 .event-pop .pop-scene { width: 100%; border: 3px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; }
 .event-pop .pop-scene svg { animation: none; }
@@ -599,9 +599,11 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .gender-pick button.on { background: var(--ink); color: var(--paper); }
 
 /* 멈추는 칸: 금테 + 반짝임 */
-.tile-stop { border: 6px solid #FFD45C !important; box-shadow: 0 0 0 4px #B5452F, 0 0 24px 6px rgba(255, 212, 92, 0.8); animation: stop-glow 1.6s ease-in-out infinite; }
-@keyframes stop-glow { 50% { box-shadow: 0 0 0 4px #B5452F, 0 0 36px 12px rgba(255, 212, 92, 1); } }
-@media (prefers-reduced-motion: reduce) { .tile-stop { animation: none; } }
+/* 12-14 사용자: 판을 끌 때 정지 칸(검정)만 깜빡임 → 그림자 크기를 바꾸던 움직임(매 순간 칸을 다시 그림)을 빼고, 빛은 따로 떼어 진하기만 바꿈 */
+.tile-stop { border: 6px solid #FFD45C !important; box-shadow: 0 0 0 4px #B5452F; }
+.tile-stop::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 36px 12px rgba(255, 212, 92, 1); opacity: 0.6; will-change: opacity; animation: stop-glow 1.6s ease-in-out infinite; }
+@keyframes stop-glow { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tile-stop::after { animation: none; } }
 /* 선택 창 설명은 줄바꿈 그대로 (직업 조건 목록) */
 .decision > p { white-space: pre-line; max-height: 40vh; overflow-y: auto; }
 .inc-up { color: var(--good); font-size: 0.85em; } .inc-down { color: var(--bad); font-size: 0.85em; }
@@ -1566,7 +1568,7 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 /* 12-04 사용자: 칸 아래 검은 그림자가 3D도 2D도 아님 → 보드게임 타일처럼 옆면(윗면 색을 어둡게)이 보이는 두께 있는 판 + 바닥 그림자 */
 /* 12-11 사용자: 칸 아래 옆면이 두꺼워 눌려 보임 → 두께 10 → 3 */
 .tile { box-shadow: inset 0 0 0 7px #FFFFFF, 0 3px 0 -1px var(--side, #2A2118), 0 3px 0 3px var(--ink), 0 7px 7px 2px rgba(42, 33, 24, 0.2); }
-.tile.tile-stop { box-shadow: 0 0 0 4px #B5452F, 0 3px 0 3px var(--ink), 0 0 24px 6px rgba(255, 212, 92, 0.8); }
+.tile.tile-stop { box-shadow: 0 0 0 4px #B5452F, 0 3px 0 3px var(--ink); }
 /* 12-04 사용자: 표지판이 이상한 곳 + 퀄리티 낮음 → 두 길 사이 가운데, 나뭇결·못·기둥 받침 */
 .sign-post.mid { width: 260px; height: 190px; align-items: center; }
 .sign-post.mid .sign-boards { align-items: center; gap: 8px; filter: drop-shadow(0 6px 0 rgba(42, 33, 24, 0.35)); }
@@ -1775,3 +1777,22 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .decision .options button span.opt-hint, .options button .opt-hint { display: inline-block; align-self: flex-start; margin-top: 6px; padding: 3px 10px; border-radius: 10px; background: #FFE9A6; color: #6B3A10; font-weight: 700; }
 .dance-stage .dance-count { font-size: 72px; color: var(--accent); line-height: 1; animation: dance-count 0.8s ease-out; } /* 12-11 사용자: 댄스 시작 전 3·2·1 */
 @keyframes dance-count { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); } }
+
+/* 야바위 (12-14): 컵 세 개가 자리를 바꿈. 앞으로 오는 컵은 아래로, 뒤로 가는 컵은 위로 살짝 (지나가는 느낌) */
+.shell-table { position: relative; width: min(330px, 100%); height: 130px; margin: 8px auto 4px; border-bottom: 4px solid #8B5A2B; }
+.shell-cup { position: absolute; bottom: 0; width: 33.333%; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; display: flex; align-items: flex-end; justify-content: center; transition: left 0.4s ease-in-out, transform 0.2s ease-out; cursor: default; }
+.shell-cup:disabled { opacity: 1; }
+.shell-cup.up { transform: translateY(-16px) scale(0.92); z-index: 1; }
+.shell-cup.down { transform: translateY(6px) scale(1.04); z-index: 2; }
+.shell-cover { position: relative; z-index: 1; transition: transform 0.35s ease-out; }
+.shell-cup.lift .shell-cover { transform: translateY(-62px); }
+.shell-ball { position: absolute; bottom: 4px; left: 50%; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 12%, #E5483A 14% 100%); border: 3px solid var(--ink); }
+.shell-table.can-pick .shell-cup { cursor: pointer; }
+.shell-table.can-pick .shell-cup:hover .shell-cover, .shell-table.can-pick .shell-cup:focus-visible .shell-cover { transform: translateY(-6px); }
+.shell-cup.picked .shell-cover { filter: drop-shadow(0 0 6px #FFD84A); }
+@media (prefers-reduced-motion: reduce) { .shell-cup, .shell-cover { transition-duration: 0.01s !important; } }
+
+/* 12-14 사용자: 기록 창 글은 검정으로 통일, 늘고 준 숫자만 초록·빨강 (LogBox paintNums) */
+.logbox .log-good, .logbox .log-bad, .logbox .log-info { color: var(--ink); }
+.logbox .num-up { color: #1F7A3A; font-weight: 700; }
+.logbox .num-down { color: #C0392B; font-weight: 700; }

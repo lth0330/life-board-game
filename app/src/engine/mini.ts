@@ -15,7 +15,7 @@ const MINI_STAT: Record<MiniId, StatKey | 'fortune' | null> = {
   race: 'str', tug: 'str', throw: 'str',
   memory: 'int', pairs: 'int', quickmath: 'int',
   firstImpression: 'cha', rhythm: 'cha', confess: 'cha', dance: 'cha',
-  oddEven: 'fortune', highLow: 'fortune', slot: 'fortune',
+  oddEven: 'fortune', highLow: 'fortune', slot: 'fortune', shell: 'fortune',
   snap: 'str', pack: 'int', photo: 'int',
   leaves: 'str', snowball: 'str', flower: 'cha', melon: 'str', butterfly: 'str', watergun: 'str',
   // 직업 미니게임은 그 직업의 주 능력치 (data.ts JOBS key)
@@ -26,7 +26,7 @@ export const MINI_NAMES: Record<MiniId | DuelId, string> = {
   race: '달리기', tug: '줄다리기', throw: '공 던지기',
   memory: '기억력', pairs: '같은 그림 찾기', quickmath: '빠른 계산',
   firstImpression: '하트 받기', rhythm: '무대 공연', confess: '고백 타이밍', dance: '댄스 따라 하기',
-  oddEven: '홀짝', highLow: '카드 높낮이', slot: '슬롯머신',
+  oddEven: '홀짝', highLow: '카드 높낮이', slot: '슬롯머신', shell: '야바위',
   snap: '사진 찍기', pack: '짐 싸기', photo: '여행 코스 기억',
   leaves: '낙엽 잡기', snowball: '눈싸움', flower: '꽃 심기', melon: '수박 깨기', butterfly: '나비 잡기', watergun: '물총 싸움',
   dice: '주사위 대결', rps: '가위바위보', timing: '타이밍 멈추기',
@@ -39,7 +39,7 @@ export const JOB_GAME: Record<string, MiniId> = {
   civil: 'jTicket', teacher: 'jGrade', dev: 'jBug', lawyer: 'jObjection', idol: 'jIdol', actor: 'jLines', youtuber: 'jComment', ceo: 'jDeal',
 }
 export const JOB_GAMES = Object.values(JOB_GAME)
-export const CASINO: MiniId[] = ['oddEven', 'highLow', 'slot']
+export const CASINO: MiniId[] = ['oddEven', 'highLow', 'slot', 'shell']
 export const BRAIN_GAMES: MiniId[] = ['memory', 'pairs', 'quickmath']
 
 // 0 쉬움, 1 보통, 2 어려움 (능력치·운세가 높을수록 쉬움)
