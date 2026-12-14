@@ -2,14 +2,16 @@
 // 판 미니게임(카지노·계절 게임 빼고)과 직업 업무 게임을 모두 '보통'으로 해 보고
 // 쉬움·알맞음·어려움을 골라 두면 이 기기에 저장. '결과 복사'로 Claude에게 붙여 주면 그걸로 게임마다 맞춤
 import { useEffect, useState } from 'react'
-import { MINI_NAMES, JOB_GAME } from '../engine/mini'
+import { MINI_NAMES, JOB_GAME, JOB_GAME2 } from '../engine/mini'
 import type { MiniId } from '../engine/types'
 import { MiniGame } from './MiniGames'
-import { JOB_ICON } from './JobGames'
+import { JOB_ICON } from './MiniGames'
 
 const BOARD: MiniId[] = ['race', 'tug', 'throw', 'memory', 'pairs', 'quickmath', 'firstImpression', 'rhythm', 'confess', 'dance', 'snap', 'pack', 'photo', 'timing' as MiniId]
-const JOBS = Object.values(JOB_GAME)
-const JOB_OF = Object.fromEntries(Object.entries(JOB_GAME).map(([job, g]) => [g, job]))
+const JOBS1 = Object.values(JOB_GAME)
+const JOBS2 = Object.values(JOB_GAME2) // 12-14: 직업 게임 두 번째
+const JOBS = [...JOBS1, ...JOBS2]
+const JOB_OF = Object.fromEntries([...Object.entries(JOB_GAME), ...Object.entries(JOB_GAME2)].map(([job, g]) => [g, job]))
 const JOB_KO: Record<string, string> = {
   athlete: '운동선수', coach: '감독', police: '경찰', fire: '소방관', doctor: '의사', scientist: '과학자', chef: '요리사', office: '회사원',
   civil: '공무원', teacher: '선생님', dev: '개발자', lawyer: '변호사', idol: '아이돌', actor: '배우', youtuber: '유튜버', ceo: '사장',
@@ -54,7 +56,7 @@ export default function DifficultyLab() {
       const r = recs[g]
       return `- ${nameOf(g)}: ${r?.feel ? FEEL_KO[r.feel] : '안 함'}${r?.results.length ? ` (결과 ${r.results.map(resultKo).join(', ')})` : ''}${r?.note ? ` · ${r.note}` : ''}`
     }
-    return `체감 난이도 (보통 기준, ${done}/${all.length})\n[판 미니게임]\n${BOARD.map(line).join('\n')}\n[직업 업무 게임]\n${JOBS.map(line).join('\n')}`
+    return `체감 난이도 (보통 기준, ${done}/${all.length})\n[판 미니게임]\n${BOARD.map(line).join('\n')}\n[직업 게임 1 (첫 승진)]\n${JOBS1.map(line).join('\n')}\n[직업 게임 2 (두 번째 승진)]\n${JOBS2.map(line).join('\n')}`
   }
   const copy = async () => {
     const text = summary()
@@ -95,8 +97,10 @@ export default function DifficultyLab() {
         <div className="lab-progress"><span style={{ width: `${(done / all.length) * 100}%` }} /><b>{done} / {all.length}</b></div>
         <h2 className="jua">판 미니게임</h2>
         {BOARD.map(row)}
-        <h2 className="jua">직업 업무 게임</h2>
-        {JOBS.map(row)}
+        <h2 className="jua">직업 게임 1 (첫 승진)</h2>
+        {JOBS1.map(row)}
+        <h2 className="jua">직업 게임 2 (두 번째 승진) 🆕</h2>
+        {JOBS2.map(row)}
         <button className="wide big" onClick={() => void copy()}>📋 결과 복사</button>
         {copied && <p className="note center">{copied}</p>}
         {copied && <textarea className="lab-text" readOnly value={summary()} onFocus={(e) => e.target.select()} />}

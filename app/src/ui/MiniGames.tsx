@@ -8,7 +8,11 @@ import { DEFAULT_OUTFIT, type Outfit } from '../engine/outfit'
 import { Cup, DieFace, MiniIcon, PlayingCard } from '../art/MiniArt'
 import type { MiniView } from './miniView'
 import { ThemeArt, type ThemeArtKind } from '../art/Scenery'
-import { JOB_GAME_UI, JOB_HOW, JOB_ICON, LX } from './JobGames'
+import { JOB_GAME_UI as JOB_UI1, JOB_HOW as JOB_HOW1, JOB_ICON as JOB_ICON1, LX } from './JobGames'
+import { JOB_GAME_UI2, JOB_HOW2, JOB_ICON2 } from './JobGames2'
+const JOB_GAME_UI = { ...JOB_UI1, ...JOB_GAME_UI2 }
+const JOB_HOW: Record<string, string> = { ...JOB_HOW1, ...JOB_HOW2 }
+export const JOB_ICON: Record<string, string> = { ...JOB_ICON1, ...JOB_ICON2 }
 
 // 미니게임 화면. 결과: 0 실패, 1 성공, 2 대성공 (대결 timing은 0~100점)
 // level 0 쉬움 ~ 2 어려움 (능력치가 높을수록 쉬움)

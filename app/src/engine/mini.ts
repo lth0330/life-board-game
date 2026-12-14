@@ -21,6 +21,8 @@ const MINI_STAT: Record<MiniId, StatKey | 'fortune' | null> = {
   // 직업 미니게임은 그 직업의 주 능력치 (data.ts JOBS key)
   jBox: 'str', jTactic: 'str', jSuspect: 'str', jFire: 'str', jCpr: 'int', jLab: 'int', jBurger: 'cha', jStamp: 'int',
   jTicket: 'int', jGrade: 'cha', jBug: 'int', jObjection: 'int', jIdol: 'cha', jLines: 'cha', jComment: 'cha', jDeal: 'int',
+  jArchery: 'str', jSubs: 'str', jTraffic: 'str', jLadder: 'str', jDiag: 'int', jScope: 'int', jSteak: 'cha', jTower: 'int',
+  jRoad: 'int', jRoll: 'cha', jWire: 'int', jEvidence: 'int', jPitch: 'cha', jActing: 'cha', jShorts: 'cha', jHire: 'int',
 }
 export const MINI_NAMES: Record<MiniId | DuelId, string> = {
   race: '달리기', tug: '줄다리기', throw: '공 던지기',
@@ -32,13 +34,20 @@ export const MINI_NAMES: Record<MiniId | DuelId, string> = {
   dice: '주사위 대결', rps: '가위바위보', timing: '타이밍 멈추기',
   jBox: '복싱', jTactic: '작전판', jSuspect: '범인 찾기', jFire: '불 끄기', jCpr: '심폐소생술', jLab: '눈금 실험', jBurger: '주문 만들기', jStamp: '서류 결재',
   jTicket: '민원 창구', jGrade: '수업 관리', jBug: '로봇 코딩', jObjection: '이의 있음!', jIdol: '엔딩 요정', jLines: '대사 외우기', jComment: '댓글 관리', jDeal: '가게 운영',
+  jArchery: '양궁', jSubs: '선수 교체', jTraffic: '교통정리', jLadder: '사다리 구조', jDiag: '진찰', jScope: '현미경', jSteak: '스테이크 굽기', jTower: '야근 서류 탑',
+  jRoad: '도로 보수', jRoll: '출석 체크', jWire: '서버 연결', jEvidence: '증거 복원', jPitch: '라이브 음정', jActing: '감정 연기', jShorts: '쇼츠 촬영', jHire: '직원 배치',
 }
 // 직업 → 오늘의 업무 미니게임 (2026-11-02 사용자 B안: 직업마다 하나)
 export const JOB_GAME: Record<string, MiniId> = {
   athlete: 'jBox', coach: 'jTactic', police: 'jSuspect', fire: 'jFire', doctor: 'jCpr', scientist: 'jLab', chef: 'jBurger', office: 'jStamp',
   civil: 'jTicket', teacher: 'jGrade', dev: 'jBug', lawyer: 'jObjection', idol: 'jIdol', actor: 'jLines', youtuber: 'jComment', ceo: 'jDeal',
 }
-export const JOB_GAMES = Object.values(JOB_GAME)
+// 직업 게임 두 번째 (12-14 사용자): 첫 승진 시험은 JOB_GAME, 두 번째 승진 시험은 JOB_GAME2, 업무 칸은 둘 중 아무거나
+export const JOB_GAME2: Record<string, MiniId> = {
+  athlete: 'jArchery', coach: 'jSubs', police: 'jTraffic', fire: 'jLadder', doctor: 'jDiag', scientist: 'jScope', chef: 'jSteak', office: 'jTower',
+  civil: 'jRoad', teacher: 'jRoll', dev: 'jWire', lawyer: 'jEvidence', idol: 'jPitch', actor: 'jActing', youtuber: 'jShorts', ceo: 'jHire',
+}
+export const JOB_GAMES = [...Object.values(JOB_GAME), ...Object.values(JOB_GAME2)]
 export const CASINO: MiniId[] = ['oddEven', 'highLow', 'slot', 'shell']
 export const BRAIN_GAMES: MiniId[] = ['memory', 'pairs', 'quickmath']
 

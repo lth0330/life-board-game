@@ -17,6 +17,8 @@ export type MiniId =
   | 'leaves' | 'snowball' | 'flower' | 'melon' | 'butterfly' | 'watergun' // 테마 맵 전용 (2026-10-29): 가을 낙엽 잡기·겨울 눈싸움·봄 꽃 심기·여름 수박 깨기. 나비 잡기·물총 싸움은 예전 저장용
   // 직업 미니게임 '오늘의 업무' (2026-11-02 사용자): 청년·중년 💼 업무 칸에서. 직업마다 하나
   | 'jBox' | 'jTactic' | 'jSuspect' | 'jFire' | 'jCpr' | 'jLab' | 'jBurger' | 'jStamp' | 'jTicket' | 'jGrade' | 'jBug' | 'jObjection' | 'jIdol' | 'jLines' | 'jComment' | 'jDeal'
+  // 직업 게임 두 번째 (12-14 사용자): 두 번째 승진 시험, 업무 칸은 둘 중 아무거나
+  | 'jArchery' | 'jSubs' | 'jTraffic' | 'jLadder' | 'jDiag' | 'jScope' | 'jSteak' | 'jTower' | 'jRoad' | 'jRoll' | 'jWire' | 'jEvidence' | 'jPitch' | 'jActing' | 'jShorts' | 'jHire'
 export type DuelId = 'dice' | 'rps' | 'timing'
 export type DiceItem = 'twin' | 'even' | 'odd'
 

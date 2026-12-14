@@ -16,7 +16,7 @@ import type {
   BagItem, ChanceCard, ChoiceOption, DiceItem, GameState, InsuranceKind, JobDef, MapTheme, MiniId, Personality, Player, SabotageCard, Sector, Settings, Stage,
   StageId, StatKey, Suitor, Tile, TvNews,
 } from './types'
-import { affinityGain, aiGrade, BRAIN_GAMES, CASINO, JOB_GAME, MINI_NAMES, miniLevel, startCoop, startDuel, casinoStake, FEST_GAMES, meet, resolveRps, rpsPending, startContest, startMini } from './mini'
+import { affinityGain, aiGrade, BRAIN_GAMES, CASINO, JOB_GAME, JOB_GAME2, MINI_NAMES, miniLevel, startCoop, startDuel, casinoStake, FEST_GAMES, meet, resolveRps, rpsPending, startContest, startMini } from './mini'
 import {
   agencyTurn, type Attr, bigPrice, canDate, canReunion, chancePrice, stars, dateTile, findSuitor, makeSuitor, isBagBuy, openShop, shopBuy, type ShopVisit, suitorDesc, triggerPoint,
 } from './romance'
@@ -507,7 +507,7 @@ function beginTurn(s: GameState) {
 const promoTurns = (p: Player, job: JobDef) => (p.stats[job.key] >= (job.req[job.key] ?? 0) + 2 || job.id === 'dev' ? 4 : p.stats[job.key] < (job.req[job.key] ?? 0) ? 9 : 6)
 // 승진(승급) 시험: 그 직업 미니게임. 사람은 직접, AI는 능력치에 따른 확률 (12-14 사용자)
 function promoTest(s: GameState, p: Player, job: JobDef) {
-  const game = JOB_GAME[job.id]
+  const game = (p.jobRank >= 1 ? JOB_GAME2 : JOB_GAME)[job.id] // 첫 승진은 첫 게임, 두 번째 승진은 두 번째 게임
   log(s, p.id, `${job.boom ? '대박 기회!' : '승진 기회!'} ${job.ranks[p.jobRank + 1]} 시험`, 'info')
   if (!game) { promoResult(s, p, 1); return }
   if (p.human) { s.mini = { game, playerId: p.id, level: miniLevel(p, game), promo: true }; return }
@@ -1201,7 +1201,7 @@ function land(s: GameState, restLeft = 0) {
       // 백수(직업 없음)는 단기 알바로 보너스의 절반 (사용자 A안)
       const pay = Math.round(sc * rng.int(2, 5) * ADULT_BONUS_MULT)
       const wj = workJob(s, p)
-      if (wj && JOB_GAME[wj.id]) { startMini(s, p, JOB_GAME[wj.id], undefined, undefined, pay); break }
+      if (wj && JOB_GAME[wj.id]) { startMini(s, p, (rng.chance(0.5) && JOB_GAME2[wj.id]) || JOB_GAME[wj.id], undefined, undefined, pay); break } // 12-14: 두 게임 중 아무거나
       const half = Math.round(pay / 2)
       p.money += half
       log(s, p.id, `단기 알바 +${won(half)} (직업이 있으면 업무 칸에서 직업 미니게임을 해요)`, 'good')

@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { josa } from '../engine/josa'
 import { sfx } from '../sound'
-import { KeyHint, rand, shuffle, useGoal, useGoalText, useKeys, type Done } from './MiniGames'
+import { KeyHint, rand, shuffle, useGoal, useGoalText, useKeys } from './MiniGames'
+import { Bar, Dots, Fb, L3, LX, useClock, useRounds, type GameProps } from './jobKit'
 
 // 직업 미니게임 '오늘의 업무' (2026-11-02 사용자 B안: 직업마다 하나, 16개)
 // 결과: 0 실패, 1 성공, 2 대성공. level 0 쉬움 ~ 2 어려움 (직업 주 능력치가 높을수록 쉬움)
 
-type GameProps = { level: number; onDone: Done }
-const L3 = <T,>(level: number, a: [T, T, T]) => a[Math.max(0, Math.min(2, level))]
-// 12-04 사용자: 게임이 너무 쉬움 → 화면에서 한 단계 어렵게(level + 1, 3 = '어려움'보다 더). 성공 기준(gradeOf 등)은 L3 그대로, 속도·시간·개수는 LX
-export const LX = (level: number, a: number[]) => {
-  if (level < 3 || a.length > 3) return a[Math.max(0, Math.min(a.length - 1, level))]
-  const d = a[2] + (a[2] - a[1]) * 0.6
-  return a.every(Number.isInteger) ? Math.round(d) : Math.round(d * 1000) / 1000
-}
+export { LX } from './jobKit'
 
 export const JOB_HOW: Record<string, string> = {
   jBox: '상대가 펀치를 준비하면 펀치가 오는 반대쪽으로 피하세요. "빈틈!"이 뜨면 🥊 반격을 누르세요. 8번 나와요.',
@@ -32,67 +26,6 @@ export const JOB_HOW: Record<string, string> = {
   jLines: '대사를 잠깐 보여 줘요. 외웠다가 빈칸에 들어갈 말을 고르세요. 5번 나와요.',
   jComment: '댓글이 하나씩 올라와요. 좋은 댓글은 💗, 악플은 🚫 차단을 누르세요. 10개예요.',
   jDeal: '가게 사장이에요. 지난주 기록과 내일 요일·날씨·축제를 보고 손님 수를 짐작해 재료를 주문하세요. 남으면 버리고, 모자라면 손님을 놓쳐요. 3일, 시간 제한 없어요.',
-}
-
-// 차례대로 한 문제씩: 시간 안에 답하면 다음 문제. 다 하면 맞힌 수로 끝냄
-function useRounds(total: number, limit: number, onEnd: (right: number) => void, pause = 450) {
-  const [i, setI] = useState(0)
-  const [marks, setMarks] = useState<boolean[]>([])
-  const [fb, setFb] = useState<boolean | null>(null)
-  const marksRef = useRef<boolean[]>([])
-  const iRef = useRef(0)
-  const busy = useRef(false)
-  const endRef = useRef(onEnd)
-  endRef.current = onEnd
-  const answer = useCallback((ok: boolean) => {
-    if (busy.current || iRef.current >= total) return
-    busy.current = true
-    marksRef.current = [...marksRef.current, ok]
-    setMarks(marksRef.current)
-    setFb(ok)
-    sfx(ok ? 'pop' : 'bad')
-    setTimeout(() => {
-      busy.current = false
-      setFb(null)
-      const n = iRef.current + 1
-      iRef.current = n
-      if (n >= total) endRef.current(marksRef.current.filter(Boolean).length)
-      else setI(n)
-    }, pause)
-  }, [total, pause])
-  useEffect(() => {
-    if (!limit) return
-    const t = setTimeout(() => answer(false), limit * 1000)
-    return () => clearTimeout(t)
-  }, [i, limit, answer])
-  return { i, marks, fb, answer, right: marks.filter(Boolean).length }
-}
-
-// 시간 막대 + 진행 표시
-const Bar = ({ k, sec }: { k: number | string; sec: number }) => <i key={k} className="job-timer" style={{ animationDuration: `${sec}s` }} />
-const Dots = ({ marks, total }: { marks: boolean[]; total: number }) => (
-  <div className="job-dots">{Array.from({ length: total }, (_, k) => <span key={k} className={k < marks.length ? (marks[k] ? 'ok' : 'no') : ''} />)}</div>
-)
-const Fb = ({ fb }: { fb: boolean | null }) => (fb === null ? null : <div className={`job-fb ${fb ? 'ok' : 'no'}`}>{fb ? '⭕' : '❌'}</div>)
-
-// 시간에 따라 움직이는 게임용: 시작부터 지난 초
-function useClock(end: number, onEnd: () => void) {
-  const [t, setT] = useState(0)
-  const endRef = useRef(onEnd)
-  endRef.current = onEnd
-  useEffect(() => {
-    const t0 = performance.now()
-    let raf = 0
-    const tick = (now: number) => {
-      const s = Math.max(0, (now - t0) / 1000) // 첫 화면 시각이 시작보다 조금 앞설 수 있음
-      setT(s)
-      if (s >= end) { endRef.current(); return }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [end])
-  return t
 }
 
 // ── 운동선수: 복싱 ──
