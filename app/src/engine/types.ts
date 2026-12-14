@@ -124,6 +124,7 @@ export interface MiniState {
   level: number // 0 쉬움 ~ 2 어려움 (능력치가 높을수록 쉬움)
   stake?: number // 카지노 판돈
   pay?: number // 직업 미니게임: 업무 칸 보너스 (결과에 따라 0.5·1.5·2배)
+  promo?: boolean // 승진 시험 (12-14 사용자: 조건이 맞아도 직업 게임을 통과해야 승진)
   target?: string // 축제 거리에서 고른 상대 ('old:이름:등급' 또는 'new')
   as?: MiniId // 테마 게임이 원래 칸 게임 대신 나왔을 때: 보상은 원래 게임대로
   // 같은 칸 대결(타이밍). 2026-10-29부터 contest와 같이 모두 동시에 (results는 contest 쪽, 점수 0~100). queue는 예전 저장용
@@ -161,6 +162,7 @@ export interface Player {
   jobId: string | null
   jobRank: number // 0~2
   jobTurns: number
+  promoBoost?: boolean // 대박형: 승급 시험에 떨어지면 다음 대박 확률 2배 (12-14 사용자)
   college: boolean
   pos: number
   rollsLeft: number

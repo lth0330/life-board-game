@@ -16,7 +16,7 @@ import type {
   BagItem, ChanceCard, ChoiceOption, DiceItem, GameState, InsuranceKind, JobDef, MapTheme, MiniId, Personality, Player, SabotageCard, Sector, Settings, Stage,
   StageId, StatKey, Suitor, Tile, TvNews,
 } from './types'
-import { affinityGain, BRAIN_GAMES, CASINO, JOB_GAME, startCoop, startDuel, casinoStake, FEST_GAMES, meet, resolveRps, rpsPending, startContest, startMini } from './mini'
+import { affinityGain, aiGrade, BRAIN_GAMES, CASINO, JOB_GAME, MINI_NAMES, miniLevel, startCoop, startDuel, casinoStake, FEST_GAMES, meet, resolveRps, rpsPending, startContest, startMini } from './mini'
 import {
   agencyTurn, type Attr, bigPrice, canDate, canReunion, chancePrice, stars, dateTile, findSuitor, makeSuitor, isBagBuy, openShop, shopBuy, type ShopVisit, suitorDesc, triggerPoint,
 } from './romance'
@@ -503,6 +503,35 @@ function beginTurn(s: GameState) {
   resume(s)
 }
 
+// 승진까지 근무 차례: 핵심 능력치가 조건보다 2 넘게 높거나 개발자면 4, 조건 밑이면 9, 아니면 6
+const promoTurns = (p: Player, job: JobDef) => (p.stats[job.key] >= (job.req[job.key] ?? 0) + 2 || job.id === 'dev' ? 4 : p.stats[job.key] < (job.req[job.key] ?? 0) ? 9 : 6)
+// 승진(승급) 시험: 그 직업 미니게임. 사람은 직접, AI는 능력치에 따른 확률 (12-14 사용자)
+function promoTest(s: GameState, p: Player, job: JobDef) {
+  const game = JOB_GAME[job.id]
+  log(s, p.id, `${job.boom ? '대박 기회!' : '승진 기회!'} ${job.ranks[p.jobRank + 1]} 시험`, 'info')
+  if (!game) { promoResult(s, p, 1); return }
+  if (p.human) { s.mini = { game, playerId: p.id, level: miniLevel(p, game), promo: true }; return }
+  const grade = aiGrade(rngOf(s), miniLevel(p, game))
+  log(s, p.id, `[승진 시험: ${MINI_NAMES[game]}] ${['실패', '성공', '대성공'][grade]}`, grade ? 'good' : 'bad')
+  promoResult(s, p, grade)
+}
+export function promoResult(s: GameState, p: Player, grade: number) {
+  const job = jobOf(p)
+  if (!job || p.jobRank >= 2) return
+  if (grade >= 1) {
+    p.jobRank++
+    p.jobTurns = 0
+    p.promoBoost = false
+    shareJoy(s, p, '승진')
+    log(s, p.id, `${job.boom ? '대박!' : '승진!'} ${job.name} ${job.ranks[p.jobRank]}`, 'good')
+    s.banner = { title: job.boom ? '대박 승진!' : '승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
+    say(s, p, 'promoted')
+    return
+  }
+  if (job.boom) { p.promoBoost = true; log(s, p.id, '승급 시험 실패… 다음 대박 기회는 2배로 잘 와요', 'bad') }
+  else { p.jobTurns = Math.max(0, promoTurns(p, job) - 2); log(s, p.id, '승진 시험 실패… 2차례 뒤 다시 도전해요', 'bad') }
+}
+
 function economyTick(s: GameState, p: Player) {
   const st = stageOf(s)
   const rng = rngOf(s)
@@ -522,28 +551,14 @@ function economyTick(s: GameState, p: Player) {
     }
     p.jobTurns++
     jobPerkTick(s, p)
-    // 대박형(아이돌·배우 등): 핵심 능력치가 조건보다 높을수록 매 턴 승진 확률 (넘친 1당 3%)
+    // 대박형(아이돌·배우 등): 핵심 능력치가 조건보다 높을수록 매 턴 대박 기회 (넘친 1당 3%, 승급 시험에 떨어진 뒤엔 2배)
+    // 12-14 사용자: 기회가 와도 바로 오르지 않고 직업 게임(승급 시험)을 통과해야
     if (job.boom && p.jobRank < 2) {
       const over = p.stats[job.key] - (job.req[job.key] ?? 0)
-      if (over > 0 && rngOf(s).chance(over * 0.03)) {
-        p.jobRank++
-        shareJoy(s, p, '승진')
-        log(s, p.id, `대박! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
-        s.banner = { title: '대박 승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
-        say(s, p, 'promoted')
-      }
+      if (over > 0 && rngOf(s).chance(over * 0.03 * (p.promoBoost ? 2 : 1))) promoTest(s, p, job)
     }
-    if (!job.boom && p.jobRank < 2) {
-      const fast = p.stats[job.key] >= (job.req[job.key] ?? 0) + 2 || job.id === 'dev'
-      const slow = p.stats[job.key] < (job.req[job.key] ?? 0) // 능력치가 조건 밑으로 떨어지면 승진이 느려짐
-      if (p.jobTurns >= (fast ? 4 : slow ? 9 : 6)) {
-        p.jobRank++
-        shareJoy(s, p, '승진')
-        p.jobTurns = 0
-        log(s, p.id, `승진! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
-        say(s, p, 'promoted')
-      }
-    }
+    // 일반 직업: 근무 차례가 차면 승진 시험 (떨어지면 2차례 뒤 다시)
+    if (!job.boom && p.jobRank < 2 && p.jobTurns >= promoTurns(p, job)) promoTest(s, p, job)
   }
   savingsTick(s, p) // 적금 만기
   const aiKeep = st.id === 'middle' ? 5000 : 3000 // AI: 이만큼 남기고 적금에 (안정·가족형은 10차례, 나머지는 5차례)
@@ -1674,6 +1689,7 @@ function stopTile(s: GameState, p: Player, t: Tile) {
         p.jobRank++
         shareJoy(s, p, '승진')
         p.jobTurns = 0
+        p.promoBoost = false
         log(s, p.id, `승진 심사 통과! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
         s.banner = { title: '승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
         say(s, p, 'promoted')

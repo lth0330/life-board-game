@@ -5,7 +5,7 @@ import { STAT_NAMES, JOB_AFFINITY } from './data'
 import type { Rng } from './rng'
 import type { DuelId, GameState, MiniId, Player, StageId, StatKey, Suitor } from './types'
 import {
-  bagFull, choose, clampStat, cur, findSuitor, fortuneName, giveChance, HOUSE_AFFINITY, log, makeSuitor, nextStage,
+  bagFull, choose, clampStat, cur, findSuitor, fortuneName, jobOf, promoResult, giveChance, HOUSE_AFFINITY, log, makeSuitor, nextStage,
   randomChance, resume, rngOf, say, scaleOf, showPop, stageOf, stars, STATS, suitorDesc, TEAM_NAMES, THEME_GAME, THEME_MINI_CHANCE, won, workJob,
 } from './game'
 
@@ -149,6 +149,13 @@ export function finishMini(s: GameState, value: number, who?: number) {
   }
   const p = s.players[m.playerId]
   s.mini = null
+  if (m.promo) { // 승진 시험
+    const start = s.logCount, snap = snapOf(p)
+    promoResult(s, p, Math.max(0, Math.min(2, Math.round(value))))
+    showPop(s, p, start, 'medal', '승진 시험 결과', snap)
+    resume(s)
+    return
+  }
   if (m.duel?.queue?.length) { // 대결에서 아직 안 한 사람이 있으면 그 사람 차례 (온라인)
     const next = s.players[m.duel.queue[0]]
     s.mini = { game: m.game, playerId: next.id, level: miniLevel(next, m.game), duel: { ids: m.duel.ids, results: { ...m.duel.results, [p.id]: value }, queue: m.duel.queue.slice(1) } }
@@ -178,7 +185,7 @@ export function aiFinishMini(s: GameState) {
 }
 
 // AI 미니게임 등급: 쉬울수록 대성공이 잘 나옴
-function aiGrade(rng: Rng, level: number) {
+export function aiGrade(rng: Rng, level: number) {
   const great = [0.55, 0.32, 0.15][level] ?? 0.32
   const r = rng.next()
   return r < great ? 2 : r < great + 0.35 ? 1 : 0
@@ -369,6 +376,7 @@ export function miniGuide(s: GameState, game: MiniId | DuelId, duel: boolean, co
   else if (['firstImpression', 'rhythm', 'confess', 'dance'].includes(game) && stageOf(s).id === 'student') reward = '대성공 매력 +1·행복 +2 / 성공 매력 +1 / 실패 행복 -1'
   else if (['firstImpression', 'rhythm', 'confess', 'dance'].includes(game)) reward = '대성공 매력 +1·호감도 +30 (없으면 새 사람) / 성공 호감도 +15 / 실패 행복 -2'
   else if (CASINO.includes(game as MiniId)) reward = '대박 판돈의 2배를 더 받음 / 조금 따면 절반 / 지면 판돈을 잃어요'
+  else if (JOB_GAMES.includes(game as MiniId) && s.mini?.promo) return { stat, reward: `성공 이상이면 승진! / 실패하면 ${jobOf(s.players[s.mini.playerId])?.boom ? '다음 대박 확률이 2배' : '2차례 뒤 다시 도전'}` }
   else if (JOB_GAMES.includes(game as MiniId)) return { stat, reward: `${s.mini?.pay ? `보너스 ${won(s.mini.pay)} 기준 / ` : ''}대성공 보너스 2배·행복 +2 / 성공 1.5배 / 실패해도 절반` }
   else reward = '대성공 행복 +8 / 성공 +4 / 실패 +1'
   return { stat, reward: reward + chance }
