@@ -1866,3 +1866,4 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .dice-btn { position: relative; }
 .dice-btn.my-turn { animation: my-turn 0.45s ease-in-out 3 alternate; }
 @keyframes my-turn { to { scale: 1.08; } }
+.lab-contest { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 2px solid var(--ink); border-radius: 12px; background: #FFF4C9; padding: 8px 12px; font-weight: 700; } .lab-contest input { width: 20px; height: 20px; } .lab-contest small { font-weight: 400; color: var(--ink-soft); }
