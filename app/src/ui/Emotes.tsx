@@ -33,7 +33,7 @@ export function EmotePicker({ outfit, age, onPick, onClose }: { outfit: Outfit; 
 }
 
 // 가위바위보 손: value가 null이면 가위·바위·보가 차례로 돌아감 (고르는 중), 숫자면 그 손 (0 가위, 1 바위, 2 보)
-const HANDS = ['✌️', '✊', '🖐️']
+export const HANDS = ['✌️', '✊', '🖐️']
 export function RpsBubble({ value }: { value: number | null }) {
   const [k, setK] = useState(0)
   useEffect(() => {

@@ -1845,3 +1845,24 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .lab-text { width: 100%; min-height: 160px; font-size: 12px; border: 2px solid var(--ink); border-radius: 10px; padding: 8px; }
 /* 12-14 사용자: 메뉴 그림 폭 = 아래 버튼 폭 */
 .menu-logo .logo-art { width: 100% !important; }
+
+/* 같은 칸 가위바위보 결과 창 (12-14 사용자: 판 위 말풍선 대신 따로 창) */
+.rps-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rps-person { flex: 1 1 90px; max-width: 130px; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; padding: 8px 6px; }
+.rps-person b { font-size: 14px; }
+.rps-person em { font-style: normal; font-size: 13px; text-align: center; }
+.rps-person.win { background: #E6F7E2; } .rps-person.win em { color: #1F7A3A; font-weight: 700; }
+.rps-person.lose { background: #FDE5E2; } .rps-person.lose em { color: #C0392B; font-weight: 700; }
+.rps-person.picking { opacity: 0.6; }
+.rps-hand { font-size: 40px; line-height: 1.1; animation: rps-pop 0.35s ease-out; }
+@keyframes rps-pop { from { transform: scale(0.3); opacity: 0; } }
+.rps-people.wait { width: 100%; }
+.note-row:has(.rps-people) { flex-wrap: wrap; }
+
+/* '내 차례!' (12-14 사용자 A안): 주사위 버튼 위에 작게 + 버튼이 잠깐 통통 */
+.turn-tip { position: absolute; left: 50%; top: -16px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 16px; white-space: nowrap; pointer-events: none; z-index: 3; animation: turn-tip 2s ease forwards; }
+.turn-tip::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+@keyframes turn-tip { 0% { opacity: 0; transform: translate(-50%, 6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.dice-btn { position: relative; }
+.dice-btn.my-turn { animation: my-turn 0.45s ease-in-out 3 alternate; }
+@keyframes my-turn { to { scale: 1.08; } }

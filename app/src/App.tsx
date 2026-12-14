@@ -21,7 +21,7 @@ import { Board, FullMap } from './ui/Board'
 import { Dresser } from './ui/Dresser'
 import { LogBox } from './ui/LogBox'
 import type { ChatMsg } from './online/Online'
-import { EMOTE_COOLDOWN_MS, EMOTE_MS, EmoteBubble, EmotePicker } from './ui/Emotes'
+import { EMOTE_COOLDOWN_MS, EMOTE_MS, EmoteBubble, EmotePicker, HANDS } from './ui/Emotes'
 import { autoEmote } from './ui/emoteData'
 import { Confetti, DICE_THROW_MS, DiceThrow, StageCard } from './ui/Effects'
 import { Manual } from './ui/Manual'
@@ -399,7 +399,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const scenePlayed = useRef(new Set<string>()) // 같은 사건을 사건 창에서 보여 줬으면 배너에서 또 안 보여 줌
   const sceneSpeed = (pid: number) => (!game.players[pid].human && speed === 'fast' ? 2 : 1) // AI 차례만 게임 빠르기에 맞춤
   const sceneCast = (pid: number) => sceneMod ? sceneMod.castFor(game.players.map((q) => ({ outfit: q.outfit, age: ageOf(game, q) })), pid) : []
-  const [rpsReveal, setRpsReveal] = useState<Record<number, number> | null>(null) // 가위바위보 손 공개 중 (아래에서 씀)
+  const [rpsReveal, setRpsReveal] = useState<NonNullable<GameState['rpsShow']> | null>(null) // 가위바위보 결과 창 (아래에서 씀)
   const [suspense, setSuspense] = useState(false) // AI 미니게임 '도전 중…'
   const lastPopId = useRef(game.popup?.id ?? 0)
   // '지난 차례 뒤 일어난 일': 내 칸 사건 창이 닫힌 뒤에 보여 줌 (2026-11-02 사용자). 내 기기에서만
@@ -607,14 +607,18 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
   // 내 차례가 되면 가운데에 잠깐 '내 차례!' (2026-10-21 사용자)
   const [turnToast, setTurnToast] = useState(false)
+  const rpsSeen = useRef(game.rpsShow?.id ?? 0) // 결과 창을 띄운 가위바위보
   const toastTurn = useRef(-1)
   const toastable = myTurn && isMine(p.id) && p.human // 다른 사람 차례(관람)에는 안 뜨게
   useEffect(() => {
-    if (!toastable || game.phase !== 'roll' || game.pending || toastTurn.current === game.turn) return
+    // 12-14 사용자 A안: 다른 창(사건 창·배너·가위바위보 결과·룰렛·복권·TV·정산)이 떠 있으면 기다렸다가 다 닫힌 뒤에
+    const rpsFresh = !!game.rpsShow?.picks && game.rpsShow.id !== rpsSeen.current // 가위바위보 결과가 막 나와 창이 뜨기 직전
+    const windowOpen = popVisible || !!banner || !!rpsReveal || rpsFresh || !!wheel || !!lotto || !!tv || summaryOpen
+    if (!toastable || game.phase !== 'roll' || game.pending || windowOpen || toastTurn.current === game.turn) return
     toastTurn.current = game.turn
     setTurnToast(true)
     sfx('myTurn')
-  }, [toastable, game.phase, game.pending, game.turn])
+  }, [toastable, game.phase, game.pending, game.turn, popVisible, banner, rpsReveal, wheel, lotto, tv, summaryOpen])
   // 켜지면 2초 뒤 꼭 끔 (예전엔 2초 안에 상태가 바뀌면 끄기가 취소돼, 큰 사건 알림 뒤에 '내 차례!'가 다시 떴음. 결산 화면 위에도, 2026-11-29)
   useEffect(() => {
     if (!turnToast) return
@@ -627,15 +631,15 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   // 동시에 하는 가위바위보: 아직 안 고른 사람 중 이 기기 사람 (2026-10-29)
   const rpsData = game.pending?.type === 'rps' ? (game.pending.data as { sim?: boolean; queue?: number[] } | undefined) : undefined
   const rpsMine = rpsData?.sim ? rpsData.queue?.find((i) => isMine(i)) : undefined
+  // 12-14 사용자: 판 위 말풍선으로 손을 보여 주지 말고 결과까지 따로 창에서 → 다 고르면 결과 창 (비기면 2.5초 뒤 다시 고르기, 승부가 나면 '확인' 또는 6초)
   useEffect(() => {
     if (!rps?.picks) return
-    setRpsReveal(rps.picks)
-    const t = setTimeout(() => setRpsReveal(null), 2800)
+    rpsSeen.current = rps.id
+    setRpsReveal(rps)
+    const t = setTimeout(() => setRpsReveal(null), rps.outcome ? 6000 : 2500)
     return () => clearTimeout(t)
   }, [rps?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const hands: Record<number, number | null> = rps && !rps.picks && game.pending?.type === 'rps'
-    ? Object.fromEntries(rps.ids.map((i) => [i, null]))
-    : rpsReveal ?? {}
+  const hands: Record<number, number | null> = {}
 
   // ── 표정 말풍선 ──
   const [emotes, setEmotes] = useState<Record<number, Expr>>({})
@@ -818,7 +822,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       <div className="controls">
         <button className="mid" onClick={() => setSheet('cards')}>가방{bagOf(sheetP).length ? <em>{bagOf(sheetP).length}</em> : null}</button>
-        <button className={`dice-btn${spinning ? ' spinning' : ''}`} disabled={!myTurn && !spinning} onClick={doRoll}>
+        <button className={`dice-btn${spinning ? ' spinning' : ''}${turnToast && !spinning ? ' my-turn' : ''}`} disabled={!myTurn && !spinning} onClick={doRoll}>
+          {/* 12-14 사용자 A안: '내 차례!'는 화면 가운데 큰 상자 대신 주사위 버튼 위 작은 표 (창·캐릭터를 가리지 않게) */}
+          {turnToast && !spinning && game.phase !== 'gameover' && <span className="turn-tip jua" role="status">{online || game.players.filter((q) => q.human).length <= 1 ? '내 차례!' : `${p.name} 차례!`}</span>}
           {spinning ? <span>멈추기!</span> : onCampus ? <span>대학<br />생활</span> : <span>주사위<br />던지기</span>}
         </button>
         <button className="mid" onClick={() => setSheet('finance')}>재테크</button>
@@ -831,8 +837,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {pending && pendingDown && (
         <button className="pending-reopen jua" onClick={() => setPendingDown(false)}>▲ {pending.title} · 선택 창 다시 열기</button>
       )}
-      {pending && !pendingDown && (
-        <div className={`sheet-backdrop${pending.type === 'rps' ? ' see-board' : ''}${isMine(pending.playerId) && game.players[pending.playerId].human ? '' : ' watch-pick'}`}>
+      {pending && !pendingDown && !(pending.type === 'rps' && rpsReveal) && (
+        <div className={`sheet-backdrop${isMine(pending.playerId) && game.players[pending.playerId].human ? '' : ' watch-pick'}`}>
           <div className="sheet decision">
             <button className="pending-down" onClick={() => setPendingDown(true)} aria-label="선택 창 잠깐 내리기">▼ 잠깐 내리기</button>
             <EventArt type={pending.type} />
@@ -843,7 +849,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
             {(rpsData?.sim ? rpsMine === undefined || emoteId !== undefined : !isMine(pending.playerId) || emoteId !== undefined) && (
               <div className="note-row">
                 {rpsData?.sim
-                  ? (rpsMine !== undefined ? <span className="note-spacer" /> : <p className="note">{(rpsData.queue ?? []).map((i) => game.players[i].name).join(', ')}님이 고르는 중…</p>)
+                  ? (rpsMine !== undefined ? <span className="note-spacer" /> : <RpsWait game={game} ids={(pending.data as { ids: number[] }).ids} queue={rpsData.queue ?? []} />)
                   : isMine(pending.playerId) ? <span className="note-spacer" /> : <p className="note">{game.players[pending.playerId].name}{game.players[pending.playerId].human ? '님이' : '(AI)가'} 고르는 중…</p>}
                 {emoteId !== undefined && (
                   <button className="emote-btn-inline" aria-label="표정" disabled={cooling} onClick={() => setPicker(true)}>
@@ -867,6 +873,28 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {rpsReveal && rpsReveal.picks && (
+        <div className="sheet-backdrop" onClick={() => rpsReveal.outcome && setRpsReveal(null)}>
+          <div className="sheet decision rps-result" onClick={(e) => e.stopPropagation()}>
+            <h2 className="jua">{rpsReveal.outcome ? '가위바위보 결과' : '비겼어요! 한 번 더'}</h2>
+            <div className="rps-people">
+              {rpsReveal.ids.map((i) => {
+                const q = game.players[i], o = rpsReveal.outcome?.[i] ?? '비김'
+                return (
+                  <div key={i} className={`rps-person ${o.startsWith('이김') ? 'win' : o.startsWith('짐') ? 'lose' : 'draw'}`}>
+                    <Character outfit={q.outfit} age={ageOf(game, q)} expr={o.startsWith('이김') ? 'happy' : o.startsWith('짐') ? 'sad' : undefined} size={46} crop="head" />
+                    <b>{q.name}</b>
+                    <span className="rps-hand" aria-label={['가위', '바위', '보'][rpsReveal.picks![i]]}>{HANDS[rpsReveal.picks![i]]}</span>
+                    <em>{o}</em>
+                  </div>
+                )
+              })}
+            </div>
+            {rpsReveal.outcome && <button className="wide big" onClick={() => setRpsReveal(null)}>확인</button>}
           </div>
         </div>
       )}
@@ -964,7 +992,6 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {sheet === 'manual' && <Manual onClose={() => setSheet(null)} />}
 
 
-      {turnToast && !banner && game.phase !== 'gameover' && <div className="turn-toast jua" role="status">{online || game.players.filter((q) => q.human).length <= 1 ? '내 차례!' : `${p.name} 차례!`}</div>}
       {stageBanner && <StageCard title={banner.title} text={banner.text} />}
       {banner && !busy && !stageBanner && (
         <div className={`banner b-${banner.tone}${banner.title.startsWith('복권') ? ' b-lottery' : ''}`} role="status">
@@ -1034,6 +1061,24 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {game.phase === 'gameover' && !busy && <GameOver s={game} onMenu={onQuit} onNew={onNew}
         extra={saving && !online ? <RankSubmit s={game} login={saving === 'account'} onShow={() => setRankOpen(true)} /> : undefined} />}
       {rankOpen && <RankBoard onClose={() => setRankOpen(false)} />}
+    </div>
+  )
+}
+
+// 같은 칸 가위바위보: 다른 사람이 고르는 동안 사람마다 골랐는지 (무엇을 냈는지는 다 고른 뒤 결과 창에서, 12-14 사용자)
+function RpsWait({ game, ids, queue }: { game: GameState; ids: number[]; queue: number[] }) {
+  return (
+    <div className="rps-people wait">
+      {ids.map((i) => {
+        const q = game.players[i], waiting = queue.includes(i)
+        return (
+          <div key={i} className={`rps-person${waiting ? ' picking' : ''}`}>
+            <Character outfit={q.outfit} age={ageOf(game, q)} size={40} crop="head" />
+            <b>{q.name}</b>
+            <em>{waiting ? '고르는 중…' : '✔ 골랐어요'}</em>
+          </div>
+        )
+      })}
     </div>
   )
 }

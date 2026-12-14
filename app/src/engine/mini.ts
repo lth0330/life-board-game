@@ -601,9 +601,12 @@ function resolveDuel(s: GameState, game: DuelId, ids: number[], res: Record<numb
     for (const w of winners) w.happy += 2
     log(s, null, `${MINI_NAMES[game]}: ${winners.map((w) => w.name).join(', ')} 승! 행복 +2 / ${losers.map((l) => l.name).join(', ')} 행복 -1`, 'info')
   } else if (game === 'rps') {
-    for (const l of losers) { const k = rng.pick(STATS); l.stats[k] = clampStat(l.stats[k] - 1); log(s, l.id, `가위바위보 패배: ${STAT_NAMES[k]} -1`, 'bad') }
+    // 12-14 사용자: 결과를 판 위 말풍선 대신 창에서 → 사람마다 무엇이 바뀌었는지 같이 적어 둠
+    const outcome: Record<number, string> = Object.fromEntries(ids.map((i) => [i, '비김']))
+    for (const l of losers) { const k = rng.pick(STATS); l.stats[k] = clampStat(l.stats[k] - 1); log(s, l.id, `가위바위보 패배: ${STAT_NAMES[k]} -1`, 'bad'); outcome[l.id] = `짐 · ${STAT_NAMES[k]} -1` }
     const k = rng.pick(STATS)
-    for (const w of winners) { w.stats[k] = clampStat(w.stats[k] + 1); log(s, w.id, `가위바위보 승리: ${STAT_NAMES[k]} +1`, 'good') }
+    for (const w of winners) { w.stats[k] = clampStat(w.stats[k] + 1); log(s, w.id, `가위바위보 승리: ${STAT_NAMES[k]} +1`, 'good'); outcome[w.id] = `이김 · ${STAT_NAMES[k]} +1` }
+    if (s.rpsShow) s.rpsShow.outcome = outcome
   } else {
     const loss = DUEL_STAKE[stageOf(s).id] ?? scaleOf(s)
     let pot = 0

@@ -2321,7 +2321,7 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
   }
 }
 // 결과 창을 따로 안 띄우는 선택 (갈림길·상점처럼 다음 화면이 바로 이어지는 것)
-const NO_RESULT_POP = new Set(['fork', 'shop', 'shopCoupon', 'agencyAttr', 'afterRoll', 'retake', 'casinoStake', 'festTarget', 'sabotageTarget', 'cardSwap', 'bagFull', 'shopDiscard', 'meetChoice'])
+const NO_RESULT_POP = new Set(['fork', 'shop', 'shopCoupon', 'agencyAttr', 'afterRoll', 'retake', 'casinoStake', 'festTarget', 'sabotageTarget', 'cardSwap', 'bagFull', 'shopDiscard', 'meetChoice', 'rps']) // rps: 12-14부터 결과를 가위바위보 결과 창에서 보여 줌
 const TYPE_POP_ART: Record<string, string> = { cityFund: 'money', visit: 'grow', reunion: 'heart', wallet: 'money', happyPick: 'rest', date: 'heart', marriage: 'heart', growPick: 'grow', job: 'money', invest: 'money' }
 
 // ───────── 차례 전에 하는 행동 (재테크·카드) ─────────
