@@ -30,8 +30,8 @@ export const MINI_NAMES: Record<MiniId | DuelId, string> = {
   snap: '사진 찍기', pack: '짐 싸기', photo: '여행 코스 기억',
   leaves: '낙엽 잡기', snowball: '눈싸움', flower: '꽃 심기', melon: '수박 깨기', butterfly: '나비 잡기', watergun: '물총 싸움',
   dice: '주사위 대결', rps: '가위바위보', timing: '타이밍 멈추기',
-  jBox: '복싱', jTactic: '작전판', jSuspect: '범인 찾기', jFire: '불 끄기', jCpr: '심폐소생술', jLab: '색 실험', jBurger: '주문 만들기', jStamp: '결재 도장',
-  jTicket: '번호표', jGrade: '채점', jBug: '버그 잡기', jObjection: '이의 있음!', jIdol: '하이라이트 파트', jLines: '대사 외우기', jComment: '댓글 관리', jDeal: '협상',
+  jBox: '복싱', jTactic: '작전판', jSuspect: '범인 찾기', jFire: '불 끄기', jCpr: '심폐소생술', jLab: '눈금 실험', jBurger: '주문 만들기', jStamp: '서류 결재',
+  jTicket: '민원 창구', jGrade: '수업 관리', jBug: '로봇 코딩', jObjection: '이의 있음!', jIdol: '엔딩 요정', jLines: '대사 외우기', jComment: '댓글 관리', jDeal: '가게 운영',
 }
 // 직업 → 오늘의 업무 미니게임 (2026-11-02 사용자 B안: 직업마다 하나)
 export const JOB_GAME: Record<string, MiniId> = {
