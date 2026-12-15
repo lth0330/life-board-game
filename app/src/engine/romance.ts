@@ -111,6 +111,13 @@ export function agencyTurn(s: GameState, p: Player) {
 }
 
 const ATTR_NAMES: Record<Attr, string> = { looks: '외모', wealth: '재력', fame: '명성', kindness: '성격' }
+// 가입할 때 보이는 좋은 점·나쁜 점 (12-15 사용자). 숫자는 kids.ts familyTick·위 makeSuitor와 같게
+const ATTR_DESC: Record<Attr, string> = {
+  looks: '👍 결혼할 때 행복 보너스, 가끔 행복 +2\n👎 바람기·명품 중독이 잘 붙어요',
+  wealth: '👍 매 차례 재력 × 12만, 가끔 집안에서 큰돈\n👎 없어요',
+  fame: '👍 가끔 방송 수입, 7 이상이면 직업 조건 1 낮아짐\n👎 스캔들(행복 -4, 주가 하락), 도박증·술고래·바람기가 잘 붙어요',
+  kindness: '👍 가끔 행복 +2, 7 이상이면 매 차례 행복 +1\n👎 없어요 (낮으면 부부 싸움)',
+}
 
 // 집·차 값 (쿠폰을 쓰는지에 따라). 대출 끼고 사기는 계약금
 export function bigPrice(s: GameState, p: Player, id: string, coupon: boolean) {
@@ -162,7 +169,7 @@ export function shopBuy(s: GameState, p: Player, optionId: string, useCoupon: bo
     const vip = optionId === 'agency1'
     s.pending = {
       type: 'agencyAttr', playerId: p.id, title: `소개팅 회사 ${vip ? 'VIP' : '일반'} 가입`, text: '어떤 사람을 소개받고 싶나요?',
-      options: [...(Object.keys(ATTR_NAMES) as Attr[]).map((a) => ({ id: a, label: `${ATTR_NAMES[a]} 높은 사람` })), { id: 'none', label: '상관없음' }],
+      options: [...(Object.keys(ATTR_NAMES) as Attr[]).map((a) => ({ id: a, label: `${ATTR_NAMES[a]} 높은 사람`, desc: ATTR_DESC[a] })), { id: 'none', label: '상관없음', desc: '네 가지 중 하나가 무작위로 조금 높아요' }],
       data: { vip, visit: after },
     }
   } else if (optionId === 'chance') {
@@ -215,7 +222,7 @@ export function openShop(s: GameState, p: Player, visit: ShopVisit = { big: fals
   }
   if (!p.pet?.alive) opts.push({ id: 'pet', label: '반려동물 데려오기', desc: `${won(50)} · 매 턴 행복 +1, 사료값이 들어요`, disabled: p.money < 50 })
   if (canReunion(s, p) && !visit.reunion) opts.push({ id: 'reunion', label: '💌 다시 만나기 카드 사기', desc: `${won(chancePrice(s))} · 상점에 들를 때마다 1장만 · 만난 적 있는 사람과 다시 데이트해 호감도를 올려요(데이트 칸보다 10% 덜) · 원할 때 써요 · 결혼하거나 중년 결혼식장을 지나면 없어지고 반값을 돌려받아요${fullNote}`, disabled: p.money < chancePrice(s) })
-  opts.push({ id: 'chance', label: '찬스 카드 사기', desc: `${won(chancePrice(s))} · 다시 굴리기·방해 막기·행운 부적·할인 쿠폰 중 하나${fullNote}`, disabled: p.money < chancePrice(s) })
+  opts.push({ id: 'chance', label: '찬스 카드 사기', desc: `${won(chancePrice(s))} · 다시 굴리기·방해 막기·행운 부적·할인 쿠폰 중 무작위로 하나${fullNote}`, disabled: p.money < chancePrice(s) })
   for (const k of Object.keys(DICE_ITEMS) as DiceItem[]) {
     const d = DICE_ITEMS[k]
     opts.push({ id: `dice_${k}`, label: `${d.name} 사기`, desc: `${won(d.price)} · ${d.desc} · 1번 쓰면 끝${fullNote}`, disabled: p.money < d.price })

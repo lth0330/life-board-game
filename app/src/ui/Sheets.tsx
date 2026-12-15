@@ -3,11 +3,11 @@ import { useState, type ReactNode } from 'react'
 import { Character } from '../art/Character'
 import { Trophy } from '../art/More'
 import { LottoBall } from '../art/Draw'
-import { BAG_MAX, CARS, DICE_ITEMS, HOUSE_RULES, HOUSES, INSURANCE, JOB_PROS_CONS, JOBS, KIDS, MEDALS, SAVINGS_FEE, SAVINGS_PLANS, SECTORS } from '../engine/data'
+import { BAG_MAX, CARS, CHANCE_DESC, DICE_ITEMS, HOUSE_RULES, HOUSES, INSURANCE, JOB_PROS_CONS, JOBS, KIDS, MEDALS, SAVINGS_FEE, SAVINGS_PLANS, SECTORS, STAT_NAMES } from '../engine/data'
 import {
   ageOf, AWARD_POINTS, awardsOf, canBankLoan, canBorrowFrom, loanCap, LOAN_RATE, LOAN_TURNS, fortuneName, friendDebt, houseValue, isAdultStage, jobOf, kidAllowance, LOAN_RATES, loanLimit, loanTotal, salaryOf, scoreOf,
   stageOf, stars, stocksValue, teamTotals, TEAM_COLORS, TEAM_NAMES, sameTeam,
-  myStakes, lotteryMult, lotteryPrice, LOTTERY_PRIZES, lottoHint, LOTTO_MAX, bagOf, bagKind, bagName, bagLabel, BAG_KIND_NAME, spouseEachTurn,
+  myStakes, lotteryMult, lotteryPrice, LOTTERY_PRIZES, lottoHint, LOTTO_MAX, bagOf, bagKind, bagName, bagLabel, BAG_KIND_NAME, spouseEachTurn, promoInfo,
 } from '../engine/game'
 import type { DiceItem, GameState, InsuranceKind, Player, SabotageCard, Sector } from '../engine/types'
 import { playerLine, won } from './format'
@@ -288,7 +288,7 @@ export function FinanceSheet(f: FinanceProps) {
 
 // 가방 (2026-11-02 사용자): 찬스·방해·💌 카드와 주사위 아이템을 합쳐 3칸
 const BAG_HELP: Record<string, string> = {
-  reroll: '주사위를 던진 뒤 다시 굴릴지 물어봐요.', block: '방해를 받으면 저절로 막아요.', coupon: '상점에서 집·차를 살 때 30% 할인(최대 집 1,000만·차 500만). 쓸지 물어봐요.', charm: '3턴 동안 운세가 한 단계 올라가요.',
+  ...CHANCE_DESC,
   rumor: '상대 행복을 깎아요.', stockRumor: '상대가 가장 많이 가진 주식값을 떨어뜨려요.', love: '상대가 가장 좋아하는 사람의 호감도를 깎아요.', lawsuit: '상대와 법적 공방을 벌여요.',
   reunion: '만난 사람과 다시 데이트해 호감도↑. 결혼하거나 중년 결혼식장을 지나면 반값을 돌려받고 없어져요.',
 }
@@ -490,6 +490,7 @@ export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClos
   // 직업 특성: 일하는 동안만 (노년엔 은퇴, 학생 때는 없음)
   const working = isAdultStage(s) && stageOf(s).id !== 'old'
   const traits = working ? JOB_PROS_CONS[job ? job.id : 'none'] : undefined
+  const promo = promoInfo(s, p)
   const sp = p.spouse
   const debt = p.loans.reduce((a, l) => a + l.amount, 0) // 주택담보대출 포함
   const fDebt = friendDebt(s, p)
@@ -509,6 +510,13 @@ export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClos
           <b>{job ? job.name : '백수'} 특성</b>
           <div>👍 {traits[0]}</div>
           <div>👎 {traits[1]}</div>
+        </div>
+      )}
+      {promo && (
+        <div className="note">
+          📈 {'turns' in promo ? (promo.turns <= 1 ? <><b>다음 차례</b>에 승진 시험이 와요</> : <>승진 시험까지 <b>{promo.turns}차례</b></>)
+            : promo.chance > 0 ? <>승진 시험 기회: 차례마다 <b>{promo.chance}%</b></>
+              : <>{STAT_NAMES[promo.key]} <b>{promo.need}</b>부터 승진 시험 기회가 와요</>}
         </div>
       )}
       <FundCard p={p} />

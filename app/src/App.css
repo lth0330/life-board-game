@@ -1337,7 +1337,7 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .sheet.mini.theme-job { background: linear-gradient(#e3eefc, #fdf6e8 70%); }
 .job-art { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .job-art span { font-size: 64px; line-height: 1.1; }
-.job-art b { font-size: 15px; color: var(--ink-soft); }
+.job-art b { font-size: 15px; white-space: nowrap; color: var(--ink-soft); }
 .job-timer { display: block; height: 6px; border-radius: 3px; background: #F2A23A; transform-origin: left; animation: job-bar linear forwards; }
 @keyframes job-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .job-dots { display: flex; justify-content: center; gap: 6px; }
@@ -1606,6 +1606,7 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
   .watch-card.done .watch-scene { display: none; } /* 끝난 사람은 결과만 (칸이 커지지 않게) */
   .watch-card.live .watch-status { display: none; } /* 하는 중엔 작은 장면 글자가 같은 걸 알려 줌 */
   .mini-wrap .mini-art { width: 64px; height: 54px; margin-top: -10px; }
+  .mini-wrap .job-art span { font-size: 34px; } .mini-wrap .job-art b { font-size: 14px; } /* 12-15: 폰에서 글자가 아래 버튼에 겹침 */
   .mini-wrap > .sheet.mini { padding: 12px 14px 14px; gap: 8px; }
   .mini-wrap .mini-body { gap: 8px; }
   .mini-wrap .dance-stage { min-height: 96px; gap: 4px; }
@@ -1861,9 +1862,9 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .note-row:has(.rps-people) { flex-wrap: wrap; }
 
 /* '내 차례!' (12-14 사용자 A안): 주사위 버튼 위에 작게 + 버튼이 잠깐 통통 */
-.turn-tip { position: absolute; left: 50%; top: -16px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: 16px; white-space: nowrap; pointer-events: none; z-index: 3; animation: turn-tip 2s ease forwards; }
+.turn-tip { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); padding: 4px 16px; border-radius: 14px; background: var(--ink); color: var(--paper); font-size: 22px; white-space: nowrap; pointer-events: none; z-index: 3; animation: turn-tip 0.25s ease; }
 .turn-tip::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
-@keyframes turn-tip { 0% { opacity: 0; transform: translate(-50%, 6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes turn-tip { 0% { opacity: 0; transform: translate(-50%, 6px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
 .dice-btn { position: relative; }
 .dice-btn.my-turn { animation: my-turn 0.45s ease-in-out 3 alternate; }
 @keyframes my-turn { to { scale: 1.08; } }
@@ -2105,3 +2106,20 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .hire-apps button.used { opacity: 0.45; }
 .hire-apps span { font-size: 12px; } .hire-apps u { text-decoration: none; color: #2A2118; } .hire-apps i { font-style: normal; color: #D8D0C0; }
 @keyframes jg2shake { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+/* 찬스 카드 얻음 (12-15 사용자): 뒷면 → 뒤집혀서 무엇인지 */
+.card-reveal { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; background: rgba(42, 33, 24, 0.6); }
+.card-reveal h2 { margin: 0; color: #fff; font-size: 24px; }
+.card-flip { width: min(240px, 70vw); aspect-ratio: 5 / 7; perspective: 900px; }
+.card-flip > div { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: card-flip 1.1s 0.35s ease-in-out both; }
+.card-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; border: 4px solid var(--ink); border-radius: 20px; text-align: center; word-break: keep-all; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card-face.back { background: #E2B85C; transform: rotateY(180deg); font-size: 80px; color: #fff; }
+.card-face.front { background: #FFF6DC; color: var(--ink); }
+.card-face.front i { font-style: normal; font-size: 76px; line-height: 1.1; }
+.card-face.front b { font-size: 25px; }
+.card-face.front p { margin: 0; font-size: 15px; line-height: 1.45; }
+.card-reveal .wide { width: min(240px, 70vw); }
+@keyframes card-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .card-flip > div { animation: none; } }
+.practice-quit { display: block; margin: 10px auto 0; }
+.promo-notice { text-align: center; } .promo-notice p { margin: 0; } .promo-notice > b { font-size: 22px; }

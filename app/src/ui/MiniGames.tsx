@@ -22,6 +22,7 @@ interface Props {
   mini: MiniState
   onFinish: (value: number) => void
   guide: { stat: string; reward: string } // 설명서: 무엇이 쉽게 해 주나, 보상
+  promo?: { job: string; from: string; to: string; boom: boolean } // 승진 시험이면 먼저 안내
   practiceLimit: number // 연습 횟수 (혼자 무제한, 온라인 3번)
   outfit?: Outfit // 이 미니게임을 하는 사람 옷차림 (춤 동작·달리기·공 던지기 그림)
   age?: number
@@ -100,9 +101,9 @@ const MINI_THEME: Record<string, string> = {
 }
 const THEME_LANDMARK: Record<string, string> = { sport: '운동회', brain: '두뇌 올림피아드', fest: '축제 거리', casino: '카지노', travel: '세계일주' }
 
-export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAULT_OUTFIT, age, contest, onView, ready, watch }: Props) {
+export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAULT_OUTFIT, age, contest, onView, ready, watch, promo }: Props) {
   // 시작 화면(설명서·연습·시작) → 연습이면 결과를 보여 주고 다시 시작 화면, 시작이면 진짜 결과
-  const [mode, setMode] = useState<'intro' | 'help' | 'practice' | 'real'>('intro')
+  const [mode, setMode] = useState<'notice' | 'intro' | 'help' | 'practice' | 'real'>(promo ? 'notice' : 'intro') // notice: 승진 시험 안내 (12-15 사용자: 왜 떴는지 모르겠음)
   const [practiced, setPracticed] = useState(0)
   const [round, setRound] = useState(0) // 게임을 새로 시작할 때마다 바꿔서 처음부터 다시 그림
   const [practiceResult, setPracticeResult] = useState<number | null>(null)
@@ -118,7 +119,7 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
   const [goalText, setGoalText] = useState('')
   const [info, setInfo] = useState('')
   const done = useCallback((v: number, why?: string) => {
-    if (doneRound.current === roundRef.current) return
+    if (doneRound.current === roundRef.current || (modeRef.current !== 'practice' && modeRef.current !== 'real')) return
     doneRound.current = roundRef.current
     setInfo(why ?? '')
     sfx(isDuelRef.current ? (v >= 50 ? 'win' : 'lose') : v >= 1 ? 'win' : 'lose')
@@ -152,6 +153,8 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
   useEffect(() => { if (result !== null) sendView({ ...lastView.current, phase: 'done', practice: false }, true) }, [result, sendView])
   const resultText = (v: number) => (isDuel ? `${v}점!` : v % 1 ? `${Math.round((v - Math.floor(v)) * 200)}% 맞혔어요!` : ['아쉬워요', '성공!', '대성공!'][v])
   const play = (m: 'practice' | 'real') => { setPracticeResult(null); setInfo(''); setGoalText(''); setRound((r) => r + 1); setMode(m) }
+  // 연습 그만하기 (12-15 사용자): 남은 타이머가 결과를 보내도 안 받게 이 판은 끝난 것으로
+  const quitPractice = () => { doneRound.current = roundRef.current; setPracticeResult(null); setInfo(''); setGoalText(''); setMode('intro') }
   // 모두 준비되면 3·2·1 (연습 중이었어도 멈추고)
   const [count, setCount] = useState<number | null>(null)
   const go = !!ready?.go
@@ -218,6 +221,14 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
         </div>
         {contest && <p className="note jua">{contest}</p>}
         {mini.stake ? <p className="note">판돈 {mini.stake.toLocaleString('ko-KR')}만</p> : null}
+        {mode === 'notice' && promo && (
+          <div className="mini-intro promo-notice">
+            <b className="jua">📈 승진 시험이 왔어요!</b>
+            <p>{promo.job} <b>{promo.from} → {promo.to}</b></p>
+            <p className="muted">{promo.boom ? '능력을 눈여겨본 사람이 큰 기회를 줬어요.' : '그동안 열심히 일해서 기회가 왔어요.'}<br />성공하면 승진, 실패하면 {promo.boom ? '다음 기회가 2배로 잘 와요.' : '2차례 뒤에 다시 도전해요.'}</p>
+            <button className="wide big" onClick={() => setMode('intro')}>시험 보러 가기</button>
+          </div>
+        )}
         {mode === 'intro' && count !== null && <div className="mini-count jua" key={count}>{count}</div>}
         {mode === 'intro' && count === null && (
           <div className="mini-intro">
@@ -239,7 +250,7 @@ export function MiniGame({ mini, onFinish, guide, practiceLimit, outfit = DEFAUL
           </div>
         )}
         {mode === 'practice' && (practiceResult === null
-          ? <><div className="practice-tag">연습 중 · 결과는 보상에 들어가지 않아요</div>{goalText && <p className="mini-goal">🎯 {goalText}</p>}<div key={round}><GoalCtx.Provider value={setGoalText}>{body}</GoalCtx.Provider></div></>
+          ? <><div className="practice-tag">연습 중 · 결과는 보상에 들어가지 않아요</div>{goalText && <p className="mini-goal">🎯 {goalText}</p>}<div key={round}><GoalCtx.Provider value={setGoalText}>{body}</GoalCtx.Provider></div><button className="ghost-btn practice-quit" onClick={quitPractice}>연습 그만하기</button></>
           : (
             <div className="mini-result">
               <span className="practice-tag">연습 결과</span>

@@ -276,6 +276,7 @@ export interface GameState {
     raw?: string; chips?: { t: string; good: boolean }[] // 12-03: text는 핵심만 줄인 글, raw는 원래 기록, chips는 바뀐 돈·행복·능력치 등
     rows?: { id: number; name: string; res: string; prize: string; rank: number }[] } | null // 대회 결과 표 (12-03)
   news?: { id: number; art: string; title: string; text: string; tone: 'good' | 'bad' | 'info'; playerId: number } | null // '지난 차례 뒤 일어난 일' 창 (칸 사건 창 뒤에 뜸)
+  cardGot?: { id: number; playerId: number; card: ChanceCard } | null // 찬스 카드를 얻음: 받은 사람 화면에 카드가 뒤집히는 창 (12-15)
   stockPrev: Record<Sector, number>
   summary?: string | null
   // TV 속보 (12-11): 한 바퀴 끝에 크게 움직인 주식 뉴스(35% 넘게, 청년·중년)와 집값 급등·폭락. 복권 추첨 다음에 모두에게

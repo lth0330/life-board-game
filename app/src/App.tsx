@@ -4,7 +4,7 @@ import { Character, type Expr } from './art/Character'
 import { aiStep } from './engine/ai'
 import { CARS, DICE_ITEMS, MINI_PRACTICE_LIMIT } from './engine/data'
 import {
-  ageOf, turnIncome, loanTotal, canAct, canUseCar, createGame, cur, fortuneName, miniGuide, canSeekJob, canReunion, has, diceIn, bagOf, stageOf, contestName, miniLevel, contestReady,
+  ageOf, jobOf, turnIncome, loanTotal, canAct, canUseCar, createGame, cur, fortuneName, miniGuide, canSeekJob, canReunion, has, diceIn, bagOf, stageOf, contestName, miniLevel, contestReady,
 } from './engine/game'
 import { applyOp, type Op } from './engine/ops'
 import { DEFAULT_OUTFIT, type Outfit } from './engine/outfit'
@@ -23,6 +23,7 @@ import { LogBox } from './ui/LogBox'
 import type { ChatMsg } from './online/Online'
 import { EMOTE_COOLDOWN_MS, EMOTE_MS, EmoteBubble, EmotePicker, HANDS } from './ui/Emotes'
 import { autoEmote } from './ui/emoteData'
+import { CardReveal } from './ui/CardReveal'
 import { Confetti, DICE_THROW_MS, DiceThrow, StageCard } from './ui/Effects'
 import { Manual } from './ui/Manual'
 import type { MiniView } from './ui/miniView'
@@ -78,6 +79,12 @@ function LoanLine({ p }: { p: GameState['players'][number] }) {
   )
 }
 const CELEBRATE = ['결혼!', '복권 1등!', '복권 2등!', '아기 탄생', '수능 상위권!', '게임 끝!', '회사 성장!', '감독 도전 성공!', '자녀 대성공!', '금메달!', '은메달!', '동메달!', '육순 잔치', '칠순 잔치']
+
+// 승진 시험 안내에 쓸 직업·직급
+function promoOf(s: GameState) {
+  const q = s.mini?.promo ? s.players[s.mini.playerId] : null, job = q && jobOf(q)
+  return q && job ? { job: job.name, from: job.ranks[q.jobRank], to: job.ranks[q.jobRank + 1], boom: job.boom } : undefined
+}
 
 type Screen = 'title' | 'auth' | 'menu' | 'setup' | 'play' | 'online' | 'admin' | 'nick'
 // 구글 로그인에서 돌아온 주소 (?code=…&state=… 또는 ?error=…)
@@ -491,7 +498,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   useEffect(() => { setShopCat(null) }, [game.pending])
 
   // 차례가 넘어가도 방금 움직인 사람을 1.2초 더 보여 줌 (팝업·걷기가 끝난 뒤)
-  const [banner, setBanner] = useState(game.banner)
+  // turn: 알림이 생긴 차례. 장면을 봤는지는 이 차례로 기억 (12-15: 지금 차례로 기억해서 차례가 넘어가면 출산 장면이 또 나왔음)
+  const [banner, setBanner] = useState(game.banner && { ...game.banner, turn: game.turn })
   const [hold, setHold] = useState<number | null>(null)
   const curIdx = game.current
   const prevCur = useRef(curIdx)
@@ -506,12 +514,20 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     return () => clearTimeout(t)
   }, [hold, walking, diceShow, popBlocks])
 
-  const baseBusy = rolling || awaitDice || remoteRoll || diceShow !== null || walking || popBlocks || hold !== null || summaryOpen || wheel !== null || wheelWaiting || lotto !== null || lottoWaiting || tv !== null || tvWaiting
+  // 찬스 카드를 얻으면 무엇인지 카드를 뒤집어 보여 줌 (12-15 사용자). 받은 사람 화면에만, 사건 창이 닫힌 뒤
+  const [cardSeen, setCardSeen] = useState(game.cardGot?.id ?? 0)
+  const newCard = game.cardGot && game.cardGot.id !== cardSeen && isMine(game.cardGot.playerId) && game.players[game.cardGot.playerId].human ? game.cardGot : null
+  // 사건 창·주사위가 막 와서 아직 안 뜬 순간에도 기다림 (카드가 한 번 깜빡이지 않게)
+  const popFresh = (!!game.popup && game.popup.id !== lastPopId.current) || (!!game.dice && game.dice.id !== lastDiceId.current)
+  const cardVisible = !!newCard && !popFresh && !rolling && !awaitDice && !remoteRoll && diceShow === null && !walking && !popBlocks && !rpsReveal && wheel === null && !wheelWaiting && lotto === null && !lottoWaiting && tv === null && !tvWaiting && !summaryOpen
+  const newCardId = newCard?.id
+  const closeCard = useCallback(() => { if (newCardId !== undefined) setCardSeen(newCardId) }, [newCardId])
+  const baseBusy = !!newCard || rolling || awaitDice || remoteRoll || diceShow !== null || walking || popBlocks || hold !== null || summaryOpen || wheel !== null || wheelWaiting || lotto !== null || lottoWaiting || tv !== null || tvWaiting
   // 큰 사건 배너(결혼·아기·집·복권·승진·졸업)에 장면: 사건 창에서 이미 보여 줬으면 보통 배너. 장면이 도는 동안은 게임을 멈춤
   const bannerPid = banner ? game.players.filter((q) => banner.text.startsWith(q.name)).sort((a, b) => b.name.length - a.name.length)[0]?.id ?? -1 : -1
   const bScene = banner && sceneMod && bannerPid >= 0 && !banner.title.endsWith('단계') ? sceneMod.pickScene(banner.title, stageOf(game).id) : null
-  const bannerKey = banner ? `b:${game.turn}:${banner.title}` : ''
-  const bannerScene = bScene && !scenePlayed.current.has(`${game.turn}|${bannerPid}|${bScene.entry.scene.id}`) && game.sceneSkip !== bannerKey && !baseBusy ? bScene : null
+  const bannerKey = banner ? `b:${banner.turn}:${banner.title}` : ''
+  const bannerScene = banner && bScene && !scenePlayed.current.has(`${banner.turn}|${bannerPid}|${bScene.entry.scene.id}`) && game.sceneSkip !== bannerKey && !baseBusy ? bScene : null
   const bannerMine = bannerPid >= 0 && isMine(bannerPid) && game.players[bannerPid].human
   const bannerMs = bannerScene && sceneMod ? sceneMod.sceneMs(bannerScene.entry.scene.dur, sceneSpeed(bannerPid), bannerMine, 2800) : 0
   const busy = baseBusy || !!bannerScene
@@ -584,47 +600,55 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   }, [game.speech])
   useEffect(() => { setPendingDown(false) }, [game.pending?.type, game.pending?.title, game.turn])
   // 단계 카드('중년 단계' 등)가 떠 있는 동안은 선택 창을 띄우지 않음 → 카드가 사라진 뒤에 뜸 (2026-10-22 사용자)
+  const bannerSeen = useRef('')
   const pending = busy || banner?.title.endsWith('단계') ? null : game.pending
   useEffect(() => {
     if (!game.banner) return
-    setBanner(game.banner)
+    const key = `${game.turn}|${game.banner.title}|${game.banner.text}`
+    if (bannerSeen.current === key) return // 같은 상태를 다시 받아도(온라인) 한 번만
+    bannerSeen.current = key
+    setBanner({ ...game.banner, turn: game.turn })
     const t = game.banner.title
     sfx(t === '결혼!' ? 'bell' : CELEBRATE.includes(t) ? 'fanfare' : t.startsWith('복권') ? 'win' : t === '강제 청산' || t === '집 경매' ? 'bigBad' : t.startsWith('대출') && game.banner.tone === 'bad' ? 'warn' : game.banner.tone === 'bad' ? 'bad' : 'pop')
-  }, [game.banner])
+  }, [game.banner]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (game.phase === 'gameover') sfx('fanfare') }, [game.phase])
+  const bannerShown = useRef<{ b: unknown; until: number } | null>(null)
+  const bannerStarted = useRef('')
   useEffect(() => {
     if (!bannerMs) return
     const t = setTimeout(() => setBanner(null), bannerMs)
     return () => clearTimeout(t)
   }, [banner, bannerMs])
   useEffect(() => {
-    if (!banner || busy) return
-    const t = setTimeout(() => setBanner(null), banner.title.endsWith('단계') ? 2000 : banner.title.startsWith('복권') ? 3200 : CELEBRATE.includes(banner.title) ? 2800 : 1800) // 큰 장면은 더 길게
+    if (!banner) return
+    // 한 번 보이면 시간이 지난 뒤 꼭 끔 (12-15: 그사이 AI가 움직이면 끄기가 취소돼 차례마다 다시 떴음)
+    if (!busy && bannerShown.current?.b !== banner) bannerShown.current = { b: banner, until: Date.now() + (banner.title.endsWith('단계') ? 2000 : banner.title.startsWith('복권') ? 3200 : CELEBRATE.includes(banner.title) ? 2800 : 1800) } // 큰 장면은 더 길게
+    if (bannerShown.current?.b !== banner) return
+    const t = setTimeout(() => setBanner(null), Math.max(0, bannerShown.current.until - Date.now()))
     return () => clearTimeout(t)
   }, [banner, busy])
+  // 장면이 돌다가 다른 일(다른 기기의 주사위 등)에 끊기면 처음부터 다시 틀지 않고 끝냄
+  useEffect(() => {
+    if (bannerScene) bannerStarted.current = bannerKey
+    else if (banner && baseBusy && bannerStarted.current === bannerKey) setBanner(null)
+  }, [banner, bannerKey, bannerScene, baseBusy])
 
   useEffect(() => { setCarMode(false); setItemMode(null) }, [game.turn])
 
-  // 내 차례가 되면 가운데에 잠깐 '내 차례!' (2026-10-21 사용자)
-  const [turnToast, setTurnToast] = useState(false)
+  // 내 차례가 되면 주사위 버튼 위에 '내 차례!' (2026-10-21 사용자)
   const rpsSeen = useRef(game.rpsShow?.id ?? 0) // 결과 창을 띄운 가위바위보
   const toastTurn = useRef(-1)
   const toastable = myTurn && isMine(p.id) && p.human // 다른 사람 차례(관람)에는 안 뜨게
-  useEffect(() => {
     // 12-14 사용자 A안: 다른 창(사건 창·배너·가위바위보 결과·룰렛·복권·TV·정산)이 떠 있으면 기다렸다가 다 닫힌 뒤에
-    const rpsFresh = !!game.rpsShow?.picks && game.rpsShow.id !== rpsSeen.current // 가위바위보 결과가 막 나와 창이 뜨기 직전
-    const windowOpen = popVisible || !!banner || !!rpsReveal || rpsFresh || !!wheel || !!lotto || !!tv || summaryOpen
-    if (!toastable || game.phase !== 'roll' || game.pending || windowOpen || toastTurn.current === game.turn) return
-    toastTurn.current = game.turn
-    setTurnToast(true)
-    sfx('myTurn')
-  }, [toastable, game.phase, game.pending, game.turn, popVisible, banner, rpsReveal, wheel, lotto, tv, summaryOpen])
-  // 켜지면 2초 뒤 꼭 끔 (예전엔 2초 안에 상태가 바뀌면 끄기가 취소돼, 큰 사건 알림 뒤에 '내 차례!'가 다시 떴음. 결산 화면 위에도, 2026-11-29)
+  const rpsFresh = !!game.rpsShow?.picks && game.rpsShow.id !== rpsSeen.current // 가위바위보 결과가 막 나와 창이 뜨기 직전
+  const windowOpen = popVisible || !!banner || !!rpsReveal || rpsFresh || !!wheel || !!lotto || !!tv || summaryOpen
+  // 12-15 사용자: 주사위 버튼을 누를 때까지 계속 (창이 뜨면 잠깐 숨음). 소리는 차례마다 한 번
+  const turnToast = toastable && game.phase === 'roll' && !game.pending && !game.mini && !windowOpen
   useEffect(() => {
-    if (!turnToast) return
-    const t = setTimeout(() => setTurnToast(false), 2000)
-    return () => clearTimeout(t)
-  }, [turnToast])
+    if (!turnToast || toastTurn.current === game.turn) return
+    toastTurn.current = game.turn
+    sfx('myTurn')
+  }, [turnToast, game.turn])
 
   // ── 같은 칸 가위바위보: 고르는 동안 머리 위 손이 돌다가, 다 고르면 2.8초 공개 ──
   const rps = game.rpsShow
@@ -936,7 +960,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       <Suspense fallback={null}>
       {!busy && game.mini && !contest && isMine(game.mini.playerId) && (
-        <MiniGame key={`${game.turn}-${game.mini.game}-${game.mini.playerId}`} mini={game.mini} guide={miniGuide(game, game.mini.game, !!game.mini.duel)} practiceLimit={online ? MINI_PRACTICE_LIMIT.online : MINI_PRACTICE_LIMIT.local} outfit={game.players[game.mini.playerId].outfit} age={ageOf(game, game.players[game.mini.playerId])} onFinish={(v) => run(['finishMini', v])} />
+        <MiniGame key={`${game.turn}-${game.mini.game}-${game.mini.playerId}`} mini={game.mini} guide={miniGuide(game, game.mini.game, !!game.mini.duel)} promo={promoOf(game)} practiceLimit={online ? MINI_PRACTICE_LIMIT.online : MINI_PRACTICE_LIMIT.local} outfit={game.players[game.mini.playerId].outfit} age={ageOf(game, game.players[game.mini.playerId])} onFinish={(v) => run(['finishMini', v])} />
       )}
       {!busy && game.mini && !contest && !isMine(game.mini.playerId) && game.players[game.mini.playerId].human && (
         <div className="speech waiting-note" role="status">{game.players[game.mini.playerId].name}님이 미니게임 중…</div>
@@ -992,6 +1016,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {sheet === 'manual' && <Manual onClose={() => setSheet(null)} />}
 
 
+      {cardVisible && newCard && <CardReveal key={newCard.id} card={newCard.card} onClose={closeCard} />}
+
       {stageBanner && <StageCard title={banner.title} text={banner.text} />}
       {banner && !busy && !stageBanner && (
         <div className={`banner b-${banner.tone}${banner.title.startsWith('복권') ? ' b-lottery' : ''}`} role="status">
@@ -1003,9 +1029,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {banner && bannerScene && sceneMod && (
         <EventPopup art="" title={banner.title} text={banner.text} tone={banner.tone} who="" hint={bannerMine ? bannerMs : 0} onClose={() => setBanner(null)}
           onSkip={canSkip(bannerPid) ? () => run(['skipScene', bannerKey, bannerPid]) : undefined}
-          scene={<sceneMod.ScenePlayer key={banner.title + game.turn} scene={bannerScene.entry.scene} cast={sceneCast(bannerPid)} text={`${bannerScene.line}\n${banner.text}`} speed={sceneSpeed(bannerPid)} />} />
+          scene={<sceneMod.ScenePlayer key={bannerKey} scene={bannerScene.entry.scene} cast={sceneCast(bannerPid)} text={`${bannerScene.line}\n${banner.text}`} speed={sceneSpeed(bannerPid)} />} />
       )}
-      {banner && (!busy || bannerScene) && CELEBRATE.includes(banner.title) && <Confetti key={banner.title + game.turn} />}
+      {banner && (!busy || bannerScene) && CELEBRATE.includes(banner.title) && <Confetti key={bannerKey} />}
 
       {/* 폰 뒤로 가기 키: 열린 창이 있으면 닫고, 없으면 게임에서 나갈지 물음 (2026-10-22 사용자). 12-11 사용자: 왼쪽 위 버튼은 설정과 겹쳐 뺌 */}
       <BackButton hidden label={sheet || menu || picker ? '닫기' : '게임에서 나가기'} onClick={() => {

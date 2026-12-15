@@ -133,15 +133,17 @@ export function giveTeammate(s: GameState, toId: number, amount: number) {
 export const VISIT_NAMES = { library: '도서관', gym: '체육관', hospital: '병원' } as const
 type VisitKind = keyof typeof VISIT_NAMES
 const checkupCost = (s: GameState) => scaleOf(s) * 2
+// 12-15 사용자: 게임을 하면 얻기만 함 → 먼저 내고 하는 비용 (실패해도 안 돌려줌). 학생은 용돈 한 번치, 청년은 월급의 약 15%
+export const VISIT_COST = { library: 2, gym: 60 } as const
 export function visitBuilding(s: GameState, p: Player, kind: VisitKind) {
   const name = VISIT_NAMES[kind]
-  const cost = checkupCost(s)
-  const [text, label, desc] = kind === 'library' ? ['조용히 공부하고 갈까요? 지력 미니게임을 해요.', '📚 공부하기', '성공하면 지력 +1 (대성공이면 행복 +2)']
-    : kind === 'gym' ? ['운동하고 갈까요? 체력 미니게임을 해요.', '🏋️ 운동하기', '성공하면 체력 +1 (대성공이면 행복 +3)']
+  const cost = kind === 'hospital' ? checkupCost(s) : VISIT_COST[kind]
+  const [text, label, desc] = kind === 'library' ? [`조용히 공부하고 갈까요? (${won(cost)}) 지력 미니게임을 해요.`, '📚 공부하기', `-${won(cost)} · 성공하면 지력 +1 (대성공이면 행복 +2) · 실패해도 돌려받지 못해요`]
+    : kind === 'gym' ? [`운동하고 갈까요? (${won(cost)}) 체력 미니게임을 해요.`, '🏋️ 운동하기', `-${won(cost)} · 성공하면 체력 +1 (대성공이면 행복 +3) · 실패해도 돌려받지 못해요`]
     : [`건강검진을 받을까요? (${won(cost)})`, '🩺 건강검진', `-${won(cost)} · 체력 +1, 행복 +1`]
   s.pending = {
     type: 'visit', playerId: p.id, title: `${name}에 왔어요`, text,
-    options: [{ id: 'go', label, desc, disabled: kind === 'hospital' && p.money < cost }, { id: 'skip', label: '그냥 지나가기' }],
+    options: [{ id: 'go', label, desc, disabled: p.money < cost }, { id: 'skip', label: '그냥 지나가기' }],
     data: { kind },
   }
 }
@@ -156,7 +158,10 @@ function doVisit(s: GameState, p: Player, kind: VisitKind) {
     log(s, p.id, `[병원] 건강검진을 받았다 -${won(cost)}, 체력 +1, 행복 +1`, 'good')
     return
   }
-  log(s, p.id, `${VISIT_NAMES[kind]}에 들렀다`, 'info')
+  const fee = VISIT_COST[kind]
+  if (p.money < fee) return
+  p.money -= fee
+  log(s, p.id, `${VISIT_NAMES[kind]}에 들렀다 -${won(fee)}`, 'info')
   startMini(s, p, kind === 'library' ? rng.pick(['memory', 'pairs', 'quickmath']) : rng.pick(['race', 'tug', 'throw']))
 }
 // 기쁨 나누기 (12-05 사용자): 팀원에게 결혼·아기·승진 같은 큰 일이 생기면 나도 행복 +1
@@ -514,6 +519,14 @@ function promoTest(s: GameState, p: Player, job: JobDef) {
   const grade = aiGrade(rngOf(s), miniLevel(p, game))
   log(s, p.id, `[승진 시험: ${MINI_NAMES[game]}] ${['실패', '성공', '대성공'][grade]}`, grade ? 'good' : 'bad')
   promoResult(s, p, grade)
+}
+// 내 정보에 보일 다음 승진 시험: 일반 직업은 남은 차례, 대박형은 차례마다 확률(%). 시험이 없으면 null (12-15 사용자: 시험이 뜬금없이 나옴)
+export function promoInfo(s: GameState, p: Player): { turns: number } | { chance: number; need: number; key: StatKey } | null {
+  const job = jobOf(p), id = stageOf(s).id
+  if (!job || job.id === 'ceo' || p.jobRank >= 2 || (id !== 'young' && id !== 'middle')) return null
+  if (!job.boom) return { turns: Math.max(1, promoTurns(p, job) - p.jobTurns) }
+  const need = job.req[job.key] ?? 0
+  return { chance: Math.min(100, Math.max(0, p.stats[job.key] - need) * 3 * (p.promoBoost ? 2 : 1)), need: need + 1, key: job.key }
 }
 export function promoResult(s: GameState, p: Player, grade: number) {
   const job = jobOf(p)
@@ -1331,7 +1344,10 @@ export function giveItem(s: GameState, p: Player, item: BagItem) {
     data: { item },
   }
 }
-export const giveChance = (s: GameState, p: Player, card: ChanceCard) => giveItem(s, p, card)
+export function giveChance(s: GameState, p: Player, card: ChanceCard) {
+  if (p.human) s.cardGot = { id: (s.cardGot?.id ?? 0) + 1, playerId: p.id, card } // 무엇을 얻었는지 창으로 (12-15 사용자)
+  giveItem(s, p, card)
+}
 const giveSabotage = (s: GameState, p: Player, card: SabotageCard) => giveItem(s, p, card)
 
 export const randomChance = (rng: Rng) => rng.pick(['reroll', 'block', 'charm', 'coupon'] as ChanceCard[]) // 지름길(+2)은 없앰 (2026-10-23 사용자)
