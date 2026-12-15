@@ -132,15 +132,14 @@ export function giveTeammate(s: GameState, toId: number, amount: number) {
 // 상점처럼 지나가기만 해도 들름. 단계마다 하나: 학생 도서관(지력 게임) · 청년 체육관(체력 게임) · 중년 병원(건강검진)
 export const VISIT_NAMES = { library: '도서관', gym: '체육관', hospital: '병원' } as const
 type VisitKind = keyof typeof VISIT_NAMES
-const checkupCost = (s: GameState) => scaleOf(s) * 2
-// 12-15 사용자: 게임을 하면 얻기만 함 → 먼저 내고 하는 비용 (실패해도 안 돌려줌). 학생은 용돈 한 번치, 청년은 월급의 약 15%
-export const VISIT_COST = { library: 2, gym: 60 } as const
+// 12-15 사용자: 게임을 하면 얻기만 함 → 먼저 내고 하는 비용 (실패해도 안 돌려줌). 가볍게 들르는 이벤트라 작게 (체육관 60 → 20, 병원 180 → 60)
+export const VISIT_COST = { library: 2, gym: 20, hospital: 60 } as const
 export function visitBuilding(s: GameState, p: Player, kind: VisitKind) {
   const name = VISIT_NAMES[kind]
-  const cost = kind === 'hospital' ? checkupCost(s) : VISIT_COST[kind]
+  const cost = VISIT_COST[kind]
   const [text, label, desc] = kind === 'library' ? [`조용히 공부하고 갈까요? (${won(cost)}) 지력 미니게임을 해요.`, '📚 공부하기', `-${won(cost)} · 성공하면 지력 +1 (대성공이면 행복 +2) · 실패해도 돌려받지 못해요`]
     : kind === 'gym' ? [`운동하고 갈까요? (${won(cost)}) 체력 미니게임을 해요.`, '🏋️ 운동하기', `-${won(cost)} · 성공하면 체력 +1 (대성공이면 행복 +3) · 실패해도 돌려받지 못해요`]
-    : [`건강검진을 받을까요? (${won(cost)})`, '🩺 건강검진', `-${won(cost)} · 체력 +1, 행복 +1`]
+    : [`건강검진을 받을까요? (${won(cost)})`, '🩺 건강검진', `-${won(cost)} · 체력 +1, 행복 +2`]
   s.pending = {
     type: 'visit', playerId: p.id, title: `${name}에 왔어요`, text,
     options: [{ id: 'go', label, desc, disabled: p.money < cost }, { id: 'skip', label: '그냥 지나가기' }],
@@ -150,12 +149,12 @@ export function visitBuilding(s: GameState, p: Player, kind: VisitKind) {
 function doVisit(s: GameState, p: Player, kind: VisitKind) {
   const rng = rngOf(s)
   if (kind === 'hospital') {
-    const cost = checkupCost(s)
+    const cost = VISIT_COST.hospital
     if (p.money < cost) return
     p.money -= cost
     p.stats.str = clampStat(p.stats.str + 1)
-    p.happy += 1
-    log(s, p.id, `[병원] 건강검진을 받았다 -${won(cost)}, 체력 +1, 행복 +1`, 'good')
+    p.happy += 2
+    log(s, p.id, `[병원] 건강검진을 받았다 -${won(cost)}, 체력 +1, 행복 +2`, 'good')
     return
   }
   const fee = VISIT_COST[kind]

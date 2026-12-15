@@ -19,7 +19,7 @@ describe('들르는 건물 (12-05)', () => {
     roll(s)
     expect(s.pending?.type).toBe('visit')
     choose(s, 'go')
-    expect(p.money).toBe(440) // 12-15: 체육관 60만을 먼저 냄
+    expect(p.money).toBe(480) // 12-15: 체육관 20만을 먼저 냄
     expect(['race', 'tug', 'throw']).toContain(s.mini?.game)
     finishMini(s, 2)
     expect(p.stats.str).toBe(Math.min(10, str + 1))
@@ -50,7 +50,7 @@ describe('들르는 건물 (12-05)', () => {
     const { giveChance, visitBuilding, promoInfo } = await import('./game')
     const s = createGame({ humanName: '나', humans: 1, aiCount: 1, settings: { startAdult: true, difficulty: 'normal' }, seed: 3 })
     const p = cur(s)
-    p.money = 59
+    p.money = 19
     visitBuilding(s, p, 'gym')
     expect(s.pending?.options.find((o) => o.id === 'go')?.disabled).toBe(true)
     s.pending = null
