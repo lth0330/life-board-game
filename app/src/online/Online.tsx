@@ -123,19 +123,25 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
     return () => sub.unsubscribe()
   }, [roomId, apply, tryNo])
 
-  // 손님: 들어가겠다고 알림
+  // 손님: 들어가겠다고 알림. 6초가 지나도 자리가 없으면 다시 (12-16: 신호를 놓치면 '자리에 앉는 중…'에 멈췄음)
   const joined = useRef(false)
+  const leaving = useRef(false)
+  const mySeats = room ? parse<Seat[]>(room.seats, []) : []
+  const needSeat = !!room && !isHost && room.status === 'waiting' && !mySeats.some((s) => s.userId === me.userId) && mySeats.some((s) => s.kind === 'open')
   useEffect(() => {
-    if (!room || isHost || joined.current || room.status !== 'waiting') return
-    joined.current = true
-    void sendAction(roomId, me, 'join', { outfit })
-  }, [room, isHost, roomId, me, outfit])
+    if (!needSeat) return
+    const ask = () => { if (!leaving.current) void sendAction(roomId, me, 'join', { outfit }).catch(() => {}) }
+    if (!joined.current) { joined.current = true; ask() }
+    const t = setInterval(ask, 6000)
+    return () => clearInterval(t)
+  }, [needSeat, roomId, me, outfit])
 
-  // 방장: 들어오기·나가기 행동을 받아 자리를 고침
+  // 방장: 들어오기·나가기 행동을 받아 자리를 고침. 하나를 저장한 뒤 다음 것 (12-16: 둘이 같이 들어오면 같은 자리에 덮어썼음)
+  const seatJobs = useRef<Promise<void>>(Promise.resolve())
   useEffect(() => {
     if (!isHost) return
     const sub = client.models.Action.onCreate({ filter: { roomId: { eq: roomId } } }).subscribe({
-      next: (a) => {
+      next: (a) => { seatJobs.current = seatJobs.current.then(async () => {
         const r = roomRef.current
         if (!r || r.status !== 'waiting') return
         const p = parse<ActionPayload & { outfit?: unknown } | null>(a.payload, null)
@@ -150,14 +156,15 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
           if (i < 0) return
           seats[i] = { kind: 'open' }
         } else return
-        void saveRoom(r, { seats }).then(apply)
-      },
+        apply(await saveRoom(r, { seats }))
+      }).catch(() => {}) },
     })
     return () => sub.unsubscribe()
   }, [isHost, roomId, apply])
 
   const leave = async () => {
     const r = roomRef.current
+    leaving.current = true
     if (r && isHost) await saveRoom(r, { status: 'ended' })
     else if (r) await sendAction(roomId, me, 'leave')
     onLeave()

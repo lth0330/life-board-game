@@ -165,6 +165,7 @@ export interface Player {
   jobRank: number // 0~2
   jobTurns: number
   promoBoost?: boolean // 대박형: 승급 시험에 떨어지면 다음 대박 확률 2배 (12-14 사용자)
+  promoRetry?: number // 일반 직업: 승진 시험에 떨어진 뒤 다시 볼 때까지 남은 차례 (12-16)
   college: boolean
   pos: number
   rollsLeft: number

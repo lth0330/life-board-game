@@ -85,8 +85,9 @@ export function SocialBell({ me, outfit, onJoinRoom }: { me: Me; outfit: Outfit;
       const why = await canEnter(a, me)
       if (why) { await answerAlert(a, false).catch(() => null); setMsg(why); reload(); return }
     }
-    await answerAlert(a, yes).catch(() => null)
+    const saved = await answerAlert(a, yes).catch(() => null)
     reload()
+    if (!saved) { setOpen(true); setMsg('처리하지 못했어요. 잠시 뒤 다시 해 주세요'); return } // 12-16: 실패해도 '친구가 됐어요'가 나왔음
     if (yes && a.kind === 'invite' && a.roomId) { setOpen(false); onJoinRoom(a.roomId) }
     if (yes && a.kind === 'friend') setMsg(`${a.fromName ?? '친구'}님과 친구가 됐어요`)
   }

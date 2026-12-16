@@ -151,7 +151,7 @@ function doVisit(s: GameState, p: Player, kind: VisitKind) {
   if (kind === 'hospital') {
     const cost = VISIT_COST.hospital
     if (p.money < cost) return
-    p.money -= cost
+    spend(p, cost) // 큰손 상에도 들어감 (12-16 사용자)
     p.stats.str = clampStat(p.stats.str + 1)
     p.happy += 2
     log(s, p.id, `[병원] 건강검진을 받았다 -${won(cost)}, 체력 +1, 행복 +2`, 'good')
@@ -159,7 +159,7 @@ function doVisit(s: GameState, p: Player, kind: VisitKind) {
   }
   const fee = VISIT_COST[kind]
   if (p.money < fee) return
-  p.money -= fee
+  spend(p, fee)
   log(s, p.id, `${VISIT_NAMES[kind]}에 들렀다 -${won(fee)}`, 'info')
   startMini(s, p, kind === 'library' ? rng.pick(['memory', 'pairs', 'quickmath']) : rng.pick(['race', 'tug', 'throw']))
 }
@@ -210,7 +210,7 @@ export const stockGainOf = (s: GameState, p: Player) => p.record.stockGain + SEC
 export const AWARDS: { id: string; name: string; desc: string; value: (p: Player, s: GameState) => number }[] = [
   // 산 개수가 같으면 상점에서 쓴 돈이 많은 사람 (2026-10-16: 공동 수상이 64% 판에서 나와서)
   { id: 'shop', name: '쇼핑왕', desc: '상점에서 가장 많이 산 사람이 받아요 (개수가 같으면 쓴 돈이 많은 사람)', value: (p) => p.record.shopBuys * 1e7 + p.record.shopSpent },
-  { id: 'spend', name: '큰손', desc: '돈을 가장 많이 쓴 사람이 받아요 (집·차·상점·복권·결혼식 등)', value: (p) => p.record.spent },
+  { id: 'spend', name: '큰손', desc: '돈을 가장 많이 쓴 사람이 받아요 (집·차·상점·복권·결혼식·들르는 건물 등)', value: (p) => p.record.spent },
   { id: 'kids', name: '다둥이', desc: '아이가 가장 많은 사람이 받아요', value: (p) => p.kids.length },
   { id: 'success', name: '자식 농사', desc: '크게 성공한 자녀가 가장 많은 사람이 받아요', value: (p) => p.kids.filter((k) => k.result === 2).length },
   { id: 'lucky', name: '행운아', desc: '복권 당첨금이 가장 많은 사람이 받아요', value: (p) => p.record.lotteryWon },
@@ -382,7 +382,7 @@ function tickFortune(s: GameState, p: Player) {
   }
 }
 
-function beginTurn(s: GameState) {
+export function beginTurn(s: GameState) {
   if (s.phase === 'gameover') return
   const p = cur(s)
   const rng = rngOf(s)
@@ -523,17 +523,19 @@ function promoTest(s: GameState, p: Player, job: JobDef) {
 export function promoInfo(s: GameState, p: Player): { turns: number } | { chance: number; need: number; key: StatKey } | null {
   const job = jobOf(p), id = stageOf(s).id
   if (!job || job.id === 'ceo' || p.jobRank >= 2 || (id !== 'young' && id !== 'middle')) return null
-  if (!job.boom) return { turns: Math.max(1, promoTurns(p, job) - p.jobTurns) }
+  if (!job.boom) return { turns: Math.max(1, p.promoRetry ?? promoTurns(p, job) - p.jobTurns) }
   const need = job.req[job.key] ?? 0
   return { chance: Math.min(100, Math.max(0, p.stats[job.key] - need) * 3 * (p.promoBoost ? 2 : 1)), need: need + 1, key: job.key }
 }
+// 승진하거나 직업이 바뀌면 '떨어진 뒤' 기록(2배 기회·다시 볼 차례)을 지움 (12-16)
+const resetPromo = (p: Player) => { p.promoBoost = false; p.promoRetry = undefined }
 export function promoResult(s: GameState, p: Player, grade: number) {
   const job = jobOf(p)
   if (!job || p.jobRank >= 2) return
   if (grade >= 1) {
     p.jobRank++
     p.jobTurns = 0
-    p.promoBoost = false
+    resetPromo(p)
     shareJoy(s, p, '승진')
     log(s, p.id, `${job.boom ? '대박!' : '승진!'} ${job.name} ${job.ranks[p.jobRank]}`, 'good')
     s.banner = { title: job.boom ? '대박 승진!' : '승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
@@ -541,7 +543,7 @@ export function promoResult(s: GameState, p: Player, grade: number) {
     return
   }
   if (job.boom) { p.promoBoost = true; log(s, p.id, '승급 시험 실패… 다음 대박 기회는 2배로 잘 와요', 'bad') }
-  else { p.jobTurns = Math.max(0, promoTurns(p, job) - 2); log(s, p.id, '승진 시험 실패… 2차례 뒤 다시 도전해요', 'bad') }
+  else { p.promoRetry = 2; log(s, p.id, '승진 시험 실패… 2차례 뒤 다시 도전해요', 'bad') }
 }
 
 function economyTick(s: GameState, p: Player) {
@@ -565,12 +567,17 @@ function economyTick(s: GameState, p: Player) {
     jobPerkTick(s, p)
     // 대박형(아이돌·배우 등): 핵심 능력치가 조건보다 높을수록 매 턴 대박 기회 (넘친 1당 3%, 승급 시험에 떨어진 뒤엔 2배)
     // 12-14 사용자: 기회가 와도 바로 오르지 않고 직업 게임(승급 시험)을 통과해야
-    if (job.boom && p.jobRank < 2) {
+    // 커리어 주사위를 굴리는 차례엔 주사위가 대신함 (12-16: 주사위로 등급이 바뀐 뒤 옛 등급 시험이 나왔음)
+    if (job.boom && p.jobRank < 2 && !p.careerDue) {
       const over = p.stats[job.key] - (job.req[job.key] ?? 0)
       if (over > 0 && rngOf(s).chance(over * 0.03 * (p.promoBoost ? 2 : 1))) promoTest(s, p, job)
     }
     // 일반 직업: 근무 차례가 차면 승진 시험 (떨어지면 2차례 뒤 다시)
-    if (!job.boom && p.jobRank < 2 && p.jobTurns >= promoTurns(p, job)) promoTest(s, p, job)
+    // 떨어진 뒤엔 능력치가 바뀌어도 꼭 2차례 뒤 (12-16)
+    if (!job.boom && p.jobRank < 2) {
+      if (p.promoRetry !== undefined) p.promoRetry--
+      if (p.promoRetry !== undefined ? p.promoRetry <= 0 : p.jobTurns >= promoTurns(p, job)) { p.promoRetry = undefined; promoTest(s, p, job) }
+    }
   }
   savingsTick(s, p) // 적금 만기
   const aiKeep = st.id === 'middle' ? 5000 : 3000 // AI: 이만큼 남기고 적금에 (안정·가족형은 10차례, 나머지는 5차례)
@@ -1343,9 +1350,11 @@ export function giveItem(s: GameState, p: Player, item: BagItem) {
     data: { item },
   }
 }
+// 무엇을 얻었는지 창으로 (12-15 사용자). 가방에 실제로 들어갔을 때만 (12-16)
+const showCardGot = (s: GameState, p: Player, card: ChanceCard) => { if (p.human) s.cardGot = { id: (s.cardGot?.id ?? 0) + 1, playerId: p.id, card } }
 export function giveChance(s: GameState, p: Player, card: ChanceCard) {
-  if (p.human) s.cardGot = { id: (s.cardGot?.id ?? 0) + 1, playerId: p.id, card } // 무엇을 얻었는지 창으로 (12-15 사용자)
   giveItem(s, p, card)
+  if (s.pending?.type !== 'bagFull') showCardGot(s, p, card)
 }
 const giveSabotage = (s: GameState, p: Player, card: SabotageCard) => giveItem(s, p, card)
 
@@ -1704,7 +1713,7 @@ function stopTile(s: GameState, p: Player, t: Tile) {
         p.jobRank++
         shareJoy(s, p, '승진')
         p.jobTurns = 0
-        p.promoBoost = false
+        resetPromo(p)
         log(s, p.id, `승진 심사 통과! ${job.name} ${job.ranks[p.jobRank]}`, 'good')
         s.banner = { title: '승진!', text: `${p.name}: ${job.ranks[p.jobRank]}`, tone: 'good' }
         say(s, p, 'promoted')
@@ -1828,6 +1837,7 @@ export function setJob(s: GameState, p: Player, id: string | null) {
   p.jobTenure = 0
   p.jobRank = id === 'ceo' || JOBS.find((j) => j.id === id)?.boom ? 1 : 0
   p.jobTurns = 0
+  resetPromo(p)
   const j = jobOf(p)
   if (j) {
     log(s, p.id, `${josa(`${j.name}${j.boom ? '' : ` ${j.ranks[p.jobRank]}`}`, '으로/로')} 일을 시작했다`, 'good')
@@ -1913,6 +1923,7 @@ export function choose(s: GameState, optionId: string) {
       p.bag.splice(i, 1)
       p.bag.push(d.item)
       log(s, p.id, `${josa(bagLabel(old), '을/를')} 버리고 ${josa(bagLabel(d.item), '을/를')} 가방에 넣었다`, 'info')
+      if (bagKind(d.item) === 'chance') showCardGot(s, p, d.item as ChanceCard)
       break
     }
     case 'cardSwap': break // 예전 저장 (2026-11-02 가방으로 바꿈)
@@ -2339,7 +2350,7 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
       break
     }
   }
-  if (pd.type === 'shop' || pd.type === 'shopCoupon') p.record.shopSpent += p.record.spent - spent0
+  if (pd.type === 'shop' || pd.type === 'shopCoupon' || pd.type === 'shopDiscard') p.record.shopSpent += p.record.spent - spent0
   // 고른 결과를 화면에 (2026-10-22: 기록 창에만 떠서, 단계 마지막 차례면 결과를 못 보고 넘어갔음)
   const resultLines = p.human && !s.pending && !s.mini && !NO_RESULT_POP.has(pd.type)
     ? s.log.slice(s.log.length - Math.min(s.log.length, s.logCount - chooseStart)).filter((l) => l.playerId === p.id || l.playerId === null) : []
@@ -2725,6 +2736,7 @@ function careerRoll(s: GameState, p: Player, dice?: number) {
   const sector = job.id === 'ceo' ? p.sector : null
   if (v >= 5 && p.jobRank < 2) {
     p.jobRank++
+    resetPromo(p)
     shareJoy(s, p, '승진')
     log(s, p.id, `커리어 주사위 ${v}: 대박! ${job.ranks[p.jobRank]}`, 'good')
     say(s, p, 'promoted')
