@@ -27,3 +27,6 @@ dist-ssr
 .amplify
 amplify_outputs*
 .smoke
+
+# 플레이 화면 자동 검사 도구·녹화 (커밋 안 함, 12-15)
+playcheck

@@ -1442,8 +1442,10 @@ button.objection { background: #FFE08A; }
   .world.has-ground .sky-deco .ground { background: linear-gradient(rgba(255, 246, 228, 0.55), rgba(255, 246, 228, 0)) 0 0 / 100% 40% no-repeat, var(--ground-img) 0 0 / 150px 150px repeat, #b2db52; }
   /* ④ 창이 떠 있는 동안 3D 판은 쉼: 지도·설정·내가 고르는 창, 사건 장면 창(장면이 매 순간 다시 그려져 판과 메모리를 다툼).
      AI·다른 사람이 고르는 걸 보는 창(watch-pick)은 자주 떠서 판 그대로 (깜빡임). 사라질 때·다시 나올 때 부드럽게 */
-  .camera { transition: opacity 0.25s ease, visibility 0s linear 0s; }
+  /* 다시 나올 땐 0.2초 기다림: 창이 닫히고 곧바로 장면이 뜰 때 판이 번쩍 보이지 않게 (12-16 자동 검사) */
+  .camera { transition: opacity 0.25s ease 0.2s, visibility 0s linear 0.2s; }
   body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .camera,
+  body:has(.scene-soon) .camera,
   body:has(.event-pop.has-scene) .camera { opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
   body:has(.event-pop.has-scene) .weather { display: none; }
   /* ⑤ 지도 창은 세로로 아주 긴 그림이라 그 자체로 무거움 → 떠 있는 동안 뒤의 판·위 정보·버튼까지 쉼 (지도 뒤는 어두운 배경만).
@@ -2123,3 +2125,6 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .card-flip > div { animation: none; } }
 .practice-quit { display: block; margin: 10px auto 0; }
 .promo-notice { text-align: center; } .promo-notice p { margin: 0; } .promo-notice > b { font-size: 22px; }
+
+/* 그림 없는 선택 창: 긴 제목이 '잠깐 내리기' 버튼과 겹치지 않게 (12-16 자동 검사) */
+.pending-down + h2 { padding-right: 112px; }

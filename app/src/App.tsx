@@ -503,6 +503,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const [hold, setHold] = useState<number | null>(null)
   const curIdx = game.current
   const prevCur = useRef(curIdx)
+  // 차례가 막 바뀐 순간(위 hold가 정해지기 전 한 장면)에도 방금 움직인 사람 그대로 (12-16 자동 검사: 카메라가 다음 사람에게 갔다가 돌아왔음)
+  const holdNow = curIdx !== prevCur.current ? prevCur.current : hold
   useEffect(() => {
     if (curIdx === prevCur.current) return
     setHold(prevCur.current)
@@ -518,11 +520,14 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const [cardSeen, setCardSeen] = useState(game.cardGot?.id ?? 0)
   const newCard = game.cardGot && game.cardGot.id !== cardSeen && isMine(game.cardGot.playerId) && game.players[game.cardGot.playerId].human ? game.cardGot : null
   // 사건 창·주사위가 막 와서 아직 안 뜬 순간에도 기다림 (카드가 한 번 깜빡이지 않게)
+  // 12-16 자동 검사: 이 순간을 '바쁨'으로 안 쳐서 AI가 굴릴 때 선택 창이 0.06초 번쩍 떴음 → baseBusy에도 넣음
   const popFresh = (!!game.popup && game.popup.id !== lastPopId.current) || (!!game.dice && game.dice.id !== lastDiceId.current)
+  // 창이 닫히고 곧 장면 창이 뜰 참이면 폰에서 쉬던 판을 그대로 쉬게 둠 (장면을 그리는 동안 판이 번쩍 보이던 것, 12-16)
+  const sceneSoon = !!game.popup && game.popup.id !== lastPopId.current && !walking && diceShow === null && !(game.dice && game.dice.id !== lastDiceId.current) && !!sceneMod?.pickScene(game.popup.scene ?? game.popup.raw ?? game.popup.text, stageOf(game).id)
   const cardVisible = !!newCard && !popFresh && !rolling && !awaitDice && !remoteRoll && diceShow === null && !walking && !popBlocks && !rpsReveal && wheel === null && !wheelWaiting && lotto === null && !lottoWaiting && tv === null && !tvWaiting && !summaryOpen
   const newCardId = newCard?.id
   const closeCard = useCallback(() => { if (newCardId !== undefined) setCardSeen(newCardId) }, [newCardId])
-  const baseBusy = !!newCard || rolling || awaitDice || remoteRoll || diceShow !== null || walking || popBlocks || hold !== null || summaryOpen || wheel !== null || wheelWaiting || lotto !== null || lottoWaiting || tv !== null || tvWaiting
+  const baseBusy = !!newCard || popFresh || rolling || awaitDice || remoteRoll || diceShow !== null || walking || popBlocks || holdNow !== null || summaryOpen || wheel !== null || wheelWaiting || lotto !== null || lottoWaiting || tv !== null || tvWaiting
   // 큰 사건 배너(결혼·아기·집·복권·승진·졸업)에 장면: 사건 창에서 이미 보여 줬으면 보통 배너. 장면이 도는 동안은 게임을 멈춤
   const bannerPid = banner ? game.players.filter((q) => banner.text.startsWith(q.name)).sort((a, b) => b.name.length - a.name.length)[0]?.id ?? -1 : -1
   const bScene = banner && sceneMod && bannerPid >= 0 && !banner.title.endsWith('단계') ? sceneMod.pickScene(banner.title, stageOf(game).id) : null
@@ -532,7 +537,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const bannerMs = bannerScene && sceneMod ? sceneMod.sceneMs(bannerScene.entry.scene.dur, sceneSpeed(bannerPid), bannerMine, 2800) : 0
   const busy = baseBusy || !!bannerScene
   const p = cur(game)
-  const shown = walking ? game.players[game.pathPlayer] : hold !== null ? game.players[hold] : p
+  const shown = walking ? game.players[game.pathPlayer] : holdNow !== null ? game.players[holdNow] : p
   // 룰렛을 기다리거나 돌리는 동안은 정보 칸도 그 전 모습 그대로 (학자금 대출이 먼저 보여 합격을 미리 알 수 있었음, 2026-10-22)
   const hudHeld = useRef(shown)
   const holdHud = wheel !== null || wheelWaiting
@@ -1016,6 +1021,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
       {sheet === 'manual' && <Manual onClose={() => setSheet(null)} />}
 
 
+      {sceneSoon && <i className="scene-soon" hidden />}
       {cardVisible && newCard && <CardReveal key={newCard.id} card={newCard.card} onClose={closeCard} />}
 
       {stageBanner && <StageCard title={banner.title} text={banner.text} />}
