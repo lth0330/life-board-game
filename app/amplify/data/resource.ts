@@ -104,7 +104,8 @@ const schema = a.schema({
     .returns(a.ref('Player'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.custom({ dataSource: a.ref('Player'), entry: './setPlayer.js' })),
-  // 알림: 친구 신청·방 초대. 보낸 사람(owner)과 받는 사람(toId) 둘만 봄. 받는 사람이 수락·거절(status)
+  // 알림: 친구 신청·방 초대. 보낸 사람(fromId)과 받는 사람(toId) 둘만 보고 지움
+  // 만들기·답하기는 sendAlert·answerAlert로만 (12-16: 직접 쓰게 두면 혼자 '수락'으로 만들거나 남의 이름으로 보낼 수 있었음)
   // 친구 = 수락한 친구 신청 (따로 친구 표를 두지 않음, 끊으면 그 알림을 지움). 방 초대는 1일, 기다리는 친구 신청은 30일 뒤 지워짐
   Alert: a
     .model({
@@ -118,7 +119,33 @@ const schema = a.schema({
       roomCode: a.string(),
       expiresAt: a.integer(),
     })
-    .authorization((allow) => [allow.owner(), allow.ownerDefinedIn('toId').identityClaim('sub').to(['read', 'update', 'delete'])]),
+    .authorization((allow) => [
+      allow.ownerDefinedIn('fromId').identityClaim('sub').to(['read', 'delete']),
+      allow.ownerDefinedIn('toId').identityClaim('sub').to(['read', 'delete']),
+    ]),
+  // friendId: 방 초대할 때 둘이 친구라는 기록(수락한 친구 신청)의 id
+  sendAlert: a.mutation()
+    .arguments({ toId: a.string().required(), kind: a.string().required(), friendId: a.string(), roomId: a.string(), roomCode: a.string() })
+    .returns(a.ref('Alert'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler([
+      a.handler.custom({ dataSource: a.ref('Player'), entry: './sendAlertMe.js' }),
+      a.handler.custom({ dataSource: a.ref('Player'), entry: './sendAlertTo.js' }),
+      a.handler.custom({ dataSource: a.ref('Alert'), entry: './sendAlertFriend.js' }),
+      a.handler.custom({ dataSource: a.ref('Alert'), entry: './sendAlertPut.js' }),
+    ]),
+  answerAlert: a.mutation()
+    .arguments({ id: a.string().required(), yes: a.boolean().required(), at: a.string().required() })
+    .returns(a.ref('Alert'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler([
+      a.handler.custom({ dataSource: a.ref('Alert'), entry: './answerAlertGet.js' }),
+      a.handler.custom({ dataSource: a.ref('Alert'), entry: './answerAlertSet.js' }),
+    ]),
+  onAlertChange: a.subscription()
+    .for([a.ref('sendAlert'), a.ref('answerAlert')])
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.custom({ entry: './onAlertChange.js' })),
 
   // 계정 관리 (2026-10-21, functions/account)
   // 아이디·비밀번호 찾기: 로그인 전이라 손님도 부름. 등록된 이메일로 아이디 + 코드 메일

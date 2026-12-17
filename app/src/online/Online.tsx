@@ -244,7 +244,7 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
           </button>
         ))}
       </div>
-      {!isHost && !inSeat && <p className="muted center">자리에 앉는 중…</p>}
+      {!isHost && !inSeat && <p className="muted center">{seats.some((s) => s.kind === 'open') ? '자리에 앉는 중…' : '자리가 꽉 찼어요. 자리가 나면 바로 앉아요'}</p>}
       <div className="lobby-settings">
         {players === 4 && (
           <div className="seg">

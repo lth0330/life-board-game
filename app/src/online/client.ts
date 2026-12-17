@@ -362,27 +362,34 @@ export async function askFriend(me: Me, to: PlayerCard, alerts: Alert[]): Promis
   if (between.some((a) => a.fromId === me.userId)) return '이미 신청했어요'
   if (between.length) return `${to.name}님이 먼저 신청했어요. 알림에서 수락해 주세요`
   try {
-    const r = await client.models.Alert.create({ toId: to.userId, toName: to.name, fromId: me.userId, fromName: me.nick, kind: 'friend', status: 'wait', expiresAt: expires(30) })
-    return r.data ? null : '신청하지 못했어요'
+    const r = await client.mutations.sendAlert({ toId: to.userId, kind: 'friend' })
+    return r.data ? null : r.errors?.some((e) => e.errorType === 'AlreadySent') ? '이미 신청이 있어요. 알림을 확인해 주세요' : '신청하지 못했어요'
   } catch (e) { return errText(e) }
 }
-export async function inviteFriend(me: Me, f: Friend, room: Room): Promise<string | null> {
+export async function inviteFriend(f: Friend, room: Room): Promise<string | null> {
   try {
-    const r = await client.models.Alert.create({ toId: f.userId, toName: f.name, fromId: me.userId, fromName: me.nick, kind: 'invite', status: 'wait', roomId: room.id, roomCode: room.code, expiresAt: expires(1) })
+    const r = await client.mutations.sendAlert({ toId: f.userId, kind: 'invite', friendId: f.alertId, roomId: room.id, roomCode: room.code })
     return r.data ? null : '초대하지 못했어요'
   } catch (e) { return errText(e) }
 }
-// 수락·거절 (받은 사람만). 수락한 친구 신청은 지워지지 않게 기한을 없앰
+// 수락·거절 (서버가 받은 사람인지 확인. 수락한 친구 신청은 기한을 없앰)
 export async function answerAlert(a: Alert, yes: boolean) {
-  const r = await client.models.Alert.update({ id: a.id, status: yes ? 'yes' : 'no', ...(yes && a.kind === 'friend' ? { expiresAt: null } : {}) })
+  const r = await client.mutations.answerAlert({ id: a.id, yes, at: a.createdAt })
   return r.data
 }
 export async function removeAlert(id: string) {
   await client.models.Alert.delete({ id }).catch(() => null)
 }
+// 친구 끊기: 둘 사이의 수락된 신청을 모두 (예전에 겹쳐 만든 것까지)
+export async function cutFriend(alerts: Alert[], userId: string) {
+  await Promise.all(alerts.filter((a) => a.kind === 'friend' && a.status === 'yes' && (a.fromId === userId || a.toId === userId)).map((a) => removeAlert(a.id)))
+}
 // 새 알림·바뀐 알림을 바로 받기 (받은 것·보낸 것 모두. 서버가 내 것만 보내 줌)
 export function watchAlerts(onChange: () => void) {
-  const subs = [client.models.Alert.onCreate(), client.models.Alert.onUpdate(), client.models.Alert.onDelete()].map((o) => o.subscribe({ next: onChange, error: () => {} }))
+  const subs = [
+    client.subscriptions.onAlertChange().subscribe({ next: onChange, error: () => {} }),
+    client.models.Alert.onDelete().subscribe({ next: onChange, error: () => {} }),
+  ]
   return () => subs.forEach((s) => s.unsubscribe())
 }
 // 친구의 지금 닉네임 (닉네임을 바꿔도 알림에 적힌 옛 이름 대신)

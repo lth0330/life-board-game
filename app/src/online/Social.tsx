@@ -5,7 +5,7 @@
 // 새 알림은 서버가 바로 보내 주고(watchAlerts), 혹시 놓쳐도 30초마다·화면으로 돌아올 때 다시 읽음
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  answerAlert, askFriend, client, findPlayers, friendsOf, inviteFriend, loadAlerts, parse, playerNames, removeAlert, setPlayer, watchAlerts,
+  answerAlert, askFriend, client, cutFriend, findPlayers, friendsOf, inviteFriend, loadAlerts, parse, playerNames, setPlayer, watchAlerts,
   type Alert, type Friend, type Me, type PlayerCard, type Room, type Seat,
 } from './client'
 import type { Outfit } from '../engine/outfit'
@@ -36,6 +36,8 @@ function useFriends(alerts: Alert[], me: Me): Friend[] {
 
 // 내가 보낸 것의 결과를 '확인'했는지 (이 기기에 기억)
 const SEEN_KEY = 'dgl:alertSeen'
+// 같은 사람에게 다시 신청하면 id가 같아서 바뀐 시각까지 (12-16)
+const seenKey = (a: Alert) => `${a.id}@${a.updatedAt}`
 const loadSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(ids.slice(-200))) } catch { /* 무시 */ } }
 
@@ -52,7 +54,7 @@ async function canEnter(a: Alert, me: Me): Promise<string | null> {
 }
 
 export function SocialBell({ me, outfit, onJoinRoom }: { me: Me; outfit: Outfit; onJoinRoom: (roomId: string) => void }) {
-  const { alerts, reload } = useAlerts(me)
+  const { alerts, loaded, reload } = useAlerts(me)
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(loadSeen)
   const [toast, setToast] = useState<Alert | null>(null)
@@ -63,20 +65,20 @@ export function SocialBell({ me, outfit, onJoinRoom }: { me: Me; outfit: Outfit;
 
   const incoming = alerts.filter((a) => a.toId === me.userId && a.status === 'wait')
   // 보낸 것의 결과: 수락·거절된 것 중 아직 확인 안 한 것 (친구 수락은 친구 탭에 남으니 한 번만 알림)
-  const results = alerts.filter((a) => a.fromId === me.userId && a.status !== 'wait' && !seen.includes(a.id))
+  const results = alerts.filter((a) => a.fromId === me.userId && a.status !== 'wait' && !seen.includes(a.id) && !seen.includes(seenKey(a)))
   const count = incoming.length + results.length
 
   // 새로 온 알림은 화면 위에 잠깐 띄움 (처음 불러온 것은 띄우지 않음)
   const known = useRef<Set<string> | null>(null)
   useEffect(() => {
-    if (!alerts.length && known.current === null) return
-    const ids = new Set(incoming.map((a) => a.id))
+    if (!loaded) return // 12-16: 알림이 0개일 때 온 첫 알림이 안 떴음
+    const ids = new Set(incoming.map((a) => a.id + a.createdAt))
     if (known.current) {
-      const fresh = incoming.find((a) => !known.current!.has(a.id))
+      const fresh = incoming.find((a) => !known.current!.has(a.id + a.createdAt))
       if (fresh) setToast(fresh)
     }
     known.current = ids
-  }, [alerts]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [alerts, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 12000); return () => clearTimeout(t) }, [toast])
 
   const answer = async (a: Alert, yes: boolean) => {
@@ -92,9 +94,8 @@ export function SocialBell({ me, outfit, onJoinRoom }: { me: Me; outfit: Outfit;
     if (yes && a.kind === 'friend') setMsg(`${a.fromName ?? '친구'}님과 친구가 됐어요`)
   }
   const confirmResult = (a: Alert) => {
-    const next = [...seen, a.id]
+    const next = [...seen, seenKey(a)]
     setSeen(next); saveSeen(next)
-    if (a.kind === 'friend' && a.status === 'no') void removeAlert(a.id).then(reload) // 거절된 신청은 지워서 다시 신청할 수 있게
   }
 
   return (
@@ -218,7 +219,7 @@ function Friends({ me, alerts, friends, reload }: { me: Me; alerts: Alert[]; fri
             <p><b>{f.name}</b></p>
             {cut === f.userId ? (
               <span className="row">
-                <button className="small-btn" onClick={() => { setCut(null); void removeAlert(f.alertId).then(reload) }}>끊기</button>
+                <button className="small-btn" onClick={() => { setCut(null); void cutFriend(alerts, f.userId).then(reload) }}>끊기</button>
                 <button className="small-btn secondary" onClick={() => setCut(null)}>취소</button>
               </span>
             ) : <button className="small-btn ghost" onClick={() => setCut(f.userId)}>친구 끊기</button>}
@@ -234,6 +235,7 @@ export function InviteFriends({ me, room }: { me: Me; room: Room }) {
   const { alerts, loaded, reload } = useAlerts(me)
   const [open, setOpen] = useState(false)
   const [err, setErr] = useState('')
+  const [sending, setSending] = useState<string | null>(null) // 보내는 중인 친구 (두 번 누르기 막기)
   const friends = useFriends(alerts, me)
   const seats = parse<Seat[]>(room.seats, [])
   const full = !seats.some((s) => s.kind === 'open')
@@ -244,8 +246,9 @@ export function InviteFriends({ me, room }: { me: Me; room: Room }) {
     return a ? (a.status === 'wait' ? '초대함' : a.status === 'yes' ? '수락함' : '거절함') : null
   }
   const send = async (f: Friend) => {
-    setErr('')
-    const e = await inviteFriend(me, f, room)
+    setErr(''); setSending(f.userId)
+    const e = await inviteFriend(f, room)
+    setSending(null)
     if (e) setErr(e)
     reload()
   }
@@ -269,7 +272,7 @@ export function InviteFriends({ me, room }: { me: Me; room: Room }) {
                 return (
                   <div key={f.userId} className="alert-item done">
                     <p><b>{f.name}</b>{st && <span className="muted"> · {st}</span>}</p>
-                    {st !== '방에 있음' && <button className="small-btn" disabled={full || st === '초대함'} onClick={() => void send(f)}>{st === '초대함' ? '보냄' : '초대'}</button>}
+                    {st !== '방에 있음' && <button className="small-btn" disabled={full || st === '초대함' || sending !== null} onClick={() => void send(f)}>{st === '초대함' ? '보냄' : '초대'}</button>}
                   </div>
                 )
               })}
