@@ -30,7 +30,7 @@
 - `docs/01-structure.md` 구조 / `02-character.md` 능력치·직업 / `03-money.md` 돈·재테크 / `04-luck.md` 운세 / `05-marriage.md` 결혼 / `06-players.md` 플레이어끼리 / `07-cards.md` 카드 / `08-ai.md` AI / `16-scenes.md` 사건 장면 / `reference.md` 참고 게임
 
 ## 온라인 (AWS)
-- Amplify Gen 2 → Cognito·DynamoDB·AppSync·Amplify Hosting, 서울. 계정 433889138774 무료 플랜(크레딧 100달러, 2027-04-16까지), 요금 알림 `lifegame-monthly` 1달러
+- Amplify Gen 2 → Cognito·DynamoDB·AppSync·Amplify Hosting, 서울. 무료 플랜(크레딧 100달러, 2027-04-16까지), 요금 알림 `lifegame-monthly` 1달러
 - 서버 설정 `app/amplify/`, 화면 쪽 `app/src/online/`, 방장 기기가 게임을 진행하고 상태를 올림. 같이 하기는 각자 기기로만 (한 기기에서 여럿이 하기는 12-02에 없앰)
 - **비밀 파일은 절대 커밋하지 않기**: `aws.txt`(AWS·관리자 비밀번호), `google.txt`(구글 로그인 키). 둘 다 `.gitignore`
 - 관리자: 처음 화면 ⚙️, 아이디 `admin`
