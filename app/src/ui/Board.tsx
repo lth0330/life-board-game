@@ -121,6 +121,7 @@ const STREET_H: Record<string, number> = { bakery: 1.01, mart: 0.66, cafe: 1.02,
   bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16,
   // 12-27 나이대별 건물
   kinder: 0.93, toy: 0.99, candy: 1.26, stationery: 0.81, snackbar: 1.0, academy: 1.04, pcroom: 0.93, convenience: 0.91, burger: 1.05, dental: 1.1,
+  family: 0.99, teahouse: 0.84, herbal: 1.0, market: 0.91, bathhouse: 1.0, ricecake: 0.98,
   // 12-11 투자 건물 8개 (노년 도시 길만)
   coin: 1.71, exchange: 1.02, gold: 1.01, invest: 1.56, money: 1.0, realty: 1.01, savings: 1.26, stock: 1.1 }
 // 12-10: 노년 시골 길 바깥쪽은 도시 건물 대신 시골 마을(country-*.webp, 사용자 A안: 대충 섞지 말고 마을처럼 묶어서)
