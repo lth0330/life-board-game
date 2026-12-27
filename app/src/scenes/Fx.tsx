@@ -33,7 +33,7 @@ export function Dust({ t, t0, x, y, n = 4, spread = 30 }: { t: number; t0: numbe
     <g opacity={1 - k}>
       {Array.from({ length: n }, (_, i) => {
         const dir = i % 2 ? 1 : -1, far = 0.5 + (i >> 1) * 0.5
-        return <circle key={i} cx={x + dir * spread * far * e} cy={y - 4 - e * (6 + i * 2)} r={5 + e * 6 * (1 - i * 0.1)} fill="#F6EFE2" stroke={INK} strokeWidth="1.8" />
+        return <circle key={i} cx={x + dir * spread * far * e} cy={y - 4 - e * (6 + i * 2)} r={3 + e * 4.5 * (1 - i * 0.1)} fill="#EADFC8" stroke="rgba(42,33,24,0.45)" strokeWidth="1" />
       })}
     </g>
   )
@@ -86,15 +86,16 @@ export function Steam({ t, x, y, n = 3 }: { t: number; x: number; y: number; n?:
 
 /** 말풍선: t0~t1 동안. 꼬리는 (tx, ty)를 가리킴 */
 /** 말풍선. at = 말하는 사람 머리 x (주면 꼬리가 그 사람 머리 위에 오도록 말풍선 자리를 맞춤) */
-export function Bubble({ t, t0, t1, x = 0, y, text, tail = 'left', size = 14, dashed, at }: { t: number; t0: number; t1: number; x?: number; y: number; text: string; tail?: 'left' | 'right'; size?: number; dashed?: boolean; at?: number }) {
+export function Bubble({ t, t0, t1, x = 0, y, text, tail = 'left', size = 14, dashed, at, max }: { max?: number; t: number; t0: number; t1: number; x?: number; y: number; text: string; tail?: 'left' | 'right'; size?: number; dashed?: boolean; at?: number }) {
   if (t < t0 || t > t1) return null
   const pop = ease.back(seg(t, t0, t0 + 0.25))
   const op = seg(t, t1, t1 - 0.25)
   const w = text.length * size * 0.92 + 18, h = size + 14
-  const tx = tail === 'left' ? -w / 2 + 14 : w / 2 - 14
+  let tx = tail === 'left' ? -w / 2 + 14 : w / 2 - 14
   if (at !== undefined) x = at - tx
   // 무대(320×180) 밖으로 안 나가게
-  const bx = Math.max(w / 2 + 3, Math.min(320 - w / 2 - 3, x)), by = Math.max(h / 2 + 3, y)
+  const bx = Math.max(w / 2 + 3, Math.min((max ?? 317) - w / 2, x)), by = Math.max(h / 2 + 3, y)
+  if (max !== undefined && at !== undefined) tx = Math.max(-w / 2 + 14, Math.min(w / 2 - 14, at - bx)) // 말풍선을 밀었으면 꼬리만 말한 사람 쪽에
   return (
     <g transform={`translate(${bx} ${by}) scale(${pop})`} opacity={op}>
       {!dashed && <path d={`M${tx - 5} ${h / 2 - 2} L${tx + (tail === 'left' ? -6 : 6)} ${h / 2 + 9} L${tx + 6} ${h / 2 - 2}Z`} fill="#fff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />}

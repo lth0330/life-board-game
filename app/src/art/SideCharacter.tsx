@@ -307,6 +307,9 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
     case 'love':
       face = <>{blush('#F07A9A', 0.8)}{B('M59 37 q5 -3 9 0')}{heart(64, 47, 6)}<path d="M64 55 q5 1 9 0 q-1 6 -5 6 q-4 0 -4 -6z" fill={MOUTH} stroke={INK} strokeWidth="1.8" /></>
       break
+    case 'tired': // 지침·아쉬움: 질끈 감은 눈, 벌린 입 (12-28 사용자: 달리고 나서 우는 얼굴이 이상함 → 눈물 없는 얼굴)
+      face = <>{blush('#F07A7A', 0.75)}{B('M58 38.5 l10 -2', 2.4)}<path d="M59.5 44.5 l8 3 l-8 3" stroke={INK} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" /><ellipse cx="69.5" cy="58.5" rx="3.4" ry="3.8" fill={MOUTH} stroke={INK} strokeWidth="1.6" /></>
+      break
     case 'tease':
       face = <>{blush('#F09A8A', 0.6)}{B('M59 38 q5 -2 9 0')}<path d="M60 44 l8 3 l-8 3.5" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" /><path d="M65 56 q5 2 9 0" stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" /><path d="M68 57 h6 v3 q0 5 -3 5 q-3 0 -3 -5z" fill="#F07A8A" stroke={INK} strokeWidth="1.4" /></>
       break
@@ -338,6 +341,7 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
     const p = { fill: hc, stroke: INK, strokeWidth: SW }
     switch (o.hat) {
       case 'cap': return <g><path d="M66 31 Q82 31 90 37 Q78 39 64 36z" fill={shade(hc, -0.15)} stroke={INK} strokeWidth={SW} /><path d="M24 34 Q24 11 50 11 Q74 11 76 33 Q50 28 24 34Z" {...p} /></g>
+      case 'helmet': return <g><path d="M24 32 Q24 8 50 8 Q76 8 76 32z" {...p} /><path d="M44 9 Q50 4 56 9 V31 H44z" fill={shade(hc, 0.25)} stroke={INK} strokeWidth="2" /><path d="M16 36 Q18 29 26 29 H76 Q88 30 91 37 Q52 33 16 36z" fill={shade(hc, -0.12)} stroke={INK} strokeWidth={SW} /></g> // 일할 때만 쓰는 안전모 (옷장에는 없음)
       case 'beanie': return <g><path d="M25 34 Q25 9 50 9 Q75 9 75 34z" {...p} /><path d="M24 29 h52 v8 q-26 3 -52 0z" fill={shade(hc, -0.15)} stroke={INK} strokeWidth={SW} /><circle cx="48" cy="8" r="5.5" {...p} /></g>
       case 'bucket': return <g><path d="M30 30 Q32 12 50 12 Q68 12 70 30z" {...p} /><ellipse cx="50" cy="31" rx="33" ry="5" {...p} /></g>
       case 'ribbon': return <g {...p}><path d="M34 20 l-12 -8 v17z" /><path d="M34 20 l10 -9 v17z" /><circle cx="34" cy="20" r="4" /></g>

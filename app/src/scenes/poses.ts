@@ -157,3 +157,14 @@ export function rotPt(p: [number, number], ox: number, oy: number, deg: number):
   const a = rad(deg), dx = p[0] - ox, dy = p[1] - oy
   return [ox + dx * Math.cos(a) - dy * Math.sin(a), oy + dx * Math.sin(a) + dy * Math.cos(a)]
 }
+
+// ── 발을 땅에 붙이고 버티기 (12-28 줄다리기) ──
+/** 몸 그림 1칸(100×200 좌표)이 장면에서 가로 몇 px인지 */
+export const unitX = (c: Cast, size = 62) => { const f = frame(c, STAND); return (f.s * f.bx * size) / 100 }
+/** 엉덩이에서 앞으로 dx, 아래로 h(몸 그림 좌표, 다 펴면 68)인 곳에 발목이 오게 하는 다리 각도. 무릎은 앞으로 굽힘 */
+export function legTo(dx: number, h: number, ankle = 0): L3 {
+  const D = Math.min(TH_ + SN_ - 0.3, Math.hypot(dx, h)), deg = 180 / Math.PI
+  return [(Math.atan2(dx, h) + Math.acos((TH_ * TH_ + D * D - SN_ * SN_) / (2 * TH_ * D))) * deg, 180 - Math.acos((TH_ * TH_ + SN_ * SN_ - D * D) / (2 * TH_ * SN_)) * deg, ankle]
+}
+/** 두 주먹을 앞 위로 번쩍 (12-28: CHEER는 손이 머리에 가려 이마를 짚은 것처럼 보임) */
+export const HOORAY = (t: number): SidePose => ({ ...STAND, lean: -6, head: -6, armN: [134 + 8 * Math.sin(t * 10), 4], armF: [112 + 8 * Math.sin(t * 10 + 1), 6] })

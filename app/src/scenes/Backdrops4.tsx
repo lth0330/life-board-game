@@ -137,7 +137,8 @@ export function Campus({ cam = 0, night = false }: { cam?: number; night?: boole
 }
 
 /** 학교 뒤뜰 (방과 후): 학교 건물 벽·창문, 벚나무, 꽃밭, 노을. */
-export function SchoolYard({ dusk = 0.6 }: { dusk?: number }) {
+/** snow = 눈 쌓인 겨울 운동장 */
+export function SchoolYard({ dusk = 0.6, snow = false }: { dusk?: number; snow?: boolean }) {
   return (
     <g>
       <defs><linearGradient id="sy-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F6B48A" /><stop offset="1" stopColor="#FCE3C0" /></linearGradient></defs>
@@ -151,18 +152,19 @@ export function SchoolYard({ dusk = 0.6 }: { dusk?: number }) {
       <path d="M218 0 H262" stroke="#C9B89A" strokeWidth="4" />
       <WallClock x={240} y={9} r={7} />
       {/* 벚나무: 공원 나무 모양 그대로 분홍 꽃 + 꽃잎 점 (11-30 사용자: 동그라미 나무가 대충이었음) */}
-      <Tree x={74} y={124} s={1.15} c="#F7C6D6" trunk="#7A5232" />
-      {[[52, 52], [66, 40], [84, 46], [96, 58], [60, 66], [78, 62], [70, 30], [90, 34], [48, 62]].map(([bx, by], i) => <g key={i}>{Array.from({ length: 5 }, (_, k) => <ellipse key={k} cx={bx + Math.cos(k * 1.26) * 1.8} cy={by + Math.sin(k * 1.26) * 1.8} rx="1.3" ry="0.9" fill="#FFFFFF" transform={`rotate(${k * 72} ${bx + Math.cos(k * 1.26) * 1.8} ${by + Math.sin(k * 1.26) * 1.8})`} />)}<circle cx={bx} cy={by} r="0.7" fill="#E0708A" /></g>)}
-      <Bush x={120} y={124} s={0.7} c="#6FAF5E" flowers="#F7A3C0" />
-      <rect y="124" width={W} height={H - 124} fill="#9BCB7F" />
+      <Tree x={74} y={124} s={1.15} c={snow ? '#EDF4F9' : '#F7C6D6'} trunk="#7A5232" />
+      {!snow && [[52, 52], [66, 40], [84, 46], [96, 58], [60, 66], [78, 62], [70, 30], [90, 34], [48, 62]].map(([bx, by], i) => <g key={i}>{Array.from({ length: 5 }, (_, k) => <ellipse key={k} cx={bx + Math.cos(k * 1.26) * 1.8} cy={by + Math.sin(k * 1.26) * 1.8} rx="1.3" ry="0.9" fill="#FFFFFF" transform={`rotate(${k * 72} ${bx + Math.cos(k * 1.26) * 1.8} ${by + Math.sin(k * 1.26) * 1.8})`} />)}<circle cx={bx} cy={by} r="0.7" fill="#E0708A" /></g>)}
+      <Bush x={120} y={124} s={0.7} c={snow ? '#DCE9F2' : '#6FAF5E'} flowers={snow ? '#FFFFFF' : '#F7A3C0'} />
+      <rect y="124" width={W} height={H - 124} fill={snow ? '#EAF3F9' : '#9BCB7F'} />
       <path d={`M0 124 H${W}`} stroke={INK} strokeWidth="2" />
       {/* 꽃밭 (벽돌 테두리) */}
       <rect x="160" y="128" width="150" height="10" fill="#B5452F" stroke={INK} strokeWidth="1.4" />
-      <Flowers x0={166} x1={304} y={128} seed={4} />
+      {snow ? <path d="M158 129 Q180 119 200 126 Q226 117 250 126 Q280 118 312 129Z" fill="#FFFFFF" stroke={INK} strokeWidth="1.4" strokeLinejoin="round" /> : <Flowers x0={166} x1={304} y={128} seed={4} />}
       {/* 떨어지는 꽃잎은 장면에서 */}
-      <rect y={GROUND - 6} width={W} height={H - GROUND + 6} fill="#E3D2AE" />
+      <rect y={GROUND - 6} width={W} height={H - GROUND + 6} fill={snow ? '#F7FBFE' : '#E3D2AE'} />
       <path d={`M0 ${GROUND - 6} H${W}`} stroke={INK} strokeWidth="1.6" />
-      {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={i * 33 + 8} cy={GROUND + 6 + (i % 3) * 4} r="1.2" fill="#C9B07A" />)}
+      {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={i * 33 + 8} cy={GROUND + 6 + (i % 3) * 4} r="1.2" fill={snow ? '#C9DCEB' : '#C9B07A'} />)}
+      {snow && <path d="M148 17 Q170 10 190 15 Q210 9 222 15 M258 15 Q280 9 300 15 L322 14" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />}
     </g>
   )
 }
@@ -336,7 +338,7 @@ export function LectureHall({ board }: { board?: ReactNode }) {
 }
 
 /** 대학 축제 무대 (밤): 트러스 조명·스피커·'대동제' 현수막·반짝이는 조명·관객 실루엣 */
-export function FestivalStage({ t }: { t: number }) {
+export function FestivalStage({ t, sign = true }: { t: number; sign?: boolean }) {
   const lights = ['#F2708A', '#7FCBE8', '#F2C230', '#9D7FD0']
   return (
     <g>
@@ -346,7 +348,7 @@ export function FestivalStage({ t }: { t: number }) {
       {/* 무대 뒤 LED 벽 + 현수막 */}
       <rect x="60" y="30" width="200" height="74" fill="#2A2A44" stroke={INK} strokeWidth="2" />
       {Array.from({ length: 20 }, (_, i) => Array.from({ length: 7 }, (_, r) => <rect key={`${i}${r}`} x={62 + i * 10} y={32 + r * 10.4} width="8" height="8.6" fill={lights[(i + r + Math.floor(t * 4)) % 4]} opacity={0.25 + 0.2 * Math.sin(t * 5 + i * 0.6 + r)} />))}
-      <g transform="translate(160 22)"><rect x="-54" y="-9" width="108" height="18" rx="2" fill="#E0533F" stroke={INK} strokeWidth="1.8" /><text y="4.4" textAnchor="middle" fontSize="11" fill="#FFF3A6">2026 대동제</text></g>
+      {sign && <g transform="translate(160 22)"><rect x="-54" y="-9" width="108" height="18" rx="2" fill="#E0533F" stroke={INK} strokeWidth="1.8" /><text y="4.4" textAnchor="middle" fontSize="11" fill="#FFF3A6">2026 대동제</text></g>}
       {/* 트러스 (철골 기둥 · 위 가로대) */}
       {[50, 270].map((tx) => <g key={tx}><rect x={tx - 5} y="12" width="10" height="110" fill="none" stroke="#B9C3CF" strokeWidth="2" />{Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${tx - 5} ${12 + i * 10} L${tx + 5} ${22 + i * 10}`} stroke="#B9C3CF" strokeWidth="1" />)}</g>)}
       <rect x="45" y="6" width="230" height="8" fill="none" stroke="#B9C3CF" strokeWidth="2" />

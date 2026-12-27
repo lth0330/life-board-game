@@ -30,7 +30,8 @@ import type { MiniView } from './ui/miniView'
 import type { Watcher } from './ui/MiniWatch'
 import { RankBoard, RankSubmit } from './ui/Ranking'
 import { BackButton, Frame, MenuScreen, NickScreen, SetupScreen, TitleScreen, type Speed } from './ui/Screens'
-import { CardsSheet, FinanceSheet, GameOver, JobsSheet, MyInfoSheet, PeopleSheet, StageSummary, TeamBadge, TeamScoreLine } from './ui/Sheets'
+import { CareerInfo, CareerJobs, PassBadge } from './ui/Career'
+import { CardsSheet, FinanceSheet, GameOver, InfoSheet, StageSummary, TeamBadge, TeamScoreLine } from './ui/Sheets'
 import { playerLine, won } from './ui/format'
 import { FundLine } from './ui/Fund'
 
@@ -296,7 +297,7 @@ export default function App() {
   )
 }
 
-type SheetKind = null | 'finance' | 'cards' | 'people' | 'map' | 'manual' | 'me' | 'jobs'
+type SheetKind = null | 'finance' | 'cards' | 'info' | 'map' | 'manual'
 
 // 온라인일 때: mine = 이 기기가 맡은 플레이어, host = 방장 기기(AI를 돌림), send = 손님 기기가 행동을 방장에게 보냄
 // emote = 내 표정을 다른 기기에 알림, incoming = 다른 사람이 보낸 표정 (id가 바뀔 때마다 띄움)
@@ -434,11 +435,14 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     if (!aiMini) sfx(game.popup.tone === 'bad' ? 'bad' : game.popup.art === 'money' ? 'coin' : 'pop')
   }, [game.popup, game.players])
   // 사건 창에 맞는 장면 ('지난 차례 뒤 일어난 일'은 모아 보여 주는 글이라 장면 없음). 장면 코드를 늦게 불러와도 뜨게 계산으로
-  const popScene = useMemo(() => (popShow && popShow.id > 0 && sceneMod ? sceneMod.pickScene(popShow.scene ?? popShow.raw ?? popShow.text, stageOf(game).id) : null), [popShow, sceneMod]) // eslint-disable-line react-hooks/exhaustive-deps
+  const popScene = useMemo(() => (popShow && popShow.id > 0 && sceneMod ? sceneMod.pickPop(popShow, stageOf(game).id) : null), [popShow, sceneMod]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (popScene && popShow) scenePlayed.current.add(`${game.turn}|${popShow.playerId}|${popScene.entry.scene.id}`) }, [popScene, popShow]) // eslint-disable-line react-hooks/exhaustive-deps
   // 건너뛰기 (11-28 사용자): 장면 주인공이 누르면 모든 기기에서 장면 없이 결과만 (게임 상태 sceneSkip으로 알림)
   const popKey = popShow ? `p:${popShow.id}` : ''
-  const popSceneOn = popScene && game.sceneSkip !== popKey ? popScene : null
+  // 12-28 사용자: 건너뛰면 별 카드 같은 그림만 떠서 짜침 → 장면의 가장 잘 나온 순간을 멈춘 그림으로. AI의 기본 장면도 멈춘 그림 (게임이 늘어지지 않게)
+  const popSceneOn = popScene && game.sceneSkip !== popKey && !(popScene.basic && popShow && !game.players[popShow.playerId].human) ? popScene : null
+  // 대회 결과는 시상대에 1·2·3등 순서로
+  const popCast = (pid: number) => { const rows = popShow?.rows; return rows ? [1, 2, 3].flatMap((k) => rows.filter((r) => r.rank === k)).slice(0, 3).map((r) => sceneCast(r.id)[0]) : sceneCast(pid) }
   const canSkip = (pid: number) => isMine(pid) && game.players[pid].human
   // 가위바위보를 고르거나 손을 보여 주는 동안에는 사건 창을 미뤄 둠 (가려서, 2026-10-31 사용자)
   const rpsOn = game.pending?.type === 'rps' || !!rpsReveal
@@ -523,7 +527,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   // 12-16 자동 검사: 이 순간을 '바쁨'으로 안 쳐서 AI가 굴릴 때 선택 창이 0.06초 번쩍 떴음 → baseBusy에도 넣음
   const popFresh = (!!game.popup && game.popup.id !== lastPopId.current) || (!!game.dice && game.dice.id !== lastDiceId.current)
   // 창이 닫히고 곧 장면 창이 뜰 참이면 폰에서 쉬던 판을 그대로 쉬게 둠 (장면을 그리는 동안 판이 번쩍 보이던 것, 12-16)
-  const sceneSoon = !!game.popup && game.popup.id !== lastPopId.current && !walking && diceShow === null && !(game.dice && game.dice.id !== lastDiceId.current) && !!sceneMod?.pickScene(game.popup.scene ?? game.popup.raw ?? game.popup.text, stageOf(game).id)
+  const sceneSoon = !!game.popup && game.popup.id !== lastPopId.current && !walking && diceShow === null && !(game.dice && game.dice.id !== lastDiceId.current) && !!sceneMod && !(sceneMod.pickPop(game.popup, stageOf(game).id).basic && !game.players[game.popup.playerId].human)
   const cardVisible = !!newCard && !popFresh && !rolling && !awaitDice && !remoteRoll && diceShow === null && !walking && !popBlocks && !rpsReveal && wheel === null && !wheelWaiting && lotto === null && !lottoWaiting && tv === null && !tvWaiting && !summaryOpen
   const newCardId = newCard?.id
   const closeCard = useCallback(() => { if (newCardId !== undefined) setCardSeen(newCardId) }, [newCardId])
@@ -818,9 +822,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       <div className="side-buttons">
         <button onClick={() => setSheet('map')}>지도</button>
-        <button onClick={() => setSheet('people')}>사람들</button>
-        <button onClick={() => setSheet('me')}>내 정보</button>
-        <button onClick={() => setSheet('jobs')}>직업</button>
+        <button onClick={() => setSheet('info')}>정보</button>
         {gear}
         {emoteId !== undefined && (
           <button className="emote-btn" aria-label="표정" disabled={cooling} onClick={() => setPicker(true)}>
@@ -870,9 +872,9 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
         <div className={`sheet-backdrop${isMine(pending.playerId) && game.players[pending.playerId].human ? '' : ' watch-pick'}`}>
           <div className="sheet decision">
             <button className="pending-down" onClick={() => setPendingDown(true)} aria-label="선택 창 잠깐 내리기">▼ 잠깐 내리기</button>
-            <EventArt type={pending.type} />
+            {pending.type !== 'career' && <EventArt type={pending.type} />}
             <h2 className="jua">{pending.title}</h2>
-            <p>{pending.text}</p>
+            {pending.type === 'career' ? <CareerInfo p={game.players[pending.playerId]} /> : <p>{pending.text}</p>}
             {/* 창이 떠 있어도 표정 보내기 (오른쪽 표정 버튼은 창에 가려서). 내가 고를 때도 (2026-10-24) */}
             {rpsData?.sim && rpsMine !== undefined && <p className="note jua">{game.players[rpsMine].name} 차례: 무엇을 낼까요?</p>}
             {(rpsData?.sim ? rpsMine === undefined || emoteId !== undefined : !isMine(pending.playerId) || emoteId !== undefined) && (
@@ -898,10 +900,11 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
             <div className={`options${pending.type === 'cityFund' ? ' grid3' : ''}`}>
               {pending.options.filter((o) => pending.type !== 'shop' || o.id === 'pass' || (shopCat && SHOP_CATS.find((c) => c.id === shopCat)!.match(o.id))).map((o) => (
                 <button key={o.id} disabled={o.disabled || (rpsData?.sim ? rpsMine === undefined : !isMine(pending.playerId))} onClick={() => { sfx('click'); if (rpsData?.sim && rpsMine !== undefined) run(['rpsPick', rpsMine, +o.id]); else run(['choose', o.id]) }}>
-                  <b>{o.label}</b>{o.desc && (() => { const [main, hint] = o.desc.split(' · 💡 '); return <>{main && <span>{main}</span>}{hint && <span className="opt-hint">💡 {hint}</span>}</> })()}{/* 12-11 사용자: 능력치 효과가 눈에 안 띔 → 💡 뒤는 따로 강조 */}
+                  <b>{o.label}{pending.type === 'career' && <PassBadge desc={o.desc} />}</b>{o.desc && (() => { const [main, hint] = o.desc.split(' · 💡 '); return <>{main && <span>{main}</span>}{hint && <span className="opt-hint">💡 {hint}</span>}</> })()}{/* 12-11 사용자: 능력치 효과가 눈에 안 띔 → 💡 뒤는 따로 강조 */}
                 </button>
               ))}
             </div>
+            {pending.type === 'career' && <CareerJobs p={game.players[pending.playerId]} />}
           </div>
         </div>
       )}
@@ -956,11 +959,13 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       {popVisible && popShow && (
         suspense
-          ? <EventPopup art={popShow.art} title={(popShow.raw ?? popShow.text).match(/^\[(.+?)\]/)?.[1] ?? popShow.title} text="도전 중…" tone="info" who={game.players[popShow.playerId].name} onClose={() => setSuspense(false)} />
+          ? <EventPopup art={popShow.art} title={(popShow.raw ?? popShow.text).match(/^\[(.+?)\]/)?.[1] ?? popShow.title} text="도전 중…" tone="info" who={game.players[popShow.playerId].name} onClose={() => setSuspense(false)} still
+              scene={popScene && sceneMod ? <sceneMod.ScenePlayer scene={popScene.entry.scene} cast={popCast(popShow.playerId)} text={popScene.line} at={1.1} /> : undefined} />
           : <EventPopup art={popShow.art} title={popShow.title} text={popShow.text} tone={popShow.tone} who={game.players[popShow.playerId].name} chips={popShow.chips} rows={popShow.rows?.map((r) => ({ ...r, me: isMine(r.id) && game.players[r.id].human }))}
               hint={popMine ? (popSceneOn && sceneMod ? sceneMod.sceneMs(popSceneOn.entry.scene.dur, 1, true, MY_POP_MS) : MY_POP_MS) : 0} onClose={() => setPopShow(null)}
               onSkip={popSceneOn && canSkip(popShow.playerId) ? () => run(['skipScene', popKey, popShow.playerId]) : undefined}
-              scene={popSceneOn && sceneMod ? <sceneMod.ScenePlayer key={popShow.id} scene={popSceneOn.entry.scene} cast={sceneCast(popShow.playerId)} text={popSceneOn.line} speed={sceneSpeed(popShow.playerId)} /> : undefined} />
+              still={!popSceneOn}
+              scene={popScene && sceneMod ? <sceneMod.ScenePlayer key={`${popShow.id}${popSceneOn ? '' : 's'}`} scene={popScene.entry.scene} cast={popCast(popShow.playerId)} text={popScene.line} speed={sceneSpeed(popShow.playerId)} at={popSceneOn ? undefined : popScene.entry.scene.still} /> : undefined} />
       )}
 
       <Suspense fallback={null}>
@@ -1014,9 +1019,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
           onSabotage={(c) => { setSheet(null); run(['startSabotage', c]) }}
           onClose={() => setSheet(null)} />
       )}
-      {sheet === 'people' && <PeopleSheet s={game} onClose={() => setSheet(null)} />}
-      {sheet === 'me' && <MyInfoSheet s={game} p={game.players[emoteId ?? p.id]} onClose={() => setSheet(null)} />}
-      {sheet === 'jobs' && <JobsSheet p={game.players[emoteId ?? p.id]} onClose={() => setSheet(null)} />}
+      {sheet === 'info' && <InfoSheet s={game} p={game.players[emoteId ?? p.id]} onClose={() => setSheet(null)} />}
       {sheet === 'map' && <FullMap s={game} meId={online ? (online.mine.includes(p.id) ? p.id : online.mine[0] ?? p.id) : p.human ? p.id : (game.players.find((q) => q.human)?.id ?? p.id)} onClose={() => setSheet(null)} />}
       {sheet === 'manual' && <Manual onClose={() => setSheet(null)} />}
 

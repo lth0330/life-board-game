@@ -18,6 +18,7 @@ export interface Role {
   seat?: number // 앉는 높이(px): 앉은 자세일 때
   carry?: [number, number] // 걸을 때 든 팔 각도
   runner?: boolean
+  gait?: (t: number) => SidePose // 움직일 때 자세를 따로 (달리기 등)
   rot?: number
   dy?: number // 뛰어오르기 등 (위로 +)
   noShadow?: boolean
@@ -31,7 +32,7 @@ export function act(t: number, r: Role): Acted {
   const lift = r.seat ? sitLift(r.c, r.seat) : 0
   const y = (r.y ?? GROUND) - lift - (r.dy ?? 0)
   let pose: SidePose = poseAt(t, r.poses ?? [[0, STAND]])
-  if (moving && !r.seat) pose = { ...gaitOf(r.c, r.runner ? 1.8 : 1).pose(t), ...(r.carry ? { armN: r.carry } : {}) }
+  if (moving && !r.seat) pose = { ...(r.gait ? r.gait(t) : gaitOf(r.c, r.runner ? 1.8 : 1).pose(t)), ...(r.carry ? { armN: r.carry } : {}) }
   const flip = moving && !r.seat ? dx < 0 : Array.isArray(r.flip) ? pick(t, r.flip) : !!r.flip
   const hh = headH(r.c, r.size)
   return {

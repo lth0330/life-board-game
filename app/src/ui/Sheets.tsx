@@ -14,7 +14,7 @@ import { playerLine, won } from './format'
 import { FundCard } from './Fund'
 
 
-export function Sheet({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+export function Sheet({ title, onClose, children, className = '', nav }: { title: string; onClose: () => void; children: ReactNode; className?: string; nav?: ReactNode }) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className={`sheet ${className}`} onClick={(e) => e.stopPropagation()}>
@@ -22,10 +22,24 @@ export function Sheet({ title, onClose, children, className = '' }: { title: str
           <h2 className="jua">{title}</h2>
           <button className="x" onClick={onClose}>닫기</button>
         </div>
+        {nav}
         {children}
       </div>
     </div>
   )
+}
+
+// 정보 창 (12-28 사용자: 오른쪽 버튼이 너무 많음 → 내 정보·사람들·직업을 버튼 하나로 합치고 위 탭으로 오감)
+export function InfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClose: () => void }) {
+  const [tab, setTab] = useState<'me' | 'people' | 'jobs'>('me')
+  const nav = (
+    <div className="tabs info-tabs" role="tablist">
+      {([['me', '내 정보'], ['people', '사람들'], ['jobs', '직업']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+    </div>
+  )
+  if (tab === 'people') return <PeopleSheet s={s} nav={nav} onClose={onClose} />
+  if (tab === 'jobs') return <JobsSheet p={p} nav={nav} onClose={onClose} />
+  return <MyInfoSheet s={s} p={p} nav={nav} onClose={onClose} />
 }
 
 interface FinanceProps {
@@ -100,7 +114,7 @@ export function FinanceSheet(f: FinanceProps) {
   // 청년 전에는 쓸 수 없는 버튼을 늘어놓지 않고 안내만 (2026-10-22)
   if (!adult) return (
     <Sheet title="재테크" onClose={f.onClose}>
-      <p className="note">재테크는 청년(성인)부터 할 수 있어요.</p>
+      <p className="note">재테크는 20살 청년부터 할 수 있어요. 지금은 {ageOf(s, p)}살이에요.</p>
       <p className="muted">청년이 되면 여기서 주식·적금·복권·보험·대출을 하고, 다른 사람과 돈을 빌리고 빌려줄 수 있어요.</p>
     </Sheet>
   )
@@ -151,6 +165,7 @@ export function FinanceSheet(f: FinanceProps) {
           {p.lottery.ticket
             ? <div className="lotto-mine">이번 회 내 번호 {(p.lottery.nums ?? []).map((n) => <LottoBall key={n} n={n} size={30} />)}<span className="muted">한 바퀴가 끝나면 추첨</span></div>
             : !old && <LottoPick s={s} p={p} disabled={locked || p.money < lotteryPrice(s)} onBuy={f.onLottery} />}
+          {!old && !p.lottery.ticket && f.canUse && p.money < lotteryPrice(s) && <p className="bad">돈이 모자라서 지금은 못 사요. 한 장에 {won(lotteryPrice(s))}인데 지금 {won(p.money)} 있어요.{p.campusTurns > 0 ? ' 대학생도 돈만 있으면 살 수 있어요.' : ''}</p>}
           {!old && <p className="note">이번에 사면 도박중독에 걸릴 확률: <b>{p.lottery.chance}%</b> (살수록 +5%, 쉬면 -10%)</p>}
           {p.lottery.addicted && <p className="bad">도박중독 상태예요. 매 턴 나쁜 일이 생길 수 있어요.</p>}
           {p.lottery.addicted && <button className="wide" disabled={locked || p.money < 300} onClick={f.onCure}>상담 치료 (300만)</button>}
@@ -321,9 +336,9 @@ export function CardsSheet({ p, canUse, canMeet, onUseChance, onSabotage, onReun
 }
 
 
-export function PeopleSheet({ s, onClose }: { s: GameState; onClose: () => void }) {
+export function PeopleSheet({ s, onClose, nav }: { s: GameState; onClose: () => void; nav?: ReactNode }) {
   return (
-    <Sheet title="사람들" onClose={onClose}>
+    <Sheet title="사람들" nav={nav} onClose={onClose}>
       <div className="people">
         {s.players.map((p) => {
           const tags: string[] = []
@@ -483,7 +498,7 @@ const TRAIT_HELP: Record<string, string> = {
 }
 
 // 내 정보: 나 · 가족(배우자·아이·반려동물) · 재산(집·차·주식·빚) · 카드 (2026-10-17 사용자)
-export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClose: () => void }) {
+export function MyInfoSheet({ s, p, onClose, nav }: { s: GameState; p: Player; onClose: () => void; nav?: ReactNode }) {
   const age = ageOf(s, p)
   const job = jobOf(p)
   // 직업 특성: 일하는 동안만 (노년엔 은퇴, 학생 때는 없음)
@@ -495,7 +510,7 @@ export function MyInfoSheet({ s, p, onClose }: { s: GameState; p: Player; onClos
   const fDebt = friendDebt(s, p)
   const stockList = (Object.keys(p.stocks) as Sector[]).filter((k) => p.stocks[k] > 0)
   return (
-    <Sheet title="내 정보" onClose={onClose}>
+    <Sheet title="내 정보" nav={nav} onClose={onClose}>
       <div className="info-me">
         <span className="person-face big" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={48} age={age} crop="head" /></span>
         <div>
@@ -589,11 +604,11 @@ const SPECIAL_JOB_WAY: Record<string, string> = {
   coach: '운동선수가 중년에 은퇴할 때 감독 도전 추첨에 성공하면 돼요',
 }
 const STAT_SHORT = { int: '지력', str: '체력', cha: '매력' } as const
-export function JobsSheet({ p, onClose }: { p: Player; onClose: () => void }) {
+export function JobsSheet({ p, onClose, nav }: { p: Player; onClose: () => void; nav?: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null)
   const noCollege = p.collegeDecided && !p.college // 대학을 안 가기로 정함
   return (
-    <Sheet title="직업 안내" onClose={onClose}>
+    <Sheet title="직업 안내" nav={nav} onClose={onClose}>
       <p className="note">직업은 청년이 될 때 골라요. 조건은 고르는 순간의 능력치로 봐요. 🎓 직업은 고등학교 졸업 때 대학에 가야 할 수 있어요. 직업을 누르면 좋은 점·나쁜 점이 보여요.<br />지금 내 능력치: 지력 {p.stats.int} · 체력 {p.stats.str} · 매력 {p.stats.cha}{p.college ? ' · 대학' : ''}</p>
       <div className="info-list">
         {JOBS.map((j) => {

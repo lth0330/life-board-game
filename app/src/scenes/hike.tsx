@@ -74,8 +74,8 @@ export const hike: SceneDef = {
     const vSign: SidePose = { ...STAND, lean: -6, head: -6, armN: [118, 50], armF: [-4, 10] }
     const mePose = poseAt(t, [[REST0 - 0.1, climb(gm)], [REST0 + 0.2, rest], [REST1 - 0.2, rest], [REST1, climb(gm)], [ARRIVE, climb(gm)], [ARRIVE + 0.3, look], [YAHO - 0.3, look], [YAHO, shout], [8.8, shout], [9.0, CHEER], [SELFIE - 0.1, CHEER], [SELFIE + 0.3, shoot]])
     const frPose = poseAt(t, [[REST0 - 0.1, climb(gf)], [REST0 + 0.2, rest], [REST1 - 0.2, rest], [REST1, climb(gf)], [ARRIVE, climb(gf)], [ARRIVE + 0.3, look], [YAHO + 0.2, look], [YAHO + 0.5, CHEER], [YAHO + 1.3, CHEER], [YAHO + 1.5, gf.pose], [POSE_AT - 0.1, gf.pose], [POSE_AT + 0.2, vSign]])
-    const meExpr = pick<Expr>(t, [[0, 'normal'], [1.8, 'sad'], [ARRIVE, 'surprised'], [ARRIVE + 0.6, 'happy'], [SNAP, 'happy'], [11.2, 'happy']])
-    const frExpr = pick<Expr>(t, [[0, 'happy'], [REST0, 'sad'], [REST1 + 0.5, 'normal'], [ARRIVE + 0.4, 'happy']])
+    const meExpr = pick<Expr>(t, [[0, 'normal'], [1.8, 'tired'], [ARRIVE, 'surprised'], [ARRIVE + 0.6, 'happy'], [SNAP, 'happy'], [11.2, 'happy']])
+    const frExpr = pick<Expr>(t, [[0, 'happy'], [REST0, 'tired'], [REST1 + 0.5, 'normal'], [ARRIVE + 0.4, 'happy']])
     // 사진: 친구가 정상석 옆으로 가서 브이, 나는 뒤로 물러나 폰으로 찍음
     const meX = meWX - keys(t, [[YAHO + 1.4, 0], [SELFIE, 40]])
     const frX = frWX + keys(t, [[YAHO + 1.4, 0], [POSE_AT, 86]])

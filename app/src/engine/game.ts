@@ -452,7 +452,7 @@ export function beginTurn(s: GameState) {
     s.pending = {
       type: 'career', playerId: p.id,
       title: sid === 'student' ? '고등학교 졸업! 진로를 정해요' : '스무 살까지 어떻게 살았나요?',
-      text: `수능 주사위를 굴린 뒤 합격 추첨을 해요. 수능 상위권이면 합격 +15%, 하위권이면 -10%.\n지금 능력치 지력 ${p.stats.int} · 체력 ${p.stats.str} · 매력 ${p.stats.cha}\n\n[직업 조건]\n${jobGuide(p, false)}\n\n붙으면 대학 길(최대 4차례)에서 능력치를 키워요. 학자금 대출이 생기고 그동안 월급은 없어요. 떨어지면 취업하거나 재수 1번.`,
+      text: `수능 주사위를 굴린 뒤 합격 추첨을 해요. 수능 상위권이면 합격 +15%, 하위권이면 -10%.\n지금 능력치 지력 ${p.stats.int} · 체력 ${p.stats.str} · 매력 ${p.stats.cha}`,
       options: [
         ...UNIS.map((u) => ({ id: `uni:${u.stat}`, label: `${u.name} 지원`, desc: `${STAT_NAMES[u.stat]} ${p.stats[u.stat]} · 합격 ${Math.round(passChance(p, u.stat) * 100)}%` })),
         { id: 'work', label: '바로 취업', desc: '모아 둔 돈 +400만, 청년 첫 차례부터 직업과 월급이 생겨요' },
@@ -1664,14 +1664,13 @@ function uniTry(s: GameState, p: Player, k: StatKey, bonus = 0) {
   return false
 }
 
-// 직업 조건 한눈에 보기 (진로·직업 선택 창 설명에 붙임). ✅ = 지금 조건이 됨
-export function jobGuide(p: Player, collegeAssumed = p.college) {
+// 직업 조건 한눈에 보기 (진로 창, ui/Career.tsx). 대학에 간다고 치고 능력치가 되는지
+export function jobGuide(p: Player) {
   const short = { int: '지력', str: '체력', cha: '매력' } as const
   return JOBS.filter((j) => j.id !== 'ceo' && j.id !== 'coach' && j.id !== 'actor').map((j) => {
-    const req = (Object.keys(j.req) as StatKey[]).map((k) => `${short[k]} ${j.req[k]}`).join('·')
-    const ok = (!j.college || collegeAssumed) && (Object.keys(j.req) as StatKey[]).every((k) => p.stats[k] >= (j.req[k] ?? 0))
-    return `${ok ? '✅' : '·'} ${j.name} (${req}${j.college ? ' · 🎓대학 필수' : ''}) 월급 ${won(j.salary)}`
-  }).join('\n')
+    const keys = Object.keys(j.req) as StatKey[]
+    return { id: j.id, name: j.name, college: j.college, salary: j.salary, ok: keys.every((k) => p.stats[k] >= (j.req[k] ?? 0)), need: keys.map((k) => ({ name: short[k], v: j.req[k] ?? 0, ok: p.stats[k] >= (j.req[k] ?? 0) })) }
+  })
 }
 
 function jobOptions(s: GameState, p: Player, includeStay: boolean): ChoiceOption[] {

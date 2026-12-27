@@ -133,7 +133,8 @@ export function Balloons({ x, y, t = 0 }: { x: number; y: number; t?: number }) 
 }
 
 /** 회사 사무실 */
-export function Office() {
+/** clear = 장면이 책상을 직접 놓을 때 뒤쪽 책상·정수기·화분을 뺌 */
+export function Office({ clear = false }: { clear?: boolean } = {}) {
   // 사무실: 큰 창 밖 도시 빌딩(불 켜진 창·구름) · 블라인드 · 회사 이름 · 벽시계 · 그래프 판 · 뒤쪽 책상과 모니터 · 화분
   const blds = [[4, 34, 22, '#C9D6E6'], [28, 20, 18, '#B8C8DC'], [48, 40, 26, '#D6DEE9'], [76, 14, 20, '#AFC1D6'], [98, 30, 22, '#C9D6E6']]
   return (
@@ -162,6 +163,7 @@ export function Office() {
       <text x="191" y="28" textAnchor="middle" fontSize="9" fill="#fff">데굴 주식회사</text>
 <g transform="translate(240 24)"><circle r="9" fill="#FFFDF5" stroke={INK} strokeWidth="1.8" /><circle r="7.2" fill="none" stroke="#9AA4AE" strokeWidth="1" />{Array.from({ length: 12 }, (_, i) => <path key={i} d="M0 -6.4 V-5.2" stroke={INK} strokeWidth={i % 3 ? 0.6 : 1.2} transform={`rotate(${i * 30})`} />)}<path d="M0 0 V-5 M0 0 L3.6 1.5" stroke={INK} strokeWidth="1.2" strokeLinecap="round" /><circle r="0.9" fill="#E0533F" /></g>
       <g transform="translate(256 40)"><rect width="50" height="36" rx="3" fill="#fff" stroke={INK} strokeWidth="1.8" /><path d="M6 30 V20 M14 30 V14 M22 30 V18 M30 30 V10 M38 30 V6" stroke="#5E8FC9" strokeWidth="4" /><path d="M6 18 L14 12 L22 16 L30 8 L40 4" stroke="#E0533F" strokeWidth="1.6" fill="none" /></g>
+      {!clear && <>
       {/* 칸막이 · 게시판 (메모) */}
       <g transform="translate(150 96)"><rect width="56" height="30" rx="2" fill="#C9D3DE" stroke={INK} strokeWidth="1.4" /><rect x="3" y="3" width="50" height="24" fill="#B8C4D2" />{[[8, 6, '#FFE27A'], [22, 9, '#F7B8C8'], [36, 5, '#BFE4F7'], [14, 17, '#A6D98F']].map(([x, y, c], i) => <g key={i}><rect x={x as number} y={y as number} width="10" height="9" fill={c as string} stroke={INK} strokeWidth="0.6" transform={`rotate(${(i % 2 ? 4 : -5)} ${x} ${y})`} /><circle cx={(x as number) + 5} cy={(y as number) + 1} r="0.9" fill="#E0533F" /></g>)}</g>
       {/* 정수기 */}
@@ -183,6 +185,7 @@ export function Office() {
         <path d="M0 -20 Q-4 -40 -16 -48 M0 -20 Q2 -44 8 -54 M0 -20 Q8 -36 18 -40" stroke="#4E8A3A" strokeWidth="2" fill="none" />
         {[[-16, -48, -30], [8, -54, 10], [18, -40, 40], [-8, -36, -50], [6, -32, 30]].map(([x, y, r], i) => <ellipse key={i} cx={x} cy={y} rx="9" ry="4.5" fill={i % 2 ? '#7FBF6A' : '#6FAF5E'} stroke={INK} strokeWidth="1.2" transform={`rotate(${r} ${x} ${y})`} />)}
       </g>
+      </>}
       <rect y={GROUND} width={W} height={H - GROUND} fill="#B9C2CE" />
       {/* 카펫 타일 */}
       {Array.from({ length: 12 }, (_, i) => Array.from({ length: 2 }, (_, j) => <rect key={`${i}-${j}`} x={i * 28 + (j % 2) * 14 - 14} y={GROUND + 3 + j * 10} width="26" height="8" fill={(i + j) % 2 ? '#B2BCC8' : '#BFC8D3'} />))}

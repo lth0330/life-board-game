@@ -3,7 +3,7 @@ import { heightOf } from './height'
 import { useId, type ReactNode } from 'react'
 import { accList, type Outfit } from '../engine/outfit'
 
-export type Expr = 'normal' | 'happy' | 'sad' | 'surprised' | 'angry' | 'love' | 'tease' | 'clap' | 'sleep'
+export type Expr = 'normal' | 'happy' | 'sad' | 'surprised' | 'angry' | 'love' | 'tease' | 'clap' | 'sleep' | 'tired'
 // pose: 춤 동작 (left·right = 화면 기준 그쪽 팔 위로, up = 두 팔 위로, out = 두 팔 옆으로)
 export type Pose = 'idle' | 'left' | 'right' | 'up' | 'out' | 'table'
 interface Props { outfit: Outfit; view?: 'front' | 'back'; size?: number; title?: string; age?: number; expr?: Expr; crop?: 'head'; pose?: Pose; noBag?: boolean /* 사건 장면: 학생 책가방 안 그림 */; noShadow?: boolean /* 사건 장면: 뛰어오를 때 그림자는 땅에 따로 */ }

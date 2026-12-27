@@ -231,11 +231,11 @@ export { Roulette } from './Draw'
 // scene: 캐릭터 장면(11-28)이 있으면 그림 대신 장면. 누르면 장면을 넘기고 창을 닫음
 // onSkip: 장면 주인공만 보이는 '건너뛰기' (누르면 모든 기기에서 장면 없이 결과만, 11-28)
 // chips: 바뀐 돈·행복·능력치 (12-03), rows: 대회 결과를 사람마다 한 줄 (12-03)
-export function EventPopup({ art, title, text, tone, who, hint = 0, onClose, scene, onSkip, chips, rows }: { art: string; title: string; text: string; tone: string; who: string; hint?: number; onClose: () => void; scene?: ReactNode; onSkip?: () => void; chips?: { t: string; good: boolean }[]; rows?: { name: string; res: string; prize: string; rank: number; me: boolean }[] }) {
+export function EventPopup({ art, title, text, tone, who, hint = 0, onClose, scene, onSkip, chips, rows, still }: { art: string; title: string; text: string; tone: string; who: string; hint?: number; onClose: () => void; scene?: ReactNode; onSkip?: () => void; still?: boolean; chips?: { t: string; good: boolean }[]; rows?: { name: string; res: string; prize: string; rank: number; me: boolean }[] }) {
   const draw = ART[art]
   const file = artFile(`event-${art}`) // 그림 파일이 있으면 그 그림 (2026-11-23)
   return (
-    <button className={`event-pop t-${tone}${scene ? ' has-scene' : ''}`} onClick={onClose} aria-label={`${title}: ${text} (눌러서 닫기)`}>
+    <button className={`event-pop t-${tone}${scene ? (still ? ' has-still' : ' has-scene') : ''}`} onClick={onClose} aria-label={`${title}: ${text} (눌러서 닫기)`}>
       {scene ? <><div className="pop-scene">{scene}</div>{onSkip && (
         // 창 전체가 버튼이라 안쪽은 span으로 (버튼 안에 버튼 금지). 장면 밖(아래 오른쪽)에 둬서 말풍선을 가리지 않게 (11-30)
         <span role="button" tabIndex={0} className="scene-skip jua" aria-label="장면 건너뛰기"

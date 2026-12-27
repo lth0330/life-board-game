@@ -95,7 +95,7 @@ export function Street({ cam = 0, sky = ['#BFE4F7', '#E8F5FB'] }: { cam?: number
 const shadeRoof = (i: number) => ['#C9694F', '#8A6A8F', '#5E8F6A', '#C2884F', '#6A7FA8'][i % 5]
 
 /** 분식집·식당 안 (벽·창문·메뉴판) */
-export function Restaurant({ menu = ['떡볶이', '순대', '튀김'], prices = ['4,000', '4,500', '3,000'] }: { menu?: string[]; prices?: string[] }) {
+export function Restaurant({ menu = ['떡볶이', '순대', '튀김'], prices = ['4,000', '4,500', '3,000'], board = true }: { menu?: string[]; prices?: string[]; board?: boolean }) {
   return (
     <g>
       <rect width={W} height={H} fill="#F7E6C4" />
@@ -111,11 +111,11 @@ export function Restaurant({ menu = ['떡볶이', '순대', '튀김'], prices = 
         <path d="M0 0 H86 V8 Q76 14 66 8 Q56 14 46 8 Q36 14 26 8 Q16 14 6 8 L0 8Z" fill="#E0533F" stroke={INK} strokeWidth="1.4" />
       </g>
       {/* 메뉴판 */}
-      <g transform="translate(200 6)">
+      {board && <g transform="translate(200 6)">
         <rect width="106" height="58" rx="6" fill="#3E4A3D" stroke={INK} strokeWidth="2.4" />
         <rect x="-4" y="-4" width="114" height="66" rx="8" fill="none" stroke="#9A6A3E" strokeWidth="4" />
         {menu.map((m, i) => <text key={m} x="10" y={19 + i * 16} fontSize="12" fill="#F6F1DC">{m}<tspan x="96" textAnchor="end" fill="#FFD23F">{prices[i] ?? ''}</tspan></text>)}
-      </g>
+      </g>}
       {/* 천장 조명 · 벽시계 · 음식 사진 · 정수기 */}
       {[124, 184].map((x) => <g key={x}><path d={`M${x} 0 V10`} stroke={INK} strokeWidth="1.2" /><path d={`M${x - 10} 18 Q${x} 6 ${x + 10} 18Z`} fill="#F2C230" stroke={INK} strokeWidth="1.4" /><ellipse cx={x} cy="19" rx="4" ry="1.6" fill="#FFF3A6" /></g>)}
       <g transform="translate(150 44)"><circle r="10" fill="#fff" stroke={INK} strokeWidth="1.8" /><circle r="8.2" fill="none" stroke="#E0533F" strokeWidth="1.2" />{Array.from({ length: 12 }, (_, i) => <path key={i} d="M0 -7 V-5.6" stroke={INK} strokeWidth={i % 3 ? 0.6 : 1.2} transform={`rotate(${i * 30})`} />)}<path d="M0 0 V-6 M0 0 L5 2" stroke={INK} strokeWidth="1.4" strokeLinecap="round" /><circle r="0.9" fill="#E0533F" /></g>

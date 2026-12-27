@@ -142,7 +142,7 @@ export function Karaoke({ t, score, spot }: { t: number; score?: string; spot?: 
 
 
 /** 공원 (잔디·나무·벤치·산책길). cam = 카메라 이동 */
-export function Park({ cam = 0, sunset = 0 }: { cam?: number; sunset?: number }) {
+export function Park({ cam = 0, sunset = 0, fall = false }: { cam?: number; sunset?: number; fall?: boolean }) {
   return (
     <g>
       <defs><linearGradient id="pk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#BFE4F7" /><stop offset="1" stopColor="#EEF8E6" /></linearGradient></defs>
@@ -162,7 +162,7 @@ export function Park({ cam = 0, sunset = 0 }: { cam?: number; sunset?: number })
         const x = wrap(i * 100 + 50 - cam * 0.7, 400) - 40
         return (
           <g key={i}>
-            <Tree x={x} y={123} s={0.82} flip={i % 2 === 1} c={['#7FBF6A', '#8CC77A', '#6FB463', '#94C97E'][i]} />
+            <Tree x={x} y={123} s={0.82} flip={i % 2 === 1} c={(fall ? ['#F2A33A', '#E8763C', '#D9562E', '#F0B84A'] : ['#7FBF6A', '#8CC77A', '#6FB463', '#94C97E'])[i]} />
             <Bush x={x + 34} y={123} s={0.7} flowers={i % 2 ? '#F7A3B8' : '#FFE27A'} />
             {i === 2 && <Lamp x={x - 30} y={124} />}
           </g>

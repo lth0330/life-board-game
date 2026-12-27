@@ -153,7 +153,7 @@ export function finishMini(s: GameState, value: number, who?: number) {
     const rows = contestRows(s, lines, results, snaps) // 다음 단계 시작 돈(입학 축하금 등)이 섞이지 않게 먼저
     nextStage(s)
     const raw = lines.map((l) => (l.playerId === null ? l.text : `${s.players[l.playerId].name}: ${l.text}`)).join('\n')
-    s.popup = { id: (s.popup?.id ?? 0) + 1, art: 'trophy', title, ...rows, raw, tone: 'good', playerId: p.id }
+    s.popup = { id: (s.popup?.id ?? 0) + 1, art: 'trophy', title, ...rows, raw, scene: `podium\n${raw}`, tone: 'good', playerId: p.id }
     return
   }
   const p = s.players[m.playerId]
@@ -174,7 +174,10 @@ export function finishMini(s: GameState, value: number, who?: number) {
   const miniStart = s.logCount, miniSnap = snapOf(p)
   if (m.duel) resolveDuel(s, m.game as DuelId, m.duel.ids, { ...m.duel.results, [p.id]: value })
   else miniReward(s, p, m.as ?? (m.game as MiniId), Math.max(0, Math.min(2, Math.round(value))), m.stake, m.target, m.game as MiniId, m.pay)
+  const popId = s.popup?.id
   showPop(s, p, miniStart, 'medal', m.duel ? '대결 결과' : '미니게임 결과', miniSnap)
+  // 결과 장면 번호 (12-28, scenes/results.tsx)
+  if (!m.duel && s.popup && s.popup.id !== popId) s.popup.scene = `mini:${m.game}:${Math.max(0, Math.min(2, Math.round(value)))}\n${s.popup.raw ?? s.popup.text}`
   resume(s)
 }
 

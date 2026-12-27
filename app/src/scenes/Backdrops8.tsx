@@ -40,12 +40,12 @@ export function LotteryShop() {
 }
 
 /** 카지노 (노년): 빨간 카펫 · 금빛 기둥 · 네온 'CASINO' · 뒤쪽 슬롯머신 줄 · 샹들리에 */
-export function Casino({ t = 0 }: { t?: number }) {
+export function Casino({ t = 0, sign = true }: { t?: number; sign?: boolean }) {
   return (
     <g>
       <rect width={W} height={H} fill="#3A1E2E" />
       {Array.from({ length: 10 }, (_, i) => <rect key={i} x={i * 34 + 10} y="0" width="6" height={GROUND - 40} fill="#C9A24A" opacity="0.5" />)}
-      <g transform="translate(160 22)"><rect x="-56" y="-12" width="112" height="24" rx="12" fill="#2A1020" stroke="#FF5AA0" strokeWidth="2" /><text y="6" textAnchor="middle" fontSize="15" fill={Math.sin(t * 8) > 0 ? '#FFE27A' : '#FF8ACB'}>CASINO</text></g>
+      {sign && <g transform="translate(160 22)"><rect x="-56" y="-12" width="112" height="24" rx="12" fill="#2A1020" stroke="#FF5AA0" strokeWidth="2" /><text y="6" textAnchor="middle" fontSize="15" fill={Math.sin(t * 8) > 0 ? '#FFE27A' : '#FF8ACB'}>CASINO</text></g>}
       {[60, 260].map((cx) => <g key={cx} transform={`translate(${cx} 8)`}><path d="M0 0 V8" stroke="#C9A24A" strokeWidth="1.4" />{[-12, -6, 0, 6, 12].map((dx, i) => <g key={i}><path d={`M0 8 Q${dx} 12 ${dx} 18`} stroke="#C9A24A" strokeWidth="0.8" fill="none" /><circle cx={dx} cy="19" r="2" fill="#FFF3A6" /></g>)}</g>)}
       {/* 뒤쪽 슬롯머신 줄 */}
       {Array.from({ length: 7 }, (_, i) => <g key={i} transform={`translate(${14 + i * 44} ${GROUND - 44})`}>
@@ -63,7 +63,7 @@ export function Casino({ t = 0 }: { t?: number }) {
 }
 
 /** 슬롯머신 (앞에 앉아 당기는 큰 것): (x, y) = 바닥 가운데. reels = 보이는 세 칸, lever = 레버 당김 0~1 */
-export function SlotMachine({ x, y, reels, lever = 0, win = false }: { x: number; y: number; reels: string[]; lever?: number; win?: boolean }) {
+export function SlotMachine({ x, y, reels, lever = 0, win = false, left = false }: { x: number; y: number; reels: string[]; lever?: number; win?: boolean; left?: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`} strokeLinejoin="round">
       <rect x="-26" y="-96" width="52" height="96" rx="6" fill="#8A2A4A" stroke={INK} strokeWidth="2" />
@@ -75,8 +75,10 @@ export function SlotMachine({ x, y, reels, lever = 0, win = false }: { x: number
       <rect x="-22" y="-40" width="44" height="34" rx="3" fill="#7A2A4A" stroke={INK} strokeWidth="1.2" />
       <path d="M-14 -12 H14" stroke="#C9A24A" strokeWidth="2" />
       {/* 레버 (오른쪽, 당기면 아래로) */}
-      <path d={`M26 -60 L34 ${-62 + 26 * lever - 26}`} stroke="#9AA4AE" strokeWidth="3" />
-      <circle cx="34" cy={-62 + 26 * lever - 26} r="5" fill="#E0533F" stroke={INK} strokeWidth="1.2" />
+      {/* left = 왼쪽에 (옆에 선 사람이 손으로 잡게) */}
+      <path d={left ? `M-26 -46 L-37 ${-68 + 24 * lever}` : `M26 -60 L34 ${-62 + 26 * lever - 26}`} stroke={INK} strokeWidth={left ? 5 : 0} />
+      <path d={left ? `M-26 -46 L-37 ${-68 + 24 * lever}` : `M26 -60 L34 ${-62 + 26 * lever - 26}`} stroke="#9AA4AE" strokeWidth="3" />
+      <circle cx={left ? -37 : 34} cy={left ? -68 + 24 * lever : -62 + 26 * lever - 26} r="5" fill="#E0533F" stroke={INK} strokeWidth="1.2" />
     </g>
   )
 }
@@ -147,11 +149,11 @@ export function StockRoom({ drop = 0, t = 0 }: { drop?: number; t?: number }) {
       </g>
       <WallClock x={246} y={30} r={10} />
       <g transform="translate(230 52)"><rect width="74" height="22" rx="2" fill="#2E4A7A" stroke={INK} strokeWidth="1.2" /><text x="37" y="15" textAnchor="middle" fontSize="8" fill="#fff">데굴증권</text></g>
-      <Plant x={300} y={GROUND} s={0.85} />
       <rect y={GROUND - 30} width={W} height="30" fill="#D8D2C6" />
       <rect y={GROUND} width={W} height={H - GROUND} fill="#B9B4AA" />
       {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${i * 32} ${GROUND} L${i * 32 - 10} ${H}`} stroke="rgba(42,33,24,0.12)" strokeWidth="1" />)}
       <path d={`M0 ${GROUND} H${W}`} stroke={INK} strokeWidth="2" />
+      <Plant x={300} y={GROUND} s={0.85} />
     </g>
   )
 }
@@ -191,14 +193,14 @@ export function GameCard({ name, bad = false, flip = 0 }: { name: string; bad?: 
 }
 
 /** 가정법원 상담실: 창(블라인드) · '가정법원' 명패 · 서류 선반 · 화분 · 벽시계. 탁자는 장면에서 */
-export function CourtOffice() {
+export function CourtOffice({ sign = '가정법원 상담실' }: { sign?: string }) {
   return (
     <g>
       <rect width={W} height={H} fill="#E4E2DA" />
       <rect width={W} height="8" fill="#F2F0EA" /><path d={`M0 8 H${W}`} stroke="rgba(42,33,24,0.4)" strokeWidth="1" />
       <Window x={20} y={24} w={80} h={58} id="ct-win" view="city" curtain={null} />
       {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M20 ${28 + i * 6} H100`} stroke="#D6D2C8" strokeWidth="2.2" opacity="0.8" />)}
-      <g transform="translate(128 20)"><rect width="78" height="18" rx="2" fill="#5A3A22" stroke={INK} strokeWidth="1.4" /><text x="39" y="12.6" textAnchor="middle" fontSize="8" fill="#F2C230">가정법원 상담실</text></g>
+      <g transform="translate(128 20)"><rect width="78" height="18" rx="2" fill="#5A3A22" stroke={INK} strokeWidth="1.4" /><text x="39" y="12.6" textAnchor="middle" fontSize="8" fill="#F2C230">{sign}</text></g>
       <g transform="translate(222 22)"><rect width="76" height="74" fill="#B07A44" stroke={INK} strokeWidth="1.6" />{[0, 1, 2].map((r) => <g key={r}><rect x="3" y={3 + r * 24} width="70" height="20" fill="#8A5A34" />{Array.from({ length: 8 }, (_, i) => <rect key={i} x={6 + i * 8} y={6 + r * 24} width="6" height="17" fill={['#FFFDF5', '#E8E2D6', '#DDEFF8'][(i + r) % 3]} stroke={INK} strokeWidth="0.4" />)}</g>)}</g>
       <WallClock x={170} y={56} r={9} />
       <Plant x={300} y={GROUND} s={0.8} />
