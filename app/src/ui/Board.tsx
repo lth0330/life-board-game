@@ -94,7 +94,7 @@ const ROAD_BG: Partial<Record<string, string[]>> = {
   academy: ['books', 'b:library', 'office', 'b:school'], // 학원 길: 학원·서점·도서관
   play: ['icecream', 'b:park', 'cinema', 'pizza'], // 놀이 길: 아이스크림·놀이터·영화관
   startup: ['cafe', 'bakery', 'pizza', 'clothes', 'flower', 'salon'], // 창업 길: 작은 가게들
-  company: ['office', 'tower', 'bank', 'b:office'], // 하던 일 계속: 회사·빌딩
+  company: ['office', 'cafe', 'tower', 'bank', 'b:office', 'post'], // 하던 일 계속: 회사·빌딩 (12-27: 4종류뿐이라 같은 사무실이 가까이 또 나옴 → 카페·우체국 더함)
   campus: ['b:school', 'b:library', 'b:apartment', 'cafe', 'books'], // 대학 길: 강의동·도서관·기숙사·카페·서점 (12-10: 텅 비어 있었음)
 }
 const B_H: Record<string, number> = { school: 0.93, library: 0.81, apartment: 1.17, office: 1.05, park: 0.6 }
@@ -425,21 +425,25 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       for (const side of [-1, 1]) {
         if ((isMain && sideBusy(t.d, side)) || t.d < goneLine) continue
         fadeNow = t.d < fadeLine
-        const out = named(side) || namedBehind(side) || busAt === side ? CITY.bldOuter : CITY.bld
+        // 12-27: 대학 칸 왼쪽엔 학교가 서는데 배경 건물도 같은 자리에 서서 학교를 가렸음 → 그 칸과 다음 칸은 한 줄 바깥에
+        const bySchool = t.road === 'campus' && side < 0 && st.tiles.some((x) => x.kind === 'campus' && Math.abs(x.d - t.d) < 1.5)
+        const out = named(side) || namedBehind(side) || bySchool || busAt === side ? CITY.bldOuter : CITY.bld
         if (t.road === 'country') continue // 시골 길은 아래 COUNTRY_PLAN으로 따로
         const list = ROAD_BG[t.road]
-        const kind = list ? pick(list, dd + (side > 0 ? 1 : 0)) : pick(STREET, mix(s.stageIdx, dd, side, 1))
+        // 12-27: 둘째 줄이 다음 칸 첫 줄과 같은 순서라 같은 건물(사무실 등)이 바로 옆에 둘 섰음 → 길 양쪽과 앞뒤 줄을 목록 길이의 절반만큼 어긋나게
+        const half = Math.floor((list?.length ?? 0) / 2), turn = dd + (side > 0 ? half : 0)
+        const kind = list ? pick(list, turn) : pick(STREET, mix(s.stageIdx, dd, side, 1))
         bgBld(`sb${i}${side}`, kind, cx + side * out * nx, gy + side * out * ny, side < 0)
         // 12-10 사용자: 길 바깥이 넓은 빈 잔디 → 바깥쪽(본 길은 옆길이 없는 쪽, 옆길은 본 길 반대쪽)에 한 칸 걸러 한 줄 더
         const outer = isMain || side === Math.sign(t.lane)
         if (outer && (dd + (side > 0 ? 0 : 1)) % 2 === 0) {
-          const k2 = list ? pick(list, dd + (side > 0 ? 2 : 3)) : pick(STREET, mix(s.stageIdx, dd, side, 2))
+          const k2 = list ? pick(list, turn + half) : pick(STREET, mix(s.stageIdx, dd, side, 2))
           const o2 = out + CITY.row2
           bgBld(`sc${i}${side}`, k2, cx + side * o2 * nx, gy + side * o2 * ny, side < 0)
         } else if (outer) {
           // 12-11 사용자: 아직 넓은 빈 잔디 → 두 번째 줄이 없는 칸엔 세 번째 줄 (가까운 건물이 있으면 bgBld가 안 세움)
           const o3 = out + CITY.row2 * 2
-          bgBld(`sd${i}${side}`, list ? pick(list, dd + 4) : pick(STREET, mix(s.stageIdx, dd, side, 3)), cx + side * o3 * nx, gy + side * o3 * ny, side < 0)
+          bgBld(`sd${i}${side}`, list ? pick(list, turn + half) : pick(STREET, mix(s.stageIdx, dd, side, 3)), cx + side * o3 * nx, gy + side * o3 * ny, side < 0)
         }
       }
       // 12-04 사용자: 배경의 나무 덤불·화단·벤치·미끄럼틀 같은 공원 소품은 별로 → 뺌 (보도의 가로수·가로등·정류장·신호등만)
@@ -867,8 +871,8 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
 /** 비둘기 한 마리 (옆모습): 회색 몸·무지갯빛 목·분홍 발. 고개를 까딱이며 쪼다가(.peck), 무리가 .fly면 날개를 퍼덕이며 날아감 */
 export function Pigeon({ k, flip }: { k: number; flip: boolean }) {
   return (
-    <div className={`pigeon p${k}`} style={{ left: 0, top: 0 }}>
-      <svg viewBox="0 0 40 32" width="40" height="32" aria-hidden="true" style={{ transform: flip ? 'scaleX(-1)' : undefined, overflow: 'visible' }}>
+    <div className={`pigeon p${k}`} style={{ left: -60, top: -102 }}>{/* 12-27: 40px로 그려 2.1배로 키우니 흐렸음 → 4배로 그리고 CSS에서 줄임 (발 자리는 그대로) */}
+      <svg viewBox="0 0 40 32" width="160" height="128" aria-hidden="true" style={{ transform: flip ? 'scaleX(-1)' : undefined, overflow: 'visible' }}>
         {/* 12-14 사용자: 디테일 부족 → 발가락·꼬리 검은 띠·등 음영·보랏빛 가슴·날개 검은 줄 2개·초록→보라 목·주황 눈·부리 위 흰 혹 (그라데이션 없이 면으로: 여러 마리라 id 겹침 피함) */}
         <g stroke="#D9707F" strokeWidth="1.5" strokeLinecap="round" fill="none"><path d="M16 25.5 V30 M13.8 30.8 L16 30 L18.3 30.8 M16 30 L16.4 31.6" /><path d="M21 25.5 V30 M18.8 30.8 L21 30 L23.3 30.8 M21 30 L21.4 31.6" /></g>
         <path d="M7.5 15 L0.3 12.2 L0.6 19.6 L7.5 19.8Z" fill="#7C838E" stroke="#2A2118" strokeWidth="1.2" strokeLinejoin="round" />
