@@ -103,10 +103,10 @@ const pick = <T,>(list: T[], n: number) => list[((n % list.length) + list.length
 // 12-11 사용자: 미용실 같은 같은 건물이 한 화면에 여럿 → 일정한 간격 대신 섞어서 고름
 const mix = (...ns: number[]) => ns.reduce((h, n) => Math.imul(h ^ (n + 0x9e37), 0x85ebca6b) >>> 0, 0x2545f491) >>> 7
 const bgRatio = (k: string) => (k.startsWith('b:') ? B_H[k.slice(2)] : STREET_H[k])
-const STREET_H: Record<string, number> = { bakery: 1.17, mart: 1.04, cafe: 1.17, apt: 1.62, flower: 1.16, office: 1.42, clothes: 1.22, villa: 1.41,
+const STREET_H: Record<string, number> = { bakery: 1.01, mart: 0.66, cafe: 1.02, apt: 1.62, flower: 1.16, office: 1.34, clothes: 0.99, villa: 1.41,
   bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16,
   // 12-11 투자 건물 8개 (노년 도시 길만)
-  coin: 1.48, exchange: 1.16, gold: 1.10, invest: 1.50, money: 1.08, realty: 1.11, savings: 1.29, stock: 1.15 }
+  coin: 1.71, exchange: 1.02, gold: 1.01, invest: 1.56, money: 1.0, realty: 1.01, savings: 1.26, stock: 1.1 }
 // 12-10: 노년 시골 길 바깥쪽은 도시 건물 대신 시골 마을(country-*.webp, 사용자 A안: 대충 섞지 말고 마을처럼 묶어서)
 // 첫째 줄(길 옆) = 집·건물, 둘째 줄 = 논·밭, 작은 것은 어울리는 자리에. 입구엔 느티나무 + 정자
 // [그림, 시골 길 첫 칸부터 몇 칸째, 길 바깥 가장자리에서 떨어진 거리, 너비]
