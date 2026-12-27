@@ -180,6 +180,8 @@ const DECOR: Record<string, { w: number; h: number; body: ReactElement }> = {
   swing: { w: 125, h: 100, body: CITY_STUB },
   flowerbed: { w: 150, h: 100, body: CITY_STUB },
   streettree: { w: 100, h: 145, body: CITY_STUB },
+  // 12-27 사용자: 나무가 다 똑같음 → 벚나무·은행나무·소나무·단풍나무·포플러
+  cherry: { w: 102, h: 145, body: CITY_STUB }, ginkgo: { w: 92, h: 155, body: CITY_STUB }, pine: { w: 104, h: 151, body: CITY_STUB }, maple: { w: 104, h: 148, body: CITY_STUB }, poplar: { w: 52, h: 176, body: CITY_STUB },
   tuft: { w: 70, h: 40, body: <g stroke={K} strokeWidth="2.4" strokeLinejoin="round" style={{ fill: 'var(--tuft, #5DAA5E)' }}><path d="M8 36l8-26 6 24 8-30 6 30 8-24 6 26z" /></g> },
 }
 const TL_CYCLE = 10 // 신호등 한 바퀴(초): App.css .tl-off 와 같게

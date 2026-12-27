@@ -107,12 +107,12 @@ function ghost(game: string, grade: number, t: number, seed: number, level: numb
       return play({ pos: Math.round(stopAt), zone, right: grade }, t >= at + 0.6)
     }
     case 'tug': {
-      // 대성공: 4초 안에 끝까지 / 성공: 늦게 끝까지 / 실패: 6초 끝에 반도 못 감
-      const end = grade === 2 ? 3.2 + r(1) * 0.7 : grade === 1 ? 4.6 + r(1) * 1.2 : 6
+      // 대성공: 6초 안에 끝까지 / 성공: 늦게 끝까지 / 실패: 8초 끝에 반도 못 감 (12-27: 6초 → 8초)
+      const end = grade === 2 ? 5 + r(1) * 0.9 : grade === 1 ? 6.4 + r(1) * 1.4 : 8
       const final = grade === 0 ? -30 + r(2) * 70 : 100
       const k = Math.min(1, t / end)
       const pos = Math.max(-100, Math.min(100, final * Math.pow(k, 1.15) + Math.sin(t * 7 + seed) * 5 * (1 - k)))
-      return play({ pos: Math.round(t >= end ? final : pos), left: Math.max(0, Math.ceil(6 - Math.min(t, end))) }, t >= end)
+      return play({ pos: Math.round(t >= end ? final : pos), left: Math.max(0, Math.ceil(8 - Math.min(t, end))) }, t >= end)
     }
     case 'race': {
       const goal = [20, 28, 36][L]

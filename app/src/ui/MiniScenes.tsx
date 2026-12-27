@@ -51,7 +51,7 @@ export function MiniScene({ game, view, outfit, age }: { game: string; view: Min
       return (
         <>
           <div className="w-track"><span className="w-flag" style={{ left: `${50 + (v.pos ?? 0) / 2}%` }}><MiniIcon name="flag" size={18} /></span></div>
-          <div className="w-text">{v.left ?? 6}초</div>
+          <div className="w-text">{v.n ? '버텨! ' : ''}{v.left ?? 8}초</div>
         </>
       )
     case 'race': {

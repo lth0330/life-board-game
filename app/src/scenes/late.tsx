@@ -50,7 +50,7 @@ export const late: SceneDef = {
         {t < ARRIVE + 1.8 && <Sweat t={t} t0={0.3} x={meX + 18} y={top + 14} dur={1.6} />}
         <Exclaim t={t} t0={OPEN + 0.3} x={meX + 4} y={top - 6} />
         <Anger t={t} t0={OPEN + 0.6} t1={POINT + 1.4} x={tX + 16} y={ttop + 6} />
-        {t > PUNISH + 2 && <Shiver t={t} x={meX - 20} y={top - 6} h={30} />}
+        {t > PUNISH + 2 && <Shiver t={t} x={meX} y={top - 6} h={30} />}
         <Gloom t={t} t0={9.0} x={meX} y={top - 30} />
         <Bubble t={t} t0={0.2} t1={ARRIVE + 0.2} at={Math.max(30, meX)} y={top - 12} text="늦었다!!" />
         <Bubble t={t} t0={OPEN + 0.8} t1={SORRY} at={tX} tail="right" y={ttop - 12} text="또 지각이야?" />

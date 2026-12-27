@@ -1,3 +1,4 @@
+import { choiceEntries } from './choiceList'
 // 사건 장면 목록: 사건 문장에 맞는 장면을 고름 (맞는 게 없으면 지금처럼 그림 한 장)
 import type { SceneDef } from './Stage'
 import { fall } from './fall'
@@ -78,11 +79,11 @@ import { belly, bizBankrupt, candy, checkup, colleaguePromo, coupleTrip, golf, k
 /** 사건이 나오는 나이 (게임 코드 기준, 11-28 사용자: 일어날 수 없는 나이는 만들지 않기) */
 export type AgeGroup = 'kid' | 'teen' | 'adult' | 'old'
 /** span = 이 사건이 실제로 나오는 나이 (미리보기에서 그 밖의 나이로는 안 만듦, 11-30 사용자) */
-export interface SceneEntry { scene: SceneDef; match: RegExp; title: string; mood: 'good' | 'bad'; friends?: boolean; ages: AgeGroup[]; span?: [number, number]; sample: string; samples?: Partial<Record<AgeGroup, string>> }
+export interface SceneEntry { scene: SceneDef; match: RegExp; title: string; mood: 'good' | 'bad'; friends?: boolean; ages: AgeGroup[]; span?: [number, number]; sample: string; samples?: Partial<Record<AgeGroup, string>>; line?: string /* 장면에 넘길 글 (고른 번호로 찾은 장면이 다른 사건의 장면을 빌려 쓸 때) */ }
 // 같은 장면의 변형 (사건 문장으로 배경·소품이 바뀜). 목록에서 따로 보이게 id만 다르게
 const fallPark = { ...fall, id: 'fallPark' }, fallRide = { ...fall, id: 'fallRide' }
 
-export const SCENES: SceneEntry[] = [
+const EVENT_SCENES: SceneEntry[] = [
   { scene: fallPark, match: /놀이터에서 넘어져/, title: '넘어지기 (놀이터)', mood: 'bad', ages: ['kid'], sample: '놀이터에서 넘어져 무릎이 까졌다' },
   { scene: fallRide, match: /스쿠터를 타다 넘어져/, title: '넘어지기 (스쿠터)', mood: 'bad', ages: ['adult', 'old'], sample: '스쿠터를 타다 넘어져 다쳤다' },
   { scene: scamUsed, match: /중고 거래 사기/, title: '중고 사기', mood: 'bad', ages: ['adult'], span: [22, 35], sample: '중고 거래 사기를 당했다' },
@@ -191,5 +192,7 @@ export const SCENES: SceneEntry[] = [
   { scene: bizBankrupt, match: /사업 거래처가 부도/, title: '거래처 부도', mood: 'bad', ages: ['adult', 'old'], span: [30, 75], sample: '사업 거래처가 부도났다' },
   { scene: candy, match: /사탕을 나눠 줬다/, title: '사탕 나눠 주기', mood: 'good', ages: ['old'], sample: '동네 아이들에게 사탕을 나눠 줬다. 행복 +2' },
 ]
+// 고른 뒤에 나오는 장면(12-27)은 앞에 둠: 고른 번호로 정확히 찾으니 글로 찾는 것보다 먼저
+export const SCENES: SceneEntry[] = [...choiceEntries(EVENT_SCENES), ...EVENT_SCENES]
 // 11-28 게임 연결: '감기 기운이 있었지만 멀쩡했다'·'허리 디스크가 올 뻔했지만'·'데이트 칸에서'·집 없는 사람의 '태풍이 왔다' 같은 문장은 장면이 안 나오게 좁힘
 export const sceneFor = (text: string) => SCENES.find((s) => s.match.test(text))

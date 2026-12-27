@@ -61,7 +61,7 @@ function AutoStart({ at }: { at: number }) {
 // 설명서: 게임 방법
 const HOW: Record<string, string> = {
   race: '5초 동안 버튼을 최대한 많이 누르세요. 목표 횟수를 넘기면 대성공이에요.',
-  tug: '왼손·오른손 버튼을 번갈아 눌러 줄을 당겨요. 같은 쪽만 누르면 안 당겨져요. 깃발을 끝까지 끌어오면 이겨요.',
+  tug: '왼손·오른손 버튼을 번갈아 눌러 줄을 당겨요. 상대가 힘을 모았다가 확 당길 때 버텨!가 뜨면 손을 떼요. 그때 누르면 미끄러져요. 깃발을 끝까지 끌어오면 이겨요.',
   throw: '버튼을 꾹 누르고 있으면 힘이 찼다 빠졌다 해요. 힘이 초록 칸 가운데에 왔을 때 손을 떼세요.',
   memory: '잠깐 보여 주는 모양의 순서를 기억했다가 그대로 누르세요.',
   photo: '잠깐 보여 주는 여행지 순서를 기억했다가 그대로 누르세요.',
@@ -370,23 +370,31 @@ function HoldKeys({ down, up }: { down: () => void; up: () => void }) {
 }
 
 // 줄다리기 장면. pos 100이면 내가 이김
-function TugScene({ pos, left }: { pos: number; left: number }) {
+type TugPhase = 'pull' | 'warn' | 'brace'
+function TugScene({ pos, left, phase }: { pos: number; left: number; phase: TugPhase }) {
   return (
     <>
-      <div className="tug-track"><div className="tug-flag" style={{ left: `${50 + pos / 2}%` }}><MiniIcon name="flag" size={34} /></div></div>
+      <div className={`tug-state jua ${phase}`}>{phase === 'brace' ? '✋ 버텨! 손 떼기' : phase === 'warn' ? '⚠️ 상대가 힘을 모은다…' : '💪 번갈아 당겨!'}</div>
+      <div className={`tug-track ${phase}`}><div className="tug-flag" style={{ left: `${50 + pos / 2}%` }}><MiniIcon name="flag" size={34} /></div></div>
       <div className="mini-big jua">{left}초</div>
     </>
   )
 }
 
+// 12-27 사용자: 번갈아 누르기만 하면 돼서 너무 쉽고 간단함 → 8초 동안 상대가 두 번 '으랏차!' 확 당김.
+// 0.6초 먼저 알려 주고(노랑), 그동안(빨강 1초)은 손을 떼고 버텨야 함: 누르면 발이 미끄러져 크게 끌려감. 상대 힘도 올림
+const TUG_SEC = 8, TUG_WARN = 0.6, TUG_BRACE = 1, TUG_TAP = 5.5, TUG_SLIP = 12
 function Tug({ level, onDone, report }: { level: number; onDone: Done; report?: Report }) {
-  const pull = LX(level, [14, 22, 30]) // 상대가 1초에 당기는 양 (12-14 사용자: 쉬움 → 12·19·26에서 올림)
-  useGoalText('6초 뒤 75% 넘게 당겨 있으면 성공 · 끝까지 당기고 2초 넘게 남으면 대성공')
+  const pull = LX(level, [19, 26, 32]) // 상대가 1초에 당기는 양
+  useGoalText(`${TUG_SEC}초 뒤 75% 넘게 당겨 있으면 성공 · 끝까지 당기고 2초 넘게 남으면 대성공`)
   const [pos, setPos] = useState(0) // 100이면 내가 이김
-  const [left, setLeft] = useState(6)
+  const [left, setLeft] = useState(TUG_SEC)
+  const [phase, setPhase] = useState<TugPhase>('pull')
   const [started, setStarted] = useState(false)
+  const bursts = useMemo(() => [1.4 + rand(10) / 10, 4.4 + rand(12) / 10], []) // 상대가 힘을 모으기 시작하는 때(초)
   const posRef = useRef(0)
-  const leftRef = useRef(6)
+  const leftRef = useRef(TUG_SEC)
+  const phaseRef = useRef<TugPhase>('pull')
   const lastSide = useRef<'L' | 'R' | null>(null)
   const ended = useRef(false)
   const finish = useCallback((v: number) => {
@@ -400,21 +408,29 @@ function Tug({ level, onDone, report }: { level: number; onDone: Done; report?: 
     const t0 = performance.now()
     const t = setInterval(() => {
       const el = (performance.now() - t0) / 1000
-      posRef.current = Math.max(-100, posRef.current - pull * 0.1)
-      leftRef.current = Math.max(0, 6 - el)
+      const b = bursts.find((x) => el >= x && el < x + TUG_WARN + TUG_BRACE)
+      const ph: TugPhase = b === undefined ? 'pull' : el < b + TUG_WARN ? 'warn' : 'brace'
+      if (ph !== phaseRef.current) { phaseRef.current = ph; setPhase(ph); if (ph === 'brace') sfx('bad') }
+      if (ph !== 'brace') posRef.current = Math.max(-100, posRef.current - pull * 0.1) // 버티는 동안은 안 밀림
+      leftRef.current = Math.max(0, TUG_SEC - el)
       setPos(posRef.current)
       setLeft(Math.ceil(leftRef.current))
-      report?.({ pos: Math.round(posRef.current), left: Math.ceil(leftRef.current) })
-      if (el >= 6) { clearInterval(t); finish(posRef.current >= 50 ? 1 : 0) }
+      report?.({ pos: Math.round(posRef.current), left: Math.ceil(leftRef.current), n: ph === 'brace' ? 1 : 0 })
+      if (el >= TUG_SEC) { clearInterval(t); finish(posRef.current >= 50 ? 1 : 0) }
     }, 100)
     return () => clearInterval(t)
-  }, [started, pull, finish, report])
+  }, [started, pull, finish, report, bursts])
   const tap = (side: 'L' | 'R') => {
     if (ended.current) return
     if (!started) setStarted(true)
+    if (phaseRef.current === 'brace') { // 버틸 때 누르면 미끄러짐
+      posRef.current = Math.max(-100, posRef.current - TUG_SLIP)
+      setPos(posRef.current)
+      return
+    }
     if (lastSide.current === side) return // 같은 쪽을 두 번 누르면 안 당겨짐
     lastSide.current = side
-    posRef.current = Math.min(100, posRef.current + 7)
+    posRef.current = Math.min(100, posRef.current + TUG_TAP)
     setPos(posRef.current)
     report?.({ pos: Math.round(posRef.current), left: Math.ceil(leftRef.current) })
     if (posRef.current >= 100) finish(leftRef.current >= 2 ? 2 : 1)
@@ -424,8 +440,8 @@ function Tug({ level, onDone, report }: { level: number; onDone: Done; report?: 
   const keyHint = finePointer()
   return (
     <div className="mini-body">
-      <p>왼손·오른손을 <b>번갈아</b> 눌러 줄을 당기세요! (6초)</p>
-      <TugScene pos={pos} left={left} />
+      <p>왼손·오른손을 <b>번갈아</b> 눌러 당기다가, <b>버텨!</b>가 뜨면 손을 떼세요 ({TUG_SEC}초)</p>
+      <TugScene pos={pos} left={left} phase={phase} />
       <div className="mini-grid two">
         <button onPointerDown={(e) => { e.preventDefault(); tap('L') }}>왼손{keyHint && <small className="key-hint">← 또는 A</small>}</button>
         <button onPointerDown={(e) => { e.preventDefault(); tap('R') }}>오른손{keyHint && <small className="key-hint">→ 또는 L</small>}</button>

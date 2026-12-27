@@ -17,7 +17,7 @@ export function pickScene(text: string, stageId: string): Picked | null {
   if (/^\[[^\]]+\] (대성공|성공|실패)$/.test(text.split('\n')[0])) return null
   for (const line of text.split('\n')) {
     const entry = SCENES.find((s) => s.ages.includes(g) && s.match.test(line))
-    if (entry) return { entry, line }
+    if (entry) return { entry, line: entry.line ?? line }
   }
   return null
 }

@@ -352,6 +352,11 @@ button.wide.secondary { background: #fff; color: var(--ink); border: 2px solid v
 .tug-track { position: relative; height: 40px; border-radius: 20px; background: var(--paper-2); border: 3px solid var(--ink); }
 .tug-track::before { content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
 .tug-track::after { content: ''; position: absolute; left: 4%; right: 4%; top: 50%; height: 4px; margin-top: -2px; background: #B48A5A; }
+.tug-state { text-align: center; padding: 6px 10px; border-radius: 12px; border: 3px solid var(--ink); font-size: 20px; background: #DFF3D8; }
+.tug-state.warn { background: #FFE08A; } .tug-state.brace { background: #F2A08F; }
+.tug-track.brace { animation: tug-shake 0.12s linear infinite; }
+@keyframes tug-shake { 0% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 100% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .tug-track.brace { animation: none; } }
 .tug-flag { position: absolute; top: -6px; transform: translateX(-30%); z-index: 1; line-height: 0; }
 .heart-box { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; }
 .heart-max { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0.22; filter: grayscale(1); pointer-events: none; }
@@ -620,10 +625,14 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
    자르는 선이 길 그림에 붙어 있지 않으니 카메라가 움직여도 길 그림을 다시 그리지 않음 (판 양옆 잔디 범위만큼) */
 .road-clip { position: absolute; left: -900px; right: -900px; bottom: -520px; overflow: hidden; pointer-events: none; transform: translateZ(1px); }
 .road-move { position: absolute; left: 900px; width: 1200px; height: 1760px; transition: transform 0.23s linear; }
-.road-move.dragging { transition: none; }
+.road-move.dragging, .phone-ground.dragging { transition: none; }
+/* 12-27: 폰에서 길과 같이 움직이는 땅 (PhoneGround) */
+.phone-ground-clip { position: absolute; left: -900px; right: -900px; top: 0; bottom: -520px; overflow: hidden; pointer-events: none; transform: translateZ(-1px); }
+.phone-ground { position: absolute; left: 900px; top: 0; width: 0; height: 0; transition: transform 0.23s linear; }
+.phone-ground canvas { position: absolute; will-change: transform; }
 .road-move .road-net { transform: none; }
 .plane-probe { position: absolute; left: 50%; width: 1px; height: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .road-move { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .road-move, .phone-ground { transition: none; } }
 /* 12-11 사용자: 오른쪽 구석이라 잘 안 보임 → 주사위 버튼 위 가운데 (자동차 ±1 버튼 줄보다 위) */
 .pan-home { position: absolute; left: 50%; bottom: 200px; transform: translateX(-50%); z-index: 3; min-height: 44px; padding: 0 18px; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 17px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); white-space: nowrap; }
 
@@ -1439,7 +1448,8 @@ button.objection { background: #FFE08A; }
   .plane::before { display: none; }
   .sky-deco .ground { top: 18%; height: auto; }
   /* 폰은 판을 눕혀 그리지 않아 바닥이 벽처럼 보임 → 보도블록을 작게 깔고 위로 갈수록 흐리게 (12-01 도시 배경) */
-  .world.has-ground .sky-deco .ground { background: linear-gradient(rgba(255, 246, 228, 0.55), rgba(255, 246, 228, 0)) 0 0 / 100% 40% no-repeat, var(--ground-img) 0 0 / 150px 150px repeat, #b2db52; }
+  /* 12-27: 무늬는 이제 길과 같이 움직이는 땅(.phone-ground)에. 여기 무늬가 있으면 멈춰 있어서 길이 떠 보였음 → 단색만 (먼 곳·창이 떠 있는 동안) */
+  .world.has-ground .sky-deco .ground { background: #B4EE52; } .world.has-ground.theme-winter .sky-deco .ground { background: #F3F8FD; }
   /* ④ 창이 떠 있는 동안 3D 판은 쉼: 지도·설정·내가 고르는 창, 사건 장면 창(장면이 매 순간 다시 그려져 판과 메모리를 다툼).
      AI·다른 사람이 고르는 걸 보는 창(watch-pick)은 자주 떠서 판 그대로 (깜빡임). 사라질 때·다시 나올 때 부드럽게 */
   /* 다시 나올 땐 0.2초 기다림: 창이 닫히고 곧바로 장면이 뜰 때 판이 번쩍 보이지 않게 (12-16 자동 검사) */
@@ -1448,6 +1458,10 @@ button.objection { background: #FFE08A; }
   body:has(.scene-soon) .camera,
   body:has(.event-pop.has-scene) .camera { opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; }
   body:has(.event-pop.has-scene) .weather { display: none; }
+  /* 판이 쉬는 동안엔 뒤가 민무늬 초록이 되지 않게 잔디 무늬를 깔아 둠 (이때는 움직이는 게 없어서 떠 보이지 않음, 12-27) */
+  body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .world.has-ground .sky-deco .ground,
+  body:has(.scene-soon) .world.has-ground .sky-deco .ground,
+  body:has(.event-pop.has-scene) .world.has-ground .sky-deco .ground { background: var(--ground-img) 0 0 / 224px 224px repeat, #B4EE52; }
   /* ⑤ 지도 창은 세로로 아주 긴 그림이라 그 자체로 무거움 → 떠 있는 동안 뒤의 판·위 정보·버튼까지 쉼 (지도 뒤는 어두운 배경만).
      11-29 시험: 그래픽 메모리 48·64MB에서 지도 깨짐 6번 중 2~3번 → 0번 */
   body:has(.map-sheet) .world, body:has(.map-sheet) .controls, body:has(.map-sheet) .side-buttons,

@@ -118,6 +118,7 @@ export const fortuneDown: SceneDef = {
     const look: SidePose = { ...STAND, head: -12, armN: [60, 30], armF: [-4, 10] }
     const shiver: SidePose = { ...STAND, head: 8, armN: [50, 120], armF: [46, 124] } // 팔짱 끼듯 오들오들
     const pull: SidePose = { ...STAND, lean: -6, head: 4, armN: [110, 10], armF: [46, 124] }
+    const cold = (t > 3.3 && t < 4.9) || t > 6.2
     const g = gaitOf(me)
     const pose = walkIn ? g.pose(t) : poseAt(t, [[1.6, reach], [2.4, reach], [2.7, look], [2.9, look], [3.2, shiver], [4.8, shiver], [5.1, pull], [5.9, pull], [6.2, shiver]])
     const expr = pick<Expr>(t, [[0, 'normal'], [2.6, 'surprised'], [3.6, 'sad']])
@@ -143,9 +144,9 @@ export const fortuneDown: SceneDef = {
         <ellipse cx="120" cy={GROUND + 6} rx="70" ry="7" fill="#8A7AB0" stroke={INK} strokeWidth="1.2" opacity="0.9" />
         <Bed x0={14} x1={92} top={GROUND - 32} quilt="#7A8AC9" />
         <g transform={`translate(110 ${GROUND - 4})`}><rect x="-12" y="-26" width="24" height="26" fill="#B07A44" stroke={INK} strokeWidth="1.6" /><path d="M-12 -14 H12" stroke={INK} strokeWidth="1" /><circle cx="0" cy="-8" r="1.4" fill={INK} /><circle cx="0" cy="-20" r="1.4" fill={INK} /><path d="M-2 -26 V-38" stroke={INK} strokeWidth="1.6" /><path d="M-9 -38 L-6 -50 H6 L9 -38Z" fill="#FFE9A8" stroke={INK} strokeWidth="1.4" /></g>
-        <Actor c={me} x={mx} y={GROUND - 4} pose={pose} expr={expr} noCane caneLean />
-        {t > 3.3 && t < 5.0 && <Shiver t={t} x={mx - 22} y={top + 10} h={30} />}
-        {t > 6.2 && <Shiver t={t} x={mx - 22} y={top + 10} h={30} />}
+        {/* 12-27 사용자: 몸은 옮겨 갔는데 떨림 선은 제자리에 남아 보임 → 선을 몸 양옆에 맞추고 몸도 같이 떨게 */}
+        <Actor c={me} x={mx + (cold ? Math.sin(t * 34) * 1.1 : 0)} y={GROUND - 4} pose={pose} expr={expr} noCane caneLean />
+        {cold && <Shiver t={t} x={mx} y={top + 14} h={30} />}
         <Exclaim t={t} t0={2.7} x={mx + 2} y={top - 6} />
         <FortuneArrow t={t} x={mx + 44} y={top + 16} />
         <Bubble t={t} t0={2.7} t1={4.2} at={catX - 22} tail="right" y={WY + 22} text="야옹…" />

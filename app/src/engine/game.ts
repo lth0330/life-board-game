@@ -1096,19 +1096,32 @@ function applyRoadStart(s: GameState, p: Player, road: string) {
 // ───────── 칸 효과 ─────────
 
 // 행복 칸 장면: 내 상황(배우자·아이·반려동물·단계)에 맞춰 고름
-// 행복 칸 '일하기' 선택지를 나이에 맞게 (2026-10-31: 아이 때 '쉬지 않고 일하기'가 어색함)
-const HAPPY_WORK: Record<StageId, [string, string]> = {
-  child: ['🐷 놀지 않고 용돈 아끼기', '놀지 않고 용돈을 아꼈다'],
-  student: ['🧹 집안일 돕고 용돈 받기', '집안일을 돕고 용돈을 받았다'],
-  young: ['💼 쉬지 않고 일하기', '쉬지 않고 일했다'],
-  middle: ['💼 쉬지 않고 일하기', '쉬지 않고 일했다'],
-  old: ['🧺 쉬지 않고 소일거리 하기', '쉬지 않고 소일거리를 했다'],
+// 행복 칸에서 고르는 일 (12-27 사용자: '크게 놀기·소소하게·일하기'라고 직접 적지 말고 그 자리에서 벌어지는 일로).
+// 효과는 그대로: big 돈 쓰고 행복 +7 · small 행복 +3 · work 돈 벌고 행복 -1. [고르는 글, 결과 글]
+type HappyPick = Record<'big' | 'small' | 'work', [string, string]>
+const HAPPY_PICKS: Record<string, HappyPick> = {
+  놀이터: { big: ['🍦 아이스크림 차 세우고 친구들 것까지 사기', '친구들과 아이스크림을 하나씩 물었다'], small: ['🛝 미끄럼틀 열 번 더 타기', '해가 질 때까지 미끄럼틀을 탔다'], work: ['🧦 먼저 들어가 빨래 개기', '빨래를 개고 심부름값을 받았다'] },
+  친구네: { big: ['🍕 저금통 털어 피자 시키기', '친구네 식구와 피자를 나눠 먹었다'], small: ['🎮 딱 한 판만 더 하기', '한 판이 세 판이 됐다'], work: ['🥫 친구 엄마 심부름 다녀오기', '심부름을 다녀와 잔돈을 받았다'] },
+  '블록 놀이': { big: ['🧱 새 블록 사 달라고 바닥에 눕기', '엄마가 커다란 새 블록을 사 줬다'], small: ['🏰 있는 블록으로 성 쌓기', '내 키만 한 성을 쌓았다'], work: ['🧸 장난감 혼자 다 치우기', '장난감을 치우고 칭찬 동전을 받았다'] },
+  노래방: { big: ['🥤 한 시간 더 넣고 음료수 돌리기', '목이 쉴 때까지 노래했다'], small: ['🎶 마지막으로 한 곡만 부르기', '다 같이 한 곡 부르고 나왔다'], work: ['🍽️ 먼저 가서 설거지 맡기', '설거지를 하고 용돈을 받았다'] },
+  떡볶이: { big: ['🧀 치즈에 튀김까지 내가 사기', '배가 터지도록 먹었다'], small: ['🥢 떡볶이 1인분 나눠 먹기', '마지막 떡 하나까지 나눠 먹었다'], work: ['🧺 먼저 가서 집안일 돕기', '집안일을 돕고 용돈을 받았다'] },
+  '함께 여행': { big: ['🌊 바다 보이는 방으로 바꾸기', '창밖 바다를 보며 잠들었다'], small: ['🚲 자전거 빌려 동네 한 바퀴', '바람을 맞으며 골목을 달렸다'], work: ['💻 여행 미루고 밀린 일 받기', '여행을 미루고 밀린 일을 끝냈다'] },
+  놀이동산: { big: ['🎟️ 빠른 줄 표 끊고 퍼레이드까지 보기', '불꽃놀이까지 보고 돌아왔다'], small: ['🍱 회전목마 타고 도시락 먹기', '잔디밭에서 도시락을 먹었다'], work: ['🚗 아이들 맡기고 주말 근무 가기', '주말 근무를 다녀왔다'] },
+  손주: { big: ['🧸 손주들과 장난감 가게 가기', '손주들이 장난감을 안고 뛰었다'], small: ['📖 옛날이야기 들려주기', '손주들이 무릎에서 잠들었다'], work: ['✉️ 손주 보내고 봉투 붙이기', '봉투 붙이는 부업을 마쳤다'] },
+  산책: { big: ['🛁 반려동물 미용실 들르기', '털이 보송보송해졌다'], small: ['🎾 공 던져 주기', '공을 물고 신나게 뛰어왔다'], work: ['📦 산책길에 배달 한 건 하기', '배달을 하고 수고비를 받았다'] },
+  등산: { big: ['🍲 내려와서 백숙 한 상 시키기', '백숙에 막걸리까지 곁들였다'], small: ['🍙 꼭대기에서 김밥 나눠 먹기', '꼭대기에서 김밥을 나눠 먹었다'], work: ['🌿 산나물 뜯어 장에 내다 팔기', '산나물을 장에 내다 팔았다'] },
+  텃밭: { big: ['🥩 고기 사 와서 이웃 부르기', '이웃들과 마당에서 고기를 구웠다'], small: ['🥬 갓 딴 상추로 쌈 싸 먹기', '상추쌈으로 점심을 먹었다'], work: ['🛒 남은 상추 장에 내다 팔기', '상추를 장에 내다 팔았다'] },
+  경로당: { big: ['🍉 수박 두 통 사서 돌리기', '수박 덕에 인기가 최고였다'], small: ['☕ 커피 마시며 장기 한 판 두기', '장기에서 한 수 물러 줬다'], work: ['✉️ 모여 앉아 봉투 붙이기', '봉투 붙이는 부업을 했다'] },
+  동창회: { big: ['🙋 2차는 내가 낸다고 외치기', '다음 날까지 이야기꽃을 피웠다'], small: ['📷 옛 사진 꺼내 보며 웃기', '옛 사진을 보며 한참 웃었다'], work: ['🚌 새벽 일이 있어 먼저 일어나기', '새벽 일을 다녀왔다'] },
+  '푹 쉬기': { big: ['💆 큰맘 먹고 마사지 예약하기', '온몸이 가벼워졌다'], small: ['📺 이불 속에서 드라마 몰아 보기', '이불 속에서 드라마를 끝냈다'], work: ['📞 울리는 회사 전화 받기', '전화를 받고 결국 일했다'] },
+  게임: { big: ['🕹️ 새 게임기 사서 친구 부르기', '새 게임기로 밤을 새웠다'], small: ['🎮 하던 판 마저 끝내기', '드디어 끝판을 깼다'], work: ['💻 게임 끄고 부업 창 켜기', '게임을 끄고 부업을 했다'] },
+  맛집: { big: ['🥩 메뉴판 맨 위 한우 시키기', '한우를 배불리 먹었다'], small: ['🍜 줄 서서 국수 한 그릇', '국물까지 싹 비웠다'], work: ['🏃 밥만 먹고 회사로 돌아가기', '회사로 돌아가 남은 일을 했다'] },
 }
 function happyScene(s: GameState, p: Player): { art: string; title: string; text: string; bonus: number } {
   const rng = rngOf(s)
   const sid = stageOf(s).id
   const c: { art: string; title: string; text: string; bonus: number }[] = []
-  if (sid === 'child') c.push({ art: 'playground', title: '놀이터', text: '놀이터에서 신나게 놀았다!', bonus: 0 }, ageOf(s, p) >= 4 ? { art: 'game', title: '게임', text: '친구네서 게임을 했다!', bonus: 0 } : { art: 'rest', title: '블록 놀이', text: '엄마랑 블록 놀이를 했다!', bonus: 0 }) // 1~3세 게임은 어색 (12-11)
+  if (sid === 'child') c.push({ art: 'playground', title: '놀이터', text: '놀이터에서 신나게 놀았다!', bonus: 0 }, ageOf(s, p) >= 4 ? { art: 'game', title: '친구네', text: '친구네서 게임을 했다!', bonus: 0 } : { art: 'rest', title: '블록 놀이', text: '엄마랑 블록 놀이를 했다!', bonus: 0 }) // 1~3세 게임은 어색 (12-11)
   else if (sid === 'student') c.push({ art: 'karaoke', title: '노래방', text: '친구들과 노래방에 갔다!', bonus: 0 }, { art: 'friends', title: '떡볶이', text: '친구들과 떡볶이를 먹었다!', bonus: 0 })
   else {
     if (p.spouse) c.push({ art: 'travel', title: '함께 여행', text: `${josa(p.spouse.name, '와/과')} 여행을 다녀왔다!`, bonus: 1 })
@@ -1134,9 +1147,9 @@ function uniTile(s: GameState, p: Player, ev: string) {
       s.pending = {
         type: 'growPick', playerId: p.id, title: '캠퍼스 생활', text: '이번엔 무엇을 할까요?',
         options: [
-          { id: 'int', label: '📚 도서관에서 공부', desc: `지력 +1${p.major === 'int' ? ' · 전공이라 행복 +1' : ''} (현재 : ${p.stats.int})`, disabled: p.stats.int >= 10 },
-          { id: 'cha', label: '🎤 동아리 활동', desc: `매력 +1${p.major === 'cha' ? ' · 전공이라 행복 +1' : ''} (현재 : ${p.stats.cha})`, disabled: p.stats.cha >= 10 },
-          { id: 'str', label: '🏃 운동', desc: `체력 +1${p.major === 'str' ? ' · 전공이라 행복 +1' : ''} (현재 : ${p.stats.str})`, disabled: p.stats.str >= 10 },
+          { id: 'int', label: '📚 도서관 창가 자리 맡기', desc: `지력 +1${p.major === 'int' ? ' · 전공이라 행복 +1' : ''} (현재 : ${p.stats.int})`, disabled: p.stats.int >= 10 },
+          { id: 'cha', label: '🎤 축제 무대 연습하러 가기', desc: `매력 +1${p.major === 'cha' ? ' · 전공이라 행복 +1' : ''} (현재 : ${p.stats.cha})`, disabled: p.stats.cha >= 10 },
+          { id: 'str', label: '🏃 새벽 운동장 달리기', desc: `체력 +1${p.major === 'str' ? ' · 전공이라 행복 +1' : ''} (현재 : ${p.stats.str})`, disabled: p.stats.str >= 10 },
           ...(STATS.every((k) => p.stats[k] >= 10) ? [{ id: 'rest', label: '☕ 쉬기', desc: '능력치가 모두 10이에요 · 행복 +2' }] : []),
         ],
         data: { add: 1, major: p.major },
@@ -1266,14 +1279,15 @@ function land(s: GameState, restLeft = 0) {
       // 절반은 고르는 칸: 크게 놀기(돈 쓰고 +7) / 소소하게(+3) / 일하기(돈 벌고 -1)
       if (rng.chance(0.5)) {
         const cost = sc * 2
+        const picks = HAPPY_PICKS[sc2.title]
         s.pending = {
-          type: 'happyPick', playerId: p.id, title: `행복 칸: ${sc2.title}`, text: `${sc2.text.replace(/!$/, '')}… 어떻게 보낼까요?`,
+          type: 'happyPick', playerId: p.id, title: `행복 칸: ${sc2.title}`, text: `${sc2.text} 그런데 아직 시간이 남았다. 이제 무엇을 할까요?`,
           options: [
-            { id: 'big', label: '🎉 크게 놀기', desc: `-${won(cost)} · 행복 +7`, disabled: p.money < cost },
-            { id: 'small', label: stageOf(s).id === 'child' ? '🧸 소소하게' : '☕ 소소하게', desc: '돈 안 듦 · 행복 +3' },
-            { id: 'work', label: HAPPY_WORK[stageOf(s).id][0], desc: `+${won(cost)} · 행복 -1` },
+            { id: 'big', label: picks.big[0], desc: `-${won(cost)} · 행복 +7`, disabled: p.money < cost },
+            { id: 'small', label: picks.small[0], desc: '돈 안 듦 · 행복 +3' },
+            { id: 'work', label: picks.work[0], desc: `+${won(cost)} · 행복 -1` },
           ],
-          data: { cost, art: sc2.art, scene: sc2.text },
+          data: { cost, art: sc2.art, scene: sc2.text, key: sc2.title },
         }
         popArt = sc2.art
         popTitle = sc2.title
@@ -1406,7 +1420,7 @@ function applySpecial(s: GameState, p: Player, ev: SpecialEvent, o: SpecialOptio
     if ((o.risk.happy ?? 0) < 0 || Object.values(o.risk.stats ?? {}).some((v) => v! < 0)) good = false
   }
   log(s, p.id, `[${eventTitle(ev, stageOf(s).id)}] ${optionLabel(o, stageOf(s).id).replace(/^\S+ /, '')}${parts.length ? ` · ${parts.join(' · ')}` : ''}`, good ? 'good' : 'bad')
-  if (o.othersHappy) log(s, null, `${p.name} 덕분에 모두 행복 +${o.othersHappy}`, 'good')
+  if (o.othersHappy) log(s, null, `${p.name} 덕분에 모두 즐거웠다. 행복 +${o.othersHappy}`, 'good')
   if (o.luck) changeFortune(s, p, o.luck, ev.title)
   return good
 }
@@ -1417,8 +1431,8 @@ function walletPick(s: GameState, p: Player) {
   s.pending = {
     type: 'wallet', playerId: p.id, title: '지갑을 주웠다', text: '길에서 두툼한 지갑을 주웠어요.',
     options: [
-      { id: 'return', label: '👮 주인 찾아주기', desc: `사례금 +${won(sc * 3)} · 운세 ↑` },
-      { id: 'keep', label: '🤫 내가 갖기', desc: `+${won(sc * 8)} · 행복 +2 · 운세 ↓` },
+      { id: 'return', label: '👮 파출소에 맡기고 오기', desc: `사례금 +${won(sc * 3)} · 운세 ↑` },
+      { id: 'keep', label: '🤫 슬쩍 품에 넣기', desc: `+${won(sc * 8)} · 행복 +2 · 운세 ↓` },
     ],
     data: { sc },
   }
@@ -1858,6 +1872,7 @@ export function choose(s: GameState, optionId: string) {
   s.pending = null
   const spent0 = p.record.spent
   const chooseStart = s.logCount, chooseSnap = snapOf(p)
+  let pickId = `${pd.type}:${optionId}` // 결과 창에 붙이는 고른 번호 → 장면 (scenes/choiceList.ts)
   switch (pd.type) {
     case 'afterRoll': {
       const d = (pd.data ?? {}) as { item?: DiceItem | null; bonus?: number }
@@ -2057,7 +2072,7 @@ export function choose(s: GameState, optionId: string) {
       const o = ev?.options.find((x) => x.id === optionId)
       if (ev && o?.check && p.human) diceCheck(s, p, ev.title, `${STAT_NAMES[o.check.stat]} ${p.stats[o.check.stat]} + 주사위
 ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id })
-      else if (ev && o) applySpecial(s, p, ev, o)
+      else if (ev && o) { applySpecial(s, p, ev, o); pickId = `special:${ev.id}:${o.id}` }
       break
     }
     case 'diceCheck': {
@@ -2073,6 +2088,7 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
         const o = ev?.options.find((x) => x.id === d.opt)
         if (ev && o) {
           const ok = applySpecial(s, p, ev, o, v)
+          pickId = `special:${ev.id}:${o.id}:${ok ? 'win' : 'lose'}`
           s.banner = { title: ok ? `${ev.title} 성공!` : `${ev.title} 실패`, text: `주사위 ${v}`, tone: ok ? 'good' : 'bad' }
         }
       }
@@ -2089,10 +2105,11 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
       break
     }
     case 'happyPick': {
-      const cost = (pd.data as { cost: number }).cost
-      if (optionId === 'big') { spend(p, cost); p.happy += 7; log(s, p.id, `크게 놀았다! -${won(cost)}, 행복 +7`, 'good') }
-      else if (optionId === 'work') { p.money += cost; p.happy -= 1; log(s, p.id, `${HAPPY_WORK[stageOf(s).id][1]}. +${won(cost)}, 행복 -1`, 'info') }
-      else { p.happy += 3; log(s, p.id, '소소하게 즐겼다. 행복 +3', 'good') }
+      const { cost, key } = pd.data as { cost: number; key?: string }
+      const did = HAPPY_PICKS[key ?? '']?.[optionId as 'big'] ?? ['', '즐거운 하루였다'] // key 없음: 옛 저장
+      if (optionId === 'big') { spend(p, cost); p.happy += 7; log(s, p.id, `${did[1]}. -${won(cost)}, 행복 +7`, 'good') }
+      else if (optionId === 'work') { p.money += cost; p.happy -= 1; log(s, p.id, `${did[1]}. +${won(cost)}, 행복 -1`, 'info') }
+      else { p.happy += 3; log(s, p.id, `${did[1]}. 행복 +3`, 'good') }
       break
     }
     case 'growPick': {
@@ -2358,8 +2375,15 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
   resume(s)
   if (resultLines.length && s.popup?.id === popBefore) {
     s.popup = { id: (s.popup?.id ?? 0) + 1, art: TYPE_POP_ART[pd.type] ?? 'card', title: pd.title, ...briefPop(resultLines.slice(-6).map((l) => l.text), chipsOf(chooseSnap, p)), tone: resultLines.some((l) => l.tone === 'bad') ? 'bad' : resultLines[0].tone, playerId: p.id }
-    // 행복 칸에서 크게 놀기·소소하게를 고르면 그 장소 장면 (11-30 사용자. 일하기는 장면 없이)
+    // 행복 칸에서 놀기를 고르면 그 장소 장면 (11-30 사용자)
     if (pd.type === 'happyPick' && optionId !== 'work') s.popup.scene = (pd.data as { scene?: string }).scene
+    else {
+      // 그 밖의 선택도 고른 일에 맞는 장면 (12-27 사용자: 그림 한 장만 떠서 허전함)
+      if (pd.type === 'diceCheck' && (pd.data as { kind?: string }).kind === 'bizOpp') pickId = `bizResult:${resultLines[0].tone}`
+      if (pd.type === 'growPick') pickId = `grow:${optionId}`
+      if (pd.type === 'happyPick') pickId = `happy:${(pd.data as { key?: string }).key ?? ''}:work`
+      s.popup.scene = `pick:${pickId}\n${s.popup.raw ?? s.popup.text}`
+    }
   }
 }
 // 결과 창을 따로 안 띄우는 선택 (갈림길·상점처럼 다음 화면이 바로 이어지는 것)

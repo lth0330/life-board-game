@@ -326,7 +326,6 @@ export function PeopleSheet({ s, onClose }: { s: GameState; onClose: () => void 
     <Sheet title="사람들" onClose={onClose}>
       <div className="people">
         {s.players.map((p) => {
-          const sc = scoreOf(s, p)
           const tags: string[] = []
           if (p.spouse) tags.push(`배우자 ${p.spouse.name} ${stars(p.spouse.grade)}${p.spouse.revealed ? ` (${p.spouse.trait})` : ''}`)
           for (const k of p.kids) tags.push(`${k.adopted ? '입양 자녀' : '자녀'} ${k.result === null ? `(교육 ${KIDS.eduNames[k.edu ?? 0]})` : `· ${KIDS.resultNames[k.result]}`}`)
@@ -334,8 +333,8 @@ export function PeopleSheet({ s, onClose }: { s: GameState; onClose: () => void 
           for (const k of bagOf(p)) tags.push(bagName(k))
           if (p.medals.length) tags.push(`메달 ${p.medals.map((m) => MEDALS[m].name).join('·')}`)
           if (p.pet?.alive) tags.push('반려동물')
-          if (p.house) tags.push(`${HOUSES[p.house].name} (시세 ${won(houseValue(s, p))})`)
-          if (p.car) tags.push(`${CARS[p.car].name} (${won(p.carValue)})`)
+          if (p.house) tags.push(HOUSES[p.house].name) // 12-27 사용자: 집·차 값과 지금 점수까지 다 보이면 재미가 떨어짐 → 가진 것 이름만
+          if (p.car) tags.push(CARS[p.car].name)
           if (p.lottery.addicted) tags.push('도박중독')
           if (p.creditBad) tags.push('신용불량')
           if (p.agency) tags.push(`소개팅 ${p.agency.vip ? 'VIP' : '일반'}`)
@@ -350,7 +349,7 @@ export function PeopleSheet({ s, onClose }: { s: GameState; onClose: () => void 
                 <span className="fortune">{fortuneName(p.fortune)}</span>
               </div>
               <div className="muted">{ageOf(s, p)}세 · {playerLine(s, p)}{salaryOf(p) ? ` · 월급 ${won(salaryOf(p))}` : ''}</div>
-              <div>돈 <b>{won(p.money)}</b> · 행복 <b>{p.happy}</b> · 지금 점수 <b>{sc.total}</b></div>
+              <div>돈 <b>{won(p.money)}</b> · 행복 <b>{p.happy}</b></div>
               <div className="muted">지력 {p.stats.int} · 체력 {p.stats.str} · 매력 {p.stats.cha}</div>
               {tags.length > 0 && <div className="tags">{tags.map((t) => <span key={t}>{t}</span>)}</div>}
               {p.suitors.length > 0 && <div className="muted">연애 중: {p.suitors.map((x) => `${x.name} ${x.affinity}%`).join(', ')}</div>}

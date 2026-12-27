@@ -27,15 +27,15 @@ export interface SceneDef {
 }
 
 /** 무대 위 캐릭터: (x, y) = 발 가운데. rot = 발 기준으로 몸 전체 기울이기 (넘어질 때) */
-export function Actor({ c, x, y = GROUND, size = 62, pose, expr, rot = 0, rotAt, flip, noCane, caneLean, holding }: {
-  c: Cast; x: number; y?: number; size?: number; pose?: SidePose; expr?: Expr; rot?: number; rotAt?: [number, number]; flip?: boolean; noCane?: boolean; caneLean?: boolean; holding?: ReactNode
+export function Actor({ c, x, y = GROUND, size = 62, pose, expr, rot = 0, rotAt, flip, noCane, caneLean, holding, noShadow }: {
+  c: Cast; x: number; y?: number; size?: number; pose?: SidePose; expr?: Expr; rot?: number; rotAt?: [number, number]; flip?: boolean; noCane?: boolean; caneLean?: boolean; holding?: ReactNode; noShadow?: boolean
 }) {
   const [rx, ry] = rotAt ?? [x, y]
   const lie = Math.abs(Math.sin((rot * Math.PI) / 180))
   return (
     <g>
     {/* 그림자는 돌리지 않고 땅에 (누우면 옆으로 길게) */}
-    <ellipse cx={x + Math.sin((rot * Math.PI) / 180) * size * 0.75} cy={y + 1} rx={size * (0.2 + 0.55 * lie)} ry={4} fill="rgba(42,33,24,0.16)" />
+    {!noShadow && <ellipse cx={x + Math.sin((rot * Math.PI) / 180) * size * 0.75} cy={y + 1} rx={size * (0.2 + 0.55 * lie)} ry={4} fill="rgba(42,33,24,0.16)" />}
     <g transform={`rotate(${rot} ${rx} ${ry})`}>
       <g transform={`translate(${x - size / 2} ${y - size * 1.9})`}>
         <SideCharacter outfit={c.outfit} age={c.age} size={size} pose={pose} expr={expr} flip={flip} noCane={noCane} caneLean={caneLean} holding={holding} noShadow />
