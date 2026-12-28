@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react'
 import { Building, TileIcon } from '../art/Art'
 import { GroundDecor, SkyScenery, Weather, decorSize } from '../art/Scenery'
 import { artFile } from '../art/slots'
@@ -332,7 +332,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) finish.push(<rect key={`fn${i}-${r}-${k}`} x={x - 66 + k * 13.2 - ox} y={y - 118 + r * 13 - oy} width={13.2} height={13} className={(r + k) % 2 ? 'finish-b' : 'finish-w'} />)
     })
     ground.push(
-      <svg key="roads" className="road-net" style={{ left: ox, top: oy }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <svg key="roads" className={`road-net${wideView ? '' : ' src-only'}`} style={{ left: ox, top: oy }} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         {/* 보도 (12-01 도시 배경: 찻길 양옆으로 길을 따라) → 연석 → 찻길 */}
         <path d={d()} className="road-walk-edge" />
         <path d={vfill} className="road-walk-edge" />
@@ -353,6 +353,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         {finish}
       </svg>,
     )
+    if (!wideView) ground.push(<PhoneRoad key="roadcv" box={[ox, oy, w, h]} sig={`${s.stageIdx}|${theme ?? ''}|${ox}|${oy}|${w}|${h}|${d()}|${d('country')}|${vfill}|${wedge}`} />)
   }
   // 12-04: 길가 소품·배경 건물이 찻길 위에 서지 않게, 보이는 모든 찻길 가운데 선까지의 거리를 잼
   // 12-14 사용자: 학생 단계 갈림길에서 건물이 인도까지 들어옴 → 길 위 점들 사이가 멀면(곧은 길은 9점) 점과 점 사이를 지나는 길을 못 봐서
@@ -842,6 +843,43 @@ function PhoneGround({ src, tx, ty, dragging }: { src: string; tx: number; ty: n
       <canvas ref={ref} style={{ left, top, width: G_COLS * TILE, height: G_ROWS * TILE }} />
     </div></div>
   )
+}
+
+// 폰의 길 (12-28 사용자: 주사위 굴릴 때 길이 깜빡깜빡). 큰 SVG는 그래픽 메모리가 모자라면(주사위가 나타날 때 등) 브라우저가 버렸다가 다시 그려서 그 사이 길이 통째로 안 보였음
+// → 숨긴 SVG(.road-net)의 모양·색을 캔버스에 옮겨 그려 둠. 캔버스는 버려지지 않고, 범위가 바뀔 때도 화면에 나오기 전에 다 그림. 모양은 SVG 쪽만 고치면 됨
+const ROAD_PX = 9e6 // 캔버스 최대 픽셀 수 (약 36MB, 아이폰 한도 1,670만보다 아래)
+function PhoneRoad({ box: [ox, oy, w, h], sig }: { box: [number, number, number, number]; sig: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const cv = ref.current, svg = cv?.parentElement?.querySelector('.road-net')
+    if (!cv || !svg) return
+    const draw = () => {
+      const k = Math.min(2, Math.sqrt(ROAD_PX / (w * h)))
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k)
+      const g = cv.getContext('2d')
+      if (!g) return
+      for (const el of svg.querySelectorAll<SVGGraphicsElement>('path, rect')) {
+        const c = getComputedStyle(el), num = (a: string) => Number(el.getAttribute(a) ?? 0)
+        const p = el.tagName === 'path' ? new Path2D(el.getAttribute('d') ?? '') : new Path2D()
+        if (el.tagName === 'rect') p.rect(num('x'), num('y'), num('width'), num('height'))
+        g.setTransform(k, 0, 0, k, 0, 0)
+        const m = (el.parentElement as unknown as SVGGraphicsElement).transform?.baseVal.consolidate()?.matrix // 횡단보도 묶음의 자리·기울기
+        if (m) g.transform(m.a, m.b, m.c, m.d, m.e, m.f)
+        g.globalAlpha = Number(c.opacity)
+        if (c.fill !== 'none') { g.fillStyle = c.fill; g.fill(p) }
+        if (c.stroke !== 'none') {
+          g.strokeStyle = c.stroke; g.lineWidth = parseFloat(c.strokeWidth)
+          g.lineCap = c.strokeLinecap as CanvasLineCap; g.lineJoin = c.strokeLinejoin as CanvasLineJoin
+          g.setLineDash(c.strokeDasharray === 'none' ? [] : c.strokeDasharray.split(/[ ,]+/).map(parseFloat))
+          g.stroke(p)
+        }
+      }
+    }
+    draw()
+    cv.addEventListener('contextrestored', draw) // 다른 앱에 갔다 와서 그림이 지워졌을 때
+    return () => cv.removeEventListener('contextrestored', draw)
+  }, [sig]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <canvas ref={ref} className="phone-road" style={{ left: ox, top: oy, width: w, height: h }} aria-hidden="true" />
 }
 
 // 전체 지도 (2026-10-22 다시: 길이 이어진 진짜 지도 + 내 위치·다른 사람 위치·내 앞 칸 이동 숫자)

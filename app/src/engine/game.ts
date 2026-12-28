@@ -2208,7 +2208,7 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
           options: [
             { id: '1', label: '작은 결혼식', desc: won(sc * 3) },
             { id: '2', label: '보통 결혼식', desc: won(sc * 8) },
-            { id: '3', label: '호화 결혼식', desc: won(sc * 20) },
+            { id: '3', label: '호화 결혼식', desc: `${won(sc * 20)} · 행복과 축의금이 훨씬 많아요` },
           ],
           data: { key: optionId },
         }
@@ -2231,13 +2231,13 @@ ${o.check.need} 이상이면 성공!`, { kind: 'special', ev: ev.id, opt: o.id }
       if (spouse.trait === '대운') changeFortune(s, p, 2, '배우자의 대운')
       p.suitors = []
       p.agency = null // 결혼하면 소개팅 회사 자동 해지
-      const happy = 8 + (x.looks - 5) * 2 + tier * 2
+      const happy = 8 + (x.looks - 5) * 2 + [0, 2, 4, 12][tier] // 12-28 사용자: 호화는 720만이나 더 비싼데 혜택이 적음 → 행복 +6, 축의금 3 → 5배
       p.happy += happy
       p.money += x.wealth * 60
       let gifts = 0
       for (const q of s.players) {
         if (q.id === p.id) continue
-        const g = Math.round(rng.int(5, 15) * tier * (1 + x.fame / 10))
+        const g = Math.round(rng.int(5, 15) * [0, 1, 2, 5][tier] * (1 + x.fame / 10))
         q.money -= g
         gifts += g
       }
