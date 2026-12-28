@@ -37,6 +37,9 @@ export const studyRoom: SceneDef = {
     const lamp = seated ? ease.out(seg(t, SIT_T + 0.1, SIT_T + 0.4)) : 0
     const card = t > CARD + 0.2 && t < SIT_T ? <g transform="scale(1.3)"><SeatCard seat={17} /></g> : undefined
     const top = seated ? GROUND - lift - (headH(me) - 22) : GROUND - headH(me)
+    // 12-28: 자리로 오갈 때 책상과 겹쳐 지나갔음 → 책상·칸막이 뒤로 지나가고, 자리에 앉으면 앞에
+    const behind = walking
+    const meEl = <Actor c={me} x={meX} y={seated ? GROUND - lift : GROUND - (walking ? 6 * Math.min(1, seg(meX, 238, 210) * 2) : 0)} flip={t > BACK && t < SIT_T - 0.1} pose={mePose} expr={meExpr} noCane holding={card} />
     return (
       <g>
         <StudyHall late={late} />
@@ -51,11 +54,12 @@ export const studyRoom: SceneDef = {
         </g>
         <g transform={`translate(${STAFF_X - 36} 30)`}><rect width="38" height="26" rx="2" fill="#FFFDF5" stroke={INK} strokeWidth="1.2" /><text x="19" y="9" textAnchor="middle" fontSize="5" fill={INK}>이용 요금</text><text x="19" y="17" textAnchor="middle" fontSize="4.4" fill={INK}>한 달 15만</text><text x="19" y="23" textAnchor="middle" fontSize="4.4" fill="#E0533F">학생 할인</text></g>
         {/* 내 자리 */}
+        {behind && meEl}
         <SideChair x={SEAT_X - 4} y={GROUND} h={28} color="#5E6A86" />
         <Carrel x={CARREL_X} y={GROUND} lit={lamp} />
         <g transform={`translate(${CARREL_X - 22} ${GROUND - 44})`}><BookStack n={4} /></g>
         {seated && <g transform={`translate(${CARREL_X - 2} ${GROUND - 44})`}><rect x="-12" y="-1.6" width="22" height="1.6" fill="#FFFDF5" stroke={INK} strokeWidth="0.6" />{[-8, -4, 0].map((lx) => <path key={lx} d={`M${lx} -1 h3`} stroke="#9A8A78" strokeWidth="0.4" />)}</g>}
-        <Actor c={me} x={meX} y={seated ? GROUND - lift : GROUND} flip={t > BACK && t < SIT_T - 0.1} pose={mePose} expr={meExpr} noCane holding={card} />
+        {!behind && meEl}
         <MoneyFly t={t} t0={PAY} x={ME_DESK + 18} y={GROUND - 70} n={2} />
         {[0, 0.3, 0.6].map((d, i) => <Sparkle key={i} t={t} t0={7.8 + d} x={SEAT_X + 30 + i * 8} y={top - 2 + i * 4} />)}
         <Bubble t={t} t0={AT_DESK + 0.2} t1={PAY + 0.6} at={ME_DESK} y={top - 12} text="한 달 등록이요!" />

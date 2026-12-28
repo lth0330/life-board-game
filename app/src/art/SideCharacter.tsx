@@ -165,8 +165,13 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
     const ex = kx - 6, ey = ky + 7 + drop * 0.5
     return `M35 103 L64 103 Q${cx - 14} ${cy - 3} ${cx} ${cy} Q${cx + 4} ${(cy + ddy) / 2} ${ddx} ${ddy} Q${(ddx + ex) / 2} ${ddy + 3} ${ex} ${ey} L36 ${HIP[1] + 14}Z`
   })()
+  // 허리를 숙여도 원피스·긴 겉옷 자락은 뒤로 뻗지 않고 아래로 늘어짐 (12-28: 인사할 때 판자처럼 기울었음)
+  const hang = (x: number, y: number) => {
+    const a2 = -rad(P.lean * 0.85 * (1 - Math.min(1, Math.max(0, (sitH - 20) / 40)))), dx = x - HIP[0], dy = y - HIP[1]
+    return `${(HIP[0] + dx * Math.cos(a2) - dy * Math.sin(a2)).toFixed(2)} ${(HIP[1] + dx * Math.sin(a2) + dy * Math.cos(a2)).toFixed(2)}`
+  }
   const torso = dress && !seatedSkirt
-    ? 'M40 72 Q50 67 61 71 Q65 92 66 104 L74 148 Q50 155 27 148 L35 104 Q35 92 40 72Z'
+    ? `M40 72 Q50 67 61 71 Q65 92 66 104 L${hang(74, 148)} Q${hang(50, 155)} ${hang(27, 148)} L35 104 Q35 92 40 72Z`
     : 'M40 72 Q50 67 61 71 Q66 94 64 118 Q50 122 37 118 Q35 94 40 72Z'
   const s = a.scale
   return (
@@ -203,7 +208,7 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
 
             {/* 상체 (엉덩이 기준으로 숙임) */}
             <g transform={`rotate(${P.lean} ${HIP[0]} ${HIP[1]})`}>
-              {outerOn && outerLong && <path d="M36 98 L28 150 Q50 156 70 150 L64 98Z" fill={`url(#${uid}o)`} stroke={INK} strokeWidth={SW} />}
+              {outerOn && outerLong && <path d={`M36 98 L${hang(28, 150)} Q${hang(50, 156)} ${hang(70, 150)} L64 98Z`} fill={`url(#${uid}o)`} stroke={INK} strokeWidth={SW} />}
               <path d={torso} fill={`url(#${uid}t)`} stroke={INK} strokeWidth={SW} />
               <g clipPath={`url(#${uid}c)`}>
                 {o.top === 'stripe' && <path d="M30 84h40M30 96h40M30 108h40" stroke={shade(o.topColor, 0.75)} strokeWidth="4.5" />}
@@ -213,10 +218,10 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
                 {o.top === 'hanbok' && <path d="M60 74 L48 98" stroke="#fff" strokeWidth="4" />}
               </g>
               <SideTop o={o} />
-              {outerOn && <SideOuter o={o} grad={`url(#${uid}o)`} />}
+              {outerOn && <SideOuter o={o} grad={`url(#${uid}o)`} hang={hang} />}
               {extra === 'student' && outfit.wear === 'bag' && <path d="M46 72 v40" stroke={outfit.topColor} strokeWidth="4" strokeLinecap="round" />}
               {extra === 'elem' && outfit.wear === 'bag' && <path d="M46 72 v40" stroke={elemBag(o.topColor)} strokeWidth="5" strokeLinecap="round" />}
-              {extra === 'kinder' && <path d="M46 72 v34" stroke="#F2C230" strokeWidth="4" strokeLinecap="round" />}
+              {extra === 'kinder' && outfit.wear !== 'dobok' && <path d="M46 72 v34" stroke="#F2C230" strokeWidth="4" strokeLinecap="round" />}
               {hasAcc('bag') && !extra && <path d="M58 72 L40 104" stroke={shade(accC('bag'), -0.3)} strokeWidth="3.5" strokeLinecap="round" />}
               {hasAcc('necklace') && <path d="M55 72 Q60 80 62 76" stroke="#E2B85C" strokeWidth="2" fill="none" />}
             </g>
@@ -264,13 +269,14 @@ function SideTop({ o }: { o: Outfit }) {
   }
 }
 
-function SideOuter({ o, grad }: { o: Outfit; grad: string }) {
+function SideOuter({ o, grad, hang }: { o: Outfit; grad: string; hang: (x: number, y: number) => string }) {
   const len = LONG_OUTER.includes(o.outer) ? 150 : o.outer === 'padding' ? 120 : 118
   const p = { fill: grad, stroke: INK, strokeWidth: SW }
+  const long = LONG_OUTER.includes(o.outer), h = (x: number, y: number) => (long ? hang(x, y) : `${x} ${y}`)
   return (
     <g>
-      <path d={`M39 71 Q46 68 52 70 L54 ${len} Q45 ${len + 2} 36 ${len - 1} Q34 96 39 71Z`} {...p} />
-      <path d={`M58 70 Q62 71 62 73 Q66 94 ${LONG_OUTER.includes(o.outer) ? '68' : '65'} ${len - 1} L60 ${len} Z`} {...p} />
+      <path d={long ? `M39 71 Q46 68 52 70 L53 108 L${h(54, len)} Q${h(45, len + 2)} ${h(36, len - 1)} L36 108 Q34 96 39 71Z` : `M39 71 Q46 68 52 70 L54 ${len} Q45 ${len + 2} 36 ${len - 1} Q34 96 39 71Z`} {...p} />
+      <path d={long ? `M58 70 Q62 71 62 73 Q65 92 65 108 L${h(68, len - 1)} L${h(60, len)} L59 108 Z` : `M58 70 Q62 71 62 73 Q66 94 65 ${len - 1} L60 ${len} Z`} {...p} />
       {o.outer === 'padding' && <path d="M38 84 h14 M38 97 h15 M38 110 h16" stroke={shade(o.outerColor, -0.25)} strokeWidth="1.6" fill="none" />}
       {o.outer === 'raincoat' && <path d="M38 70 Q30 76 36 88 Q42 80 46 72Z" {...p} />}
       {o.outer === 'cardigan' && <g fill="#F4EBD6" stroke={INK} strokeWidth="1"><circle cx="61" cy="86" r="1.6" /><circle cx="62" cy="98" r="1.6" /></g>}

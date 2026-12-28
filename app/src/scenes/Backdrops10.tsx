@@ -3,7 +3,6 @@ import { GROUND, H, W } from './Stage'
 import { INK } from './kit'
 import { Window, WallClock } from './Backdrops4'
 import { Plant } from './Backdrops6'
-import { Tree } from './Nature'
 
 /** 밤 사무실: 어두운 창(도시 불빛) · 책상 줄(다른 자리는 불 꺼진 모니터) · 천장 조명 하나만 · 시계 */
 export function NightOffice({ clock = '23:40' }: { clock?: string }) {
@@ -190,7 +189,13 @@ export function Seaside({ sunset = 0, t = 0 }: { sunset?: number; t?: number }) 
       <path d={`M0 130 Q80 124 160 130 T${W} 128 V136 H0Z`} fill="#FFFFFF" opacity="0.7" />
       <rect y="132" width={W} height={H - 132} fill="#F2DCA8" />
       {Array.from({ length: 20 }, (_, i) => <circle key={i} cx={(i * 41) % W} cy={138 + (i * 13) % 36} r="0.9" fill="#C9A87A" />)}
-      <Tree x={24} y={134} s={0.8} c="#4E8A4A" />
+      {/* 야자수 (12-28: 모래밭에 숲 나무가 서 있었음) */}
+      <g transform="translate(26 140)" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M0 0 Q-2 -34 10 -62" stroke={INK} strokeWidth="9" fill="none" /><path d="M0 0 Q-2 -34 10 -62" stroke="#B07A48" strokeWidth="6" fill="none" />
+        {[-8, -18, -28, -38, -48].map((y, i) => <path key={y} d={`M${[-3.4, -3.4, -2.6, -0.8, 2][i]} ${y} l6 -1.6`} stroke="#7A5232" strokeWidth="1.2" />)}
+        {[[-34, 8, -18, -16], [-24, 24, -20, -2], [34, 10, 18, -16], [24, 26, 20, -2], [-20, -20, -14, -20], [24, -18, 14, -20]].map(([ex, ey, cx, cy], i) => <path key={i} d={`M10 -62 Q${10 + cx} ${-62 + cy} ${10 + ex} ${-62 + ey} Q${10 + cx * 0.6} ${-62 + cy + 13} 10 -62Z`} fill={i % 2 ? '#5E9A50' : '#4E8A4A'} stroke={INK} strokeWidth="1.4" />)}
+        <circle cx="6" cy="-57" r="3.4" fill="#7A5232" stroke={INK} strokeWidth="1" /><circle cx="13" cy="-56" r="3.4" fill="#8A5A34" stroke={INK} strokeWidth="1" />
+      </g>
     </g>
   )
 }

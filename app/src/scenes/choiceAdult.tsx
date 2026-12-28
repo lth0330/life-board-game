@@ -13,7 +13,7 @@ import { Table } from './Props'
 import { Phone, Sofa, Wallet } from './Props2'
 import { Desk, Envelope, LaptopSide, Pen, ScreenZoom, SideChair, SnackPlate, TeaCup } from './Props4'
 import { Briefcase, ChartBoard, Contract, PhoneZoom } from './Props5'
-import { Bang, Sparkle, SpeedLines, Sweat } from './Fx'
+import { Bang, Bubble, Sparkle, SpeedLines, Sweat } from './Fx'
 import { Anger, Exclaim, Gloom, MoneyFly, Notes } from './Fx2'
 import { Confetti, MoneyRain } from './Fx3'
 import { ease, INK, keys, seg, type PoseKey } from './kit'
@@ -62,8 +62,8 @@ const dealOf = (id: string, yes: boolean): SceneDef => ({
   draw: (t, cast) => {
     const TABLE_Y = GROUND - 40, DECIDE = 3.2, SLIDE = 1.2
     const shakeH: SidePose = { ...STAND, lean: 8, armN: [80 + 5 * Math.sin(t * 13), 8], armF: [-6, 10] }
-    const me = act(t, { c: cast[0], path: yes ? [[0, 100], [4.3, 100], [4.7, 136]] : [[0, 100], [5.0, 100], [6.8, -30]], poses: yes ? [[0, STAND], [1.8, THINK], [DECIDE - 0.2, THINK], [DECIDE, { ...GIVE, lean: 16 }], [4.1, { ...GIVE, lean: 16 }], [4.3, STAND], [4.8, shakeH], [7, shakeH]] : [[0, STAND], [1.8, THINK], [DECIDE - 0.2, THINK], [DECIDE, NO], [4.4, NO], [4.7, BOW(0.6)], [5, STAND]], expr: yes ? [[0, 'normal'], [DECIDE, 'happy']] : [[0, 'normal'], [4.4, 'normal']], hold: yes && t > DECIDE - 0.1 && t < 4.2 ? <Pen /> : undefined })
-    const su = act(t, { c: SUIT[0], path: yes ? [[0, 222], [4.3, 222], [4.7, 188]] : [[0, 222]], flip: true, poses: yes ? [[0, STAND], [0.8, STAND], [SLIDE, { ...GIVE, lean: 16 }], [1.7, STAND], [4.3, STAND], [4.8, shakeH], [7, shakeH]] : [[0, STAND], [0.8, STAND], [SLIDE, { ...GIVE, lean: 16 }], [1.7, STAND], [DECIDE + 0.4, STAND], [DECIDE + 0.9, SLUMP]], expr: [[0, 'happy'], ...(yes ? [] : [[DECIDE + 0.3, 'surprised'], [DECIDE + 1, 'sad']] as [number, 'surprised' | 'sad'][])] })
+    const me = act(t, { c: cast[0], path: yes ? [[0, 100], [4.3, 100], [4.7, 126]] : [[0, 100], [5.0, 100], [6.8, -30]], poses: yes ? [[0, STAND], [1.8, THINK], [DECIDE - 0.2, THINK], [DECIDE, { ...GIVE, lean: 16 }], [4.1, { ...GIVE, lean: 16 }], [4.3, STAND], [4.8, shakeH], [7, shakeH]] : [[0, STAND], [1.8, THINK], [DECIDE - 0.2, THINK], [DECIDE, NO], [4.4, NO], [4.7, BOW(0.6)], [5, STAND]], expr: yes ? [[0, 'normal'], [DECIDE, 'happy']] : [[0, 'normal'], [4.4, 'normal']], hold: yes && t > DECIDE - 0.1 && t < 4.2 ? <Pen /> : undefined })
+    const su = act(t, { c: SUIT[0], path: yes ? [[0, 222], [4.3, 222], [4.7, 194]] : [[0, 222]], flip: true, poses: yes ? [[0, STAND], [0.8, STAND], [SLIDE, { ...GIVE, lean: 16 }], [1.7, STAND], [4.3, STAND], [4.8, shakeH], [7, shakeH]] : [[0, STAND], [0.8, STAND], [SLIDE, { ...GIVE, lean: 16 }], [1.7, STAND], [DECIDE + 0.4, STAND], [DECIDE + 0.9, SLUMP]], expr: [[0, 'happy'], ...(yes ? [] : [[DECIDE + 0.3, 'surprised'], [DECIDE + 1, 'sad']] as [number, 'surprised' | 'sad'][])] })
     const px = yes ? keys(t, [[SLIDE, 184], [SLIDE + 0.4, 158]]) : keys(t, [[SLIDE, 184], [SLIDE + 0.4, 152], [DECIDE + 0.4, 152], [DECIDE + 0.9, 184]])
     return <g><MeetingRoom /><ChartBoard x={160} y={GROUND} k={seg(t, 0.2, 1.4)} title="투자 제안" />{!yes || t < 4.3 ? su.el : null}{t < 4.3 ? me.el : null}<Table x={161} y={GROUND} w={86} h={40} color="#8A6A4A" /><g transform={`translate(${px} ${TABLE_Y}) scale(0.72 0.5)`}><Contract title="약속합시다" signed={yes ? seg(t, DECIDE, 3.9) : 0} stamp={yes && t > 4.0} /></g>{t >= 4.3 && <>{yes && su.el}{me.el}</>}{yes ? <><Bang t={t} t0={4.05} x={158} y={92} text="쾅!" size={18} dur={0.6} /><Confetti t={t} t0={4.8} n={20} dur={2} />{say(t, su, 0.4, 2.0, '함께 해 보시죠!')}{say(t, me, 2.1, 3.3, '음… 좋습니다!')}{say(t, me, 5.0, 6.9, '잘해 봅시다!')}</> : <><Gloom t={t} t0={DECIDE + 1.1} x={su.x} y={su.top - 4} />{say(t, su, 0.4, 2.0, '함께 해 보시죠!')}{say(t, me, DECIDE, 4.7, '이번엔 안 할게요.')}{say(t, su, 5.1, 6.9, '아쉽네요…')}</>}</g>
   },
@@ -115,9 +115,11 @@ export const scholarGive: SceneDef = {
     const Y = 154, HAND = 2.8
     const kid: Cast = { outfit: { ...pal(cast, 2).outfit, wear: undefined }, age: 17 }
     const me = act(t, { c: cast[0], y: Y, path: [[0, 40], [1.8, 112]], carry: [70, 10], poses: [[1.8, GIVE], [HAND, GIVE], [HAND + 0.4, GIVE], [4.6, GIVE], [5.0, CLAP]], expr: [[0, 'happy']] })
-    const st = act(t, { c: kid, y: Y, path: [[0, 208]], flip: true, poses: [[0, STAND], [HAND - 0.6, STAND], [HAND, GIVE], [4.6, GIVE], [5.0, BOW(1)], [5.8, BOW(1)], [6.2, CHEER]], expr: [[0, 'normal'], [HAND, 'happy']] })
-    const x = t < HAND ? me.x + 42 : keys(t, [[HAND, me.x + 42], [4.6, me.x + 48], [5.0, 226]])
-    return <g><Auditorium title="장학금 전달식" t={t} />{me.el}{st.el}{at([x, t < 5 ? 106 : 118], <BigCheck />, t < 5 ? 1 : 0.72)}<Bang t={t} t0={HAND + 0.1} x={160} y={62} text="짝짝짝!" size={22} dur={1.5} /><Confetti t={t} t0={HAND + 0.2} n={28} />{say(t, me, 0.6, 2.4, '꿈을 꼭 이루렴')}{say(t, st, 5.1, 7.4, '꼭 보답할게요!')}</g>
+    // 12-28: 받은 판이 손 없이 떠 있었음 → 두 손으로 가슴 앞에 들고 꾸벅, 끝까지 들고 있음
+    const holdB: SidePose = { ...STAND, armN: [52, 40], armF: [46, 44] }, bowB: SidePose = { ...BOW(0.6), armN: [70, 24], armF: [64, 28] }
+    const st = act(t, { c: kid, y: Y, path: [[0, 208]], flip: true, poses: [[0, STAND], [HAND - 0.6, STAND], [HAND, GIVE], [4.6, GIVE], [5.0, holdB], [5.3, bowB], [5.9, bowB], [6.2, holdB]], expr: [[0, 'normal'], [HAND, 'happy']] })
+    const k = seg(t, 4.6, 5.0), x = t < HAND ? me.x + 42 : keys(t, [[HAND, me.x + 42], [4.6, me.x + 48]]), spot: [number, number] = [x + (st.hand[0] - 14 - x) * k, 106 + (st.hand[1] + 6 - 106) * k]
+    return <g><Auditorium title="장학금 전달식" t={t} />{me.el}{t < 4.6 ? st.el : null}{at(spot, <BigCheck />, 1 - 0.4 * k)}{t < 4.6 ? null : st.el}<Bang t={t} t0={HAND + 0.1} x={160} y={62} text="짝짝짝!" size={18} dur={1.5} /><Confetti t={t} t0={HAND + 0.2} n={28} />{say(t, me, 0.6, 2.4, '꿈을 꼭 이루렴')}{say(t, st, 5.1, 7.4, '꼭 보답할게요!')}</g>
   },
 }
 // ── 책상에서 편지 쓰기 (장학금 사양) / 안내문을 서랍에 (건강검진 미루기) ──
@@ -209,8 +211,8 @@ export const checkOk: SceneDef = {
     const RES = 4.2
     const me = act(t, { c: cast[0], path: [[0, 126]], seat: t < 4.8 ? 28 : undefined, poses: [[0, { ...SITTING, lean: 4, armN: [40, 50], armF: [36, 50] }], [4.4, { ...SITTING, lean: 4, armN: [40, 50], armF: [36, 50] }], [4.8, STAND], [5.0, CHEER]], expr: [[0, 'sad'], [2.2, 'surprised'], [RES, 'happy']] })
     const doc = act(t, { c: { outfit: { ...TEACHER.outfit, outer: 'coat', outerColor: '#FFFFFF', topColor: '#7FCBE8' }, age: 48 }, path: [[0, 206], [0.6, 206], [1.0, 178], [2.6, 178], [3.0, 214]], flip: true, poses: [[1.0, STAND], [1.3, { ...GIVE, lean: 10, armN: [74, 6] }], [2.4, { ...GIVE, lean: 10, armN: [74, 6] }], [3.0, STAND], [3.3, HOLD], [7.5, HOLD]], expr: [[0, 'normal'], [RES, 'happy']], hold: t > 1.1 && t < 2.6 ? <g><circle r="3.4" fill="#D8DCE2" stroke={INK} strokeWidth="1.1" /><path d="M0 -3 Q-4 -16 -14 -18" stroke={INK} strokeWidth="1.8" fill="none" /></g> : t > 3.1 ? <g transform="translate(2 4)"><rect x="-8" y="-20" width="16" height="20" rx="1.4" fill="#C98B55" stroke={INK} strokeWidth="1.3" /><rect x="-6" y="-17" width="12" height="15" fill="#FFFDF5" />{[-13, -10, -7].map((y) => <path key={y} d={`M-4 ${y} l1.4 1.6 l2.4 -3 M2 ${y} h3`} stroke="#3E9A5E" strokeWidth="0.9" fill="none" />)}</g> : undefined })
-    const beat = (x: number) => { const k = ((x - 1.3) * 1.6) % 1; return `M20 100 h${30} l5 -4 l5 4 h8 l4 ${-20 * (k < 0.5 ? 1 : 0.7)} l6 34 l5 -14 h34` }
-    return <g><CheckupRoom /><SideChair x={122} y={GROUND} h={28} color="#7FB7C8" />{doc.el}{me.el}{t > 1.2 && t < 3.0 && <g><rect x="16" y="66" width="86" height="52" rx="4" fill="#1E2A44" stroke={INK} strokeWidth="1.8" /><path d={beat(t)} stroke="#7FE0A8" strokeWidth="1.8" fill="none" strokeDasharray="190" strokeDashoffset={190 * (1 - seg(t, 1.3, 2.6))} strokeLinejoin="round" /><text x="24" y="80" fontSize="8" fill="#7FE0A8">두근두근</text></g>}{say(t, doc, 0.2, 1.2, '숨 크게 쉬세요~', 11)}{say(t, me, 3.1, 4.1, '저… 괜찮은가요?', 11)}{say(t, doc, RES + 0.1, 5.8, '아주 건강하십니다!')}{say(t, me, 5.9, 7.4, '휴, 다행이다!')}<Confetti t={t} t0={RES + 0.6} n={18} dur={2} /></g>
+    const beat = (x: number) => { const k = ((x - 1.3) * 1.6) % 1; const up = 20 * (k < 0.5 ? 1 : 0.7); return `M20 100 h22 l4 -4 l4 4 h6 l3 ${-up} l5 ${up + 12} l4 -12 h28` } // 12-28: 선이 화면(16~102) 밖 환자까지 나갔음
+    return <g><CheckupRoom /><SideChair x={122} y={GROUND} h={28} color="#7FB7C8" />{doc.el}{me.el}{t > 1.2 && t < 3.0 && <g><rect x="16" y="66" width="86" height="52" rx="4" fill="#1E2A44" stroke={INK} strokeWidth="1.8" /><path d={beat(t)} stroke="#7FE0A8" strokeWidth="1.8" fill="none" strokeDasharray="150" strokeDashoffset={150 * (1 - seg(t, 1.3, 2.6))} strokeLinejoin="round" /><text x="24" y="80" fontSize="8" fill="#7FE0A8">두근두근</text></g>}{say(t, doc, 0.2, 1.2, '숨 크게 쉬세요~', 11)}<Bubble t={t} t0={3.1} t1={4.1} at={me.x} tail="right" y={me.top - 13} text="저… 괜찮은가요?" size={11} />{say(t, doc, RES + 0.1, 5.8, '아주 건강하십니다!')}{say(t, me, 5.9, 7.4, '휴, 다행이다!')}<Confetti t={t} t0={RES + 0.6} n={18} dur={2} /></g>
   },
 }
 

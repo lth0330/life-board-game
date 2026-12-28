@@ -100,12 +100,14 @@ export function SchoolChair({ x, y, h = 26, back = 'right' }: { x: number; y: nu
 }
 
 /** 대학 캠퍼스: 시계탑 본관·잔디·은행나무·벤치·보도. cam = 옆으로 흐름 */
-export function Campus({ cam = 0, night = false }: { cam?: number; night?: boolean }) {
+export function Campus({ cam = 0, night = false, rain = false }: { cam?: number; night?: boolean; rain?: boolean }) {
   const o = -(cam % 320)
   return (
     <g>
-      <defs><linearGradient id="cp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={night ? '#2A3060' : '#A9DCF5'} /><stop offset="1" stopColor={night ? '#5A4A7A' : '#E8F6FB'} /></linearGradient></defs>
+      <defs><linearGradient id="cp-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={night ? '#2A3060' : rain ? '#7F8C9C' : '#A9DCF5'} /><stop offset="1" stopColor={night ? '#5A4A7A' : rain ? '#C2CBD3' : '#E8F6FB'} /></linearGradient></defs>
       <rect width={W} height={H} fill="url(#cp-sky)" />
+      {/* 비 오는 날: 먹구름 (12-28: 파란 하늘에서 비가 왔음) */}
+      {rain && [[36, 14, 1.1], [168, 8, 1.3], [268, 20, 1]].map(([x, y, k]) => <path key={x} transform={`translate(${x} ${y}) scale(${k})`} d="M-34 10 a11 11 0 0 1 5 -21 a17 17 0 0 1 32 -3 a13 13 0 0 1 19 9 a8 8 0 0 1 4 15z" fill="#6A7584" stroke={INK} strokeWidth="1.4" />)}
       {[0, 320].map((dx) => (
         <g key={dx} transform={`translate(${o + dx} 0)`}>
           {/* 본관: 붉은 벽돌 + 시계탑 */}

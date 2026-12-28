@@ -374,7 +374,7 @@ export function Playground() {
       <path d={`M0 ${GROUND - 6} H${W}`} stroke="rgba(42,33,24,0.35)" strokeWidth="2" />
       {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={(i * 47) % W} cy={GROUND + 4 + (i % 3) * 5} r="1.4" fill="#C9B07A" />)}
       {/* 모래놀이 양동이 · 삽 */}
-      <g transform={`translate(140 ${GROUND + 8})`}><path d="M-6 0 L-5 -9 H5 L6 0Z" fill="#5E8FC9" stroke={INK} strokeWidth="1.2" /><path d="M-5 -9 Q0 -15 5 -9" stroke={INK} strokeWidth="1" fill="none" /><path d="M10 0 L18 -10" stroke="#E0533F" strokeWidth="2" /><path d="M8 -1 l4 2 l-1 -5z" fill="#E0533F" /></g>
+      <g transform={`translate(18 ${GROUND + 10})`}><path d="M-6 0 L-5 -9 H5 L6 0Z" fill="#5E8FC9" stroke={INK} strokeWidth="1.2" /><path d="M-5 -9 Q0 -15 5 -9" stroke={INK} strokeWidth="1" fill="none" /><path d="M10 0 L18 -10" stroke="#E0533F" strokeWidth="2" /><path d="M8 -1 l4 2 l-1 -5z" fill="#E0533F" /></g>
     </g>
   )
 }

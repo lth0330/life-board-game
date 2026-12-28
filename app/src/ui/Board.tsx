@@ -905,11 +905,22 @@ export function FullMap({ s, meId, onClose }: { s: GameState; meId: number; onCl
   }, [])
   const pad = 30
   // 12-04 사용자: 한 화면에 다 넣으니 칸이 너무 작음 → 칸을 크게 그리고 위아래로 넘겨 봄 (열면 내 칸이 가운데)
-  const row = 50
+  // 12-28: 좁은 옆길(노년 카지노 길 등)은 칸 사이가 촘촘해 서로 덮였음 → 가장 촘촘한 곳도 칸 하나만큼 떨어지게 세로를 늘림
+  const row = useMemo(() => {
+    const last = new Map<string, number>()
+    let gap = 1
+    for (const t of [...st.tiles].sort((a, b) => a.d - b.d)) {
+      const k = `${t.road}:${t.lane}`, d0 = last.get(k)
+      if (d0 !== undefined && t.d > d0) gap = Math.min(gap, t.d - d0)
+      last.set(k, t.d)
+    }
+    return Math.max(50, Math.ceil(50 / gap))
+  }, [st])
   const height = span * row + pad * 2
-  const node = Math.max(14, Math.min(44, row * 0.9)) // 칸 크기 (px)
+  const node = 40 // 칸 크기 (px)
   // 가로: 판의 칸 자리(px)를 지도 폭(%)으로 줄임
-  const xs = st.tiles.map((t) => tileX(t, zig) + 60)
+  // 12-28: 지도에서는 길이 덜 구불거리게 (폭이 좁아 본 길과 옆길이 붙었음)
+  const xs = st.tiles.map((t) => tileX(t, zig) + 60 - Math.sin(t.d * 0.55) * 100)
   const minX = Math.min(...xs), maxX = Math.max(...xs)
   const xOf = (i: number) => 12 + ((xs[i] - minX) / Math.max(1, maxX - minX)) * 76 // %
   const yOf = (i: number) => (maxD - st.tiles[i].d) * row + pad // px

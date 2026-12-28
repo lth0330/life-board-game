@@ -396,8 +396,8 @@ export const sticker: SceneDef = {
   draw: (t, cast) => {
     const me = atHome(cast[0]), a = atHome(pal(cast, 1))
     const F = furn(me)
-    const DROP = 0.5, STAND_UP = 1.9, PICK = 2.7, GIVE = 3.5, THANK = 4.1, SEE = 4.3, T_GIVE = 6.0, GO = 6.6, STICK = 7.6
-    const Y = GROUND - 4, SEAT_X = 132, A_X = 292, T_X0 = 36
+    const DROP = 0.5, STAND_UP = 1.5, PICK = 2.7, GIVE = 3.5, THANK = 4.1, SEE = 4.3, T_GIVE = 6.0, GO = 6.6, STICK = 7.6
+    const Y = GROUND - 4, SEAT_X = 104, A_X = 292, T_X0 = 36
     const deskA = A_X - 22, deskTop = Y - F.desk
     const la = sitLift(a, F.seat), lm = sitLift(me, F.seat)
     // 지우개 길: 짝꿍 책상 → 바닥에 툭 → 왼쪽으로 굴러감
@@ -419,7 +419,7 @@ export const sticker: SceneDef = {
     const aReach = aimArm(a, { ...SIT_LEGS, lean: 8 }, A_X, Y - la, true, [meet[0] + 6, meet[1]])
     const TX = PICK_X - 46
     const tg = gaitOf(KID_TEACHER)
-    const tX = keys(t, [[SEE + 0.6, T_X0], [T_GIVE - 0.4, TX]], ease.linear)
+    const tX = t < GO ? keys(t, [[SEE + 0.6, T_X0], [T_GIVE - 0.4, TX]], ease.linear) : TX
     const tWalk = t > SEE + 0.6 && t < T_GIVE - 0.4
     const recv: [number, number] = [PICK_X - 16, Y - headH(me) * 0.52]
     const meRecv = aimArm(me, { ...STAND, head: -8 }, PICK_X, Y, true, recv)
@@ -451,18 +451,18 @@ export const sticker: SceneDef = {
         <KidDesk x={SEAT_X - 22} y={Y} h={F.desk} />
         <Exclaim t={t} t0={SEE} x={tX + 8} y={Y - headH(KID_TEACHER) - 4} />
         {/* 칭찬판 크게 (칠판 위): 내 줄에 별 하나 더 */}
-        {zoom > 0.01 && <g transform={`translate(110 50) scale(${zoom})`}>
+        {zoom > 0.01 && <g transform={`translate(60 50) scale(${zoom * 0.88})`}>
           <rect x="-62" y="-32" width="124" height="64" rx="4" fill="#FFFFFF" stroke={INK} strokeWidth="1.8" />
           <rect x="-62" y="-32" width="124" height="13" rx="4" fill="#F28CB1" /><text y="-22" textAnchor="middle" fontSize="8" fill="#fff">칭찬 스티커</text>
           {[0, 1, 2].map((r) => <g key={r}><rect x="-58" y={-15 + r * 15} width="20" height="11" fill={r === 2 ? '#FFE08A' : '#FFF3C0'} stroke={INK} strokeWidth="0.6" /><text x="-48" y={-7 + r * 15} textAnchor="middle" fontSize="6.4" fill={INK}>{['지우', '하준', '나'][r]}</text>{Array.from({ length: r === 2 ? 5 : [6, 3][r] }, (_, i) => <path key={i} transform={`translate(${-30 + i * 11} ${-9.5 + r * 15}) scale(${r === 2 && i === 4 ? 1.2 * ease.back(seg(t, STICK + 0.4, STICK + 0.8)) : 1.1})`} d={STAR} fill={['#F2C230', '#E0533F', '#5E8FC9'][r]} stroke={INK} strokeWidth="0.5" />)}</g>)}
         </g>}
-        {[0, 0.2].map((d, i) => <Sparkle key={i} t={t} t0={STICK + 0.5 + d} x={110 - 30 + 4 * 11 + i * 10} y={50 + 20 - 6 * i} s={0.8} />)}
+        {[0, 0.2].map((d, i) => <Sparkle key={i} t={t} t0={STICK + 0.5 + d} x={60 + 0.88 * 14 + i * 9} y={50 + 18 - 6 * i} s={0.8} />)}
         {[0, 0.2].map((d, i) => <Sparkle key={`b${i}`} t={t} t0={STICK + d} x={slotX - 4 + i * 8} y={slotY - 4} s={0.6} />)}
-        <Bubble t={t} t0={DROP + 0.3} t1={STAND_UP + 0.2} at={A_X} tail="right" y={Y - la - (headH(a) - 22) - 12} text="앗, 지우개!" />
+        <Bubble t={t} t0={DROP + 0.3} t1={PICK - 0.3} at={A_X} tail="right" y={Y - la - (headH(a) - 22) - 12} text="앗, 지우개!" />
         <Bubble t={t} t0={GIVE - 0.2} t1={THANK} at={meX} y={top - 12} text="여기 있어!" />
         <Bubble t={t} t0={THANK} t1={SEE + 0.8} at={A_X} tail="right" y={Y - la - (headH(a) - 22) - 12} text="고마워!" />
         <Bubble t={t} t0={SEE + 0.8} t1={GO} at={tX} y={Y - headH(KID_TEACHER) - 12} text="착하구나! 칭찬 스티커!" size={12} />
-        <Bubble t={t} t0={STICK + 0.6} t1={9.9} at={meX} tail="right" y={top - 12} text="헤헤, 하나 더!" />
+        <Bubble t={t} t0={STICK + 0.6} t1={9.9} at={meX + 12} tail="right" size={11} y={top - 10} text="헤헤, 하나 더!" />
       </g>
     )
   },

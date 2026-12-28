@@ -404,7 +404,7 @@ export const weddingGift: SceneDef = {
         </g>}
         <Flash t={t} t0={SNAP} power={0.7} />
         <Bang t={t} t0={SNAP} x={262} y={30} text="찰칵!" size={14} color="#5E8FC9" dur={0.8} />
-        <PhoneZoom x={252} y={72} k={zoom} app="달력" title="이번 달 결혼식" big="3번" sub="축의금 -60만" color="#C2452D" />
+        <PhoneZoom x={74} y={78} k={zoom} app="달력" title="이번 달 결혼식" big="3번" sub="축의금 -60만" color="#C2452D" />
         <Gloom t={t} t0={CAL + 0.9} x={ME_X} y={top - 22} />
         <Bubble t={t} t0={GIVE} t1={TICKET} at={ME_X} y={top - 12} text="결혼 축하해!" />
         <Bubble t={t} t0={TICKET} t1={PHOTO} at={REC_X} tail="right" y={Y - headH(RECEPTION) - 12} text="감사합니다~ 식권이요" size={11} />

@@ -203,10 +203,10 @@ export function CourtOffice({ sign = '가정법원 상담실' }: { sign?: string
       <g transform="translate(128 20)"><rect width="78" height="18" rx="2" fill="#5A3A22" stroke={INK} strokeWidth="1.4" /><text x="39" y="12.6" textAnchor="middle" fontSize="8" fill="#F2C230">{sign}</text></g>
       <g transform="translate(222 22)"><rect width="76" height="74" fill="#B07A44" stroke={INK} strokeWidth="1.6" />{[0, 1, 2].map((r) => <g key={r}><rect x="3" y={3 + r * 24} width="70" height="20" fill="#8A5A34" />{Array.from({ length: 8 }, (_, i) => <rect key={i} x={6 + i * 8} y={6 + r * 24} width="6" height="17" fill={['#FFFDF5', '#E8E2D6', '#DDEFF8'][(i + r) % 3]} stroke={INK} strokeWidth="0.4" />)}</g>)}</g>
       <WallClock x={170} y={56} r={9} />
-      <Plant x={300} y={GROUND} s={0.8} />
       <rect y={GROUND - 32} width={W} height="32" fill="#D2CEC4" />
       <rect y={GROUND} width={W} height={H - GROUND} fill="#9AA0AA" />
       <path d={`M0 ${GROUND} H${W}`} stroke={INK} strokeWidth="2" />
+      <Plant x={300} y={GROUND} s={0.8} />
     </g>
   )
 }

@@ -10,7 +10,7 @@ import { Table } from './Props'
 import { Mic, Sofa, Tambourine } from './Props2'
 import { Envelope, ExamPaper, Pen, SideChair } from './Props4'
 import { Backpack } from './Props5'
-import { Bang, Dust, Sparkle, Sweat } from './Fx'
+import { Bang, Bubble, Dust, Sparkle, Sweat } from './Fx'
 import { Exclaim, Gloom, Notes } from './Fx2'
 import { Confetti } from './Fx3'
 import { ease, INK, keys, seg, shakeT, type PoseKey } from './kit'
@@ -108,17 +108,18 @@ const recitalOf = (id: string, kind: 'dance' | 'drum' | 'sing' | 'draw', win: bo
     const doing: (x: number) => SidePose = kind === 'dance' ? (x) => DANCE(x) : kind === 'drum' ? (x) => ({ ...STAND, lean: 8, armN: [70 + 50 * Math.abs(Math.sin(x * 5)), 10], armF: [70 + 50 * Math.abs(Math.cos(x * 5)), 10] }) : kind === 'sing' ? (x) => ({ ...STAND, head: -8 + 4 * Math.sin(x * 4), armN: [66, 100], armF: [70 + 20 * Math.sin(x * 3), 10], bob: -Math.abs(Math.sin(x * 4)) * 2 }) : (x) => ({ ...STAND, armN: [86 + 12 * Math.sin(x * 6), 8 + 10 * Math.cos(x * 5)], armF: [30, 60] })
     const fallen = !win && kind === 'dance'
     const rot = fallen ? keys(t, [[OOPS, 0], [OOPS + 0.35, 78], [5.0, 78], [5.5, 0]], ease.in) : 0
-    const me = act(t, { c: cast[0], y: FLOOR, path: [[0, 60], [0.9, 160]], flip: false, rot, poses: [[0.9, STAND], [1.2, doing], [OOPS, doing], ...(win ? [[END - 0.2, doing], [END, CHEER], [6.2, CHEER], [6.6, BOW(1)], [7.4, BOW(1)]] as PoseKey[] : [[OOPS + 0.3, SLUMP], [7.9, SLUMP]] as PoseKey[])], expr: [[0, 'normal'], [1.2, 'happy'], ...(win ? [] : [[OOPS, 'surprised'], [OOPS + 0.7, 'sad']] as [number, 'surprised' | 'sad'][])], hold: t < 0.9 || (!win && t > OOPS + 0.2) ? undefined : kind === 'drum' ? <DrumStick /> : kind === 'sing' ? <Mic /> : kind === 'draw' ? <Brush /> : undefined })
+    const me = act(t, { c: cast[0], y: FLOOR, path: [[0, 60], [0.9, 160]], flip: kind === 'drum' || kind === 'draw' ? [[0, false], [win ? 6.3 : OOPS + 0.3, true]] : false /* 인사할 때 머리가 북·그림판과 겹치지 않게 돌아서서 (12-28) */, rot, poses: [[0.9, STAND], [1.2, doing], [OOPS, doing], ...(win ? [[END - 0.2, doing], [END, CHEER], [6.2, CHEER], [6.6, BOW(1)], [7.4, BOW(1)]] as PoseKey[] : [[OOPS + 0.3, SLUMP], [7.9, SLUMP]] as PoseKey[])], expr: [[0, 'normal'], [1.2, 'happy'], ...(win ? [] : [[OOPS, 'surprised'], [OOPS + 0.7, 'sad']] as [number, 'surprised' | 'sad'][])], hold: t < 0.9 || (!win && t > OOPS + 0.2) ? undefined : kind === 'drum' ? <DrumStick /> : kind === 'sing' ? <Mic /> : kind === 'draw' ? <Brush /> : undefined })
     const mom = act(t, { c: parentOf(cast[0]), y: FLOOR + 6, path: [[0, 286]], flip: true, poses: [[0, STAND], [END - 0.2, STAND], [END + 0.1, win ? CLAP : WAVE]], expr: [[0, 'happy']] })
     return (
       <g>
-        <Auditorium title={kind === 'draw' ? '그림 대회' : kind === 'sing' ? '동요 부르기' : '재롱 잔치'} t={t} />
+        {/* 12-28: 그림 대회가 응원봉 흔드는 공연장이었음 → 교실에서 */}
+        {kind === 'draw' ? <KidClass board={<g fill="#FFFFFF" textAnchor="middle"><text x="70" y="26" fontSize="13">그림 대회</text><text x="70" y="46" fontSize="9">주제: 우리 집</text></g>} /> : <Auditorium title={kind === 'sing' ? '동요 부르기' : '재롱 잔치'} t={t} />}
         {kind === 'drum' && at([190, FLOOR], <BigDrum hit={t > 1.2 && t < END ? beat * 1.6 : 0} />)}
         {kind === 'draw' && at([196, FLOOR], <Easel k={seg(t, 1.2, win ? END - 0.2 : OOPS)} />)}
         {kind === 'draw' && !win && t > OOPS && <g transform={`translate(196 ${FLOOR - 37})`}><path d={`M-10 -8 Q-2 -14 6 -7 T14 4 Q6 12 -4 8 T-10 -8`} fill="#3A4A8A" opacity={seg(t, OOPS, OOPS + 0.3)} stroke={INK} strokeWidth="1" />{[0, 1, 2].map((i) => <path key={i} d={`M${-6 + i * 7} 6 v${8 * seg(t, OOPS + 0.2, OOPS + 1 + i * 0.2)}`} stroke="#3A4A8A" strokeWidth="3" strokeLinecap="round" />)}</g>}
         {me.el}{mom.el}
         {kind !== 'draw' && <Notes t={t} t0={1.2} t1={win ? END : OOPS} x={110} y={86} light />}
-        <Crowd t={win && t > END ? t : 0} />
+        {kind !== 'draw' && <Crowd t={win && t > END ? t : 0} />}
         {kind === 'drum' && [1.4, 2.0, 2.7, 3.3, 4.0].filter((x) => win || x < OOPS).map((x, i) => <Bang key={x} t={t} t0={x} x={i % 2 ? 224 : 208} y={i % 2 ? 78 : 94} text="둥!" size={15} dur={0.5} />)}
         {!win && <Bang t={t} t0={OOPS} x={150} y={70} text={kind === 'dance' ? '꽈당!' : kind === 'drum' ? '틱…' : kind === 'sing' ? '삑!' : '주르륵'} size={22} />}
         {win && <Confetti t={t} t0={END} n={28} />}
@@ -134,16 +135,22 @@ export const RECITALS: Record<string, SceneDef> = Object.fromEntries((['dance', 
 export const watchStage: SceneDef = {
   id: 'watchStage', dur: 7.5, still: 4,
   draw: (t, cast) => {
-    const fr = act(t, { c: pal(cast, 1), y: FLOOR, path: [[0, 236]], flip: true, poses: [[0, (x) => DANCE(x)], [5, (x) => DANCE(x)], [5.3, CHEER]], expr: [[0, 'happy']] })
-    const mom = act(t, { c: parentOf(cast[0]), y: FLOOR, path: [[0, 74]], poses: [[0, { ...STAND, armN: [40, 60], armF: [36, 60] }], [2.4, { ...STAND, armN: [40, 60] }], [2.8, CLAP]], expr: [[0, 'happy']] })
-    const me = act(t, { c: cast[0], y: FLOOR, path: [[0, 126], [0.2, 126], [1.0, 100]], poses: [[1.0, STAND], [1.3, { ...STAND, armN: [70, 40], armF: [66, 40] }], [2.6, { ...STAND, armN: [70, 40] }], [3.0, CLAP], [5.0, CLAP], [5.2, CHEER]], flip: [[0, true], [2.6, false]], expr: [[0, 'sad'], [1.4, 'normal'], [2.8, 'happy']] })
+    const SEAT_Y = 172
+    const fr = act(t, { c: pal(cast, 1), y: 130, size: 46, path: [[0, 216]], flip: true, poses: [[0, (x) => DANCE(x)], [5, (x) => DANCE(x)], [5.3, CHEER]], expr: [[0, 'happy']] })
+    const f2 = act(t, { c: pal(cast, 2), y: 130, size: 46, path: [[0, 262]], flip: true, poses: [[0, (x) => DANCE(x, 1)], [5, (x) => DANCE(x, 1)], [5.3, CHEER]], expr: [[0, 'happy']] })
+    const mom = act(t, { c: parentOf(cast[0]), y: SEAT_Y, path: [[0, 60]], poses: [[0, { ...STAND, armN: [40, 60], armF: [36, 60] }], [2.4, { ...STAND, armN: [40, 60] }], [2.8, CLAP]], expr: [[0, 'happy']] })
+    const me = act(t, { c: cast[0], y: SEAT_Y, path: [[0, 126], [0.2, 126], [1.0, 100]], poses: [[1.0, STAND], [1.3, { ...STAND, armN: [70, 40], armF: [66, 40] }], [2.6, { ...STAND, armN: [70, 40] }], [3.0, CLAP], [5.0, CLAP], [5.2, CHEER]], flip: [[0, true], [2.6, false]], expr: [[0, 'sad'], [1.4, 'normal'], [2.8, 'happy']] })
     return (
       <g>
         <Auditorium title="재롱 잔치" t={t} />
-        {mom.el}{fr.el}{me.el}
+        {fr.el}{f2.el}
+        {/* 12-28: 구경하는 엄마와 내가 무대 위에 서 있었음 → 무대 앞 객석 바닥 */}
+        <rect y="138" width="320" height="42" fill="#7A4A2E" stroke={INK} strokeWidth="1.6" /><path d="M0 141 H320" stroke="#A86B3C" strokeWidth="2" />
+        <rect y="150" width="320" height="30" fill="#4A3A52" stroke={INK} strokeWidth="1.6" />
+        {[164, 200, 236, 272, 308].map((x, i) => <g key={x}><circle cx={x} cy={158 - Math.abs(Math.sin(t * 4 + i)) * 2} r="8" fill={['#2A1E17', '#5A3A21', '#3A2A1A'][i % 3]} stroke={INK} strokeWidth="1.2" /><rect x={x - 14} y="164" width="28" height="18" rx="4" fill="#B5302A" stroke={INK} strokeWidth="1.6" /></g>)}
+        {mom.el}{me.el}
         <Notes t={t} t0={0.3} t1={5} x={220} y={74} light />
         <Glow t={t} t0={1.4} x={92} y={me.top - 2} />
-        <Crowd t={t} />
         {say(t, me, 0.1, 1.5, '히잉, 무서워…')}{say(t, mom, 1.6, 2.8, '여기서 같이 보자~', 11)}{say(t, me, 3.0, 5.0, '우와, 잘한다!')}<Confetti t={t} t0={5} n={20} dur={2} />
       </g>
     )
@@ -371,11 +378,11 @@ export const eduStudy: SceneDef = {
 export const taekwondo: SceneDef = {
   id: 'taekwondo', dur: 7.5, still: 3.55,
   draw: (t, cast) => {
-    const c: Cast = { ...cast[0], outfit: { ...cast[0].outfit, wear: undefined, hat: 'none' as never, bottom: 'pants', topColor: '#FFFFFF', bottomColor: '#FFFFFF' } }, HIT = 3.4, h = headH(c)
+    const c: Cast = { ...cast[0], outfit: { ...cast[0].outfit, wear: 'dobok' } }, HIT = 3.4, h = headH(c)
     const guard: SidePose = { ...STAND, lean: -4, armN: [50, 100], armF: [36, 110], legN: [14, 14, 0], legF: [-16, 6, 0] }
     const kick: SidePose = { lean: -24, head: 12, armN: [20, 110], armF: [-20, 80], legN: [104, 0, 0], legF: [-4, 2, 0] }
     const me = act(t, { c, path: [[0, 128], [HIT - 0.5, 128], [HIT - 0.15, 146]], poses: [[0, STAND], [0.4, BOW(1)], [1.1, STAND], [1.5, guard], [HIT - 0.5, guard], [HIT - 0.15, STAND], [HIT, kick], [HIT + 0.45, kick], [HIT + 0.9, guard], [5.2, FLEX]], expr: [[0, 'normal'], [HIT + 0.3, 'happy']] })
-    const tc = act(t, { c: { ...TEACHER, outfit: { ...TEACHER.outfit, topColor: '#FFFFFF', bottomColor: '#FFFFFF', outer: 'none' as never } }, path: [[0, 224]], flip: true, poses: [[0, STAND], [1.6, STAND], [2.0, { ...STAND, lean: 6, armN: [62, 4], armF: [58, 6] }], [HIT + 0.8, { ...STAND, lean: 6, armN: [62, 4], armF: [58, 6] }], [HIT + 1.2, CLAP]], expr: [[0, 'happy']] })
+    const tc = act(t, { c: { ...TEACHER, outfit: { ...TEACHER.outfit, top: 'shirt', topColor: '#FFFFFF', bottomColor: '#FFFFFF', outer: 'none' as never } }, path: [[0, 224]], flip: true, poses: [[0, STAND], [1.6, STAND], [2.0, { ...STAND, lean: 6, armN: [62, 4], armF: [58, 6] }], [HIT + 0.8, { ...STAND, lean: 6, armN: [62, 4], armF: [58, 6] }], [HIT + 1.2, CLAP]], expr: [[0, 'happy']] })
     const bx = 187, by = GROUND - h * 0.62, broke = t > HIT, f = seg(t, HIT, HIT + 0.9), belt = (x: number, k: number, col: string) => <g transform={`translate(${x} ${GROUND - k * 0.36})`}><rect x={-k * 0.11} y="-1.8" width={k * 0.22} height="3.6" rx="1" fill={col} stroke={INK} strokeWidth="1.1" /><path d="M1 1 L-2 9 M2 1 L6 8" stroke={INK} strokeWidth="3" /><path d="M1 1 L-2 9 M2 1 L6 8" stroke={col} strokeWidth="1.5" /></g>
     return (
       <g>
@@ -387,8 +394,8 @@ export const taekwondo: SceneDef = {
         {tc.el}{belt(224, 100, '#3A3A44')}
         {!broke ? t > 1.8 && <rect x={bx - 2.5} y={by - 13} width="5" height="26" rx="0.8" fill="#E9CFA0" stroke={INK} strokeWidth="1.5" /> : [-1, 1].map((d) => <rect key={d} x={-2.5} y={-6.5} width="5" height="13" rx="0.8" fill="#E9CFA0" stroke={INK} strokeWidth="1.5" transform={`translate(${bx + 26 * f} ${Math.min(GROUND + 6, by + d * 7 + (d < 0 ? -30 : 0) * Math.sin(f * Math.PI) + 60 * f * f)}) rotate(${d * 210 * f})`} />)}
         {me.el}{!(t > HIT - 0.15 && t < HIT + 0.9) && t > 1.2 && belt(me.x, h, '#F7CD45')}
-        <Bang t={t} t0={HIT} x={bx + 2} y={by - 26} text="쩍!" size={24} dur={0.9} />
-        {say(t, me, 1.5, 3.1, '태권!')}{say(t, tc, HIT + 1.0, 5.4, '한 번에 깼네!')}{say(t, me, 5.6, 7.4, '나 세졌지?')}<Confetti t={t} t0={HIT + 0.3} n={16} dur={2} />
+        <Bang t={t} t0={HIT} x={180} y={Math.min(by - 26, 60)} text="쩍!" size={22} dur={0.9} />
+        {say(t, me, 1.5, 3.1, '태권!')}{say(t, tc, HIT + 1.0, 5.4, '한 번에 깼네!')}<Bubble t={t} t0={5.6} t1={7.4} at={me.x} tail="right" y={me.top - 13} text="나 세졌지?" size={12} /><Confetti t={t} t0={HIT + 0.3} n={16} dur={2} />
       </g>
     )
   },

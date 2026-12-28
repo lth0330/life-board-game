@@ -76,7 +76,7 @@ export const volunteer: SceneDef = {
         <Bubble t={t} t0={T_PICK(0)} t1={T_PICK(1) - 0.2} at={meX} y={top - 12} text="영차!" />
         <Bubble t={t} t0={T_TOSS(1)} t1={T_PICK(2)} at={frX} y={GROUND - headH(fr) - 12} text="나이스!" />
         <Bubble t={t} t0={THANKS} t1={PROUD} at={nX} tail="right" y={GROUND - headH(neighbor) - 12} text="고마워요, 길이 깨끗해졌네!" size={11} />
-        <Bubble t={t} t0={PROUD + 0.2} t1={10.4} at={meX} y={top - 12} text="뿌듯하다!" />
+        <Bubble t={t} t0={PROUD + 0.2} t1={10.4} at={meX} tail="right" y={top - 12} text="뿌듯하다!" />
       </g>
     )
   },

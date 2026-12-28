@@ -35,6 +35,7 @@ export function aged(o: Outfit, age?: number): Aged {
   if (age < 4) return kidLook({ ...o, ...noAcc, hair: 'buzz', hat: f ? 'ribbon' : 'none', hatColor: '#F3A3C0', top: 'tee', topColor: f ? '#F7D3E2' : '#CFE7F5', outer: 'none', bottom: 'shorts', bottomColor: '#FFFFFF', shoes: 'sneakers', shoesColor: '#FFFFFF' }, 'baby')
   // 사건 장면에서만: 설날 한복 (아이·학생)
   if (age < 20 && o.wear === 'hanbok') return kidLook({ ...o, ...noAcc, hat: 'none', top: 'hanbok', topColor: f ? '#F7A3C0' : '#7FB7E8', outer: 'none', bottom: f ? 'longskirt' : 'pants', bottomColor: f ? '#E0533F' : '#2E4A7A' }, age < 8 ? 'kinder' : null)
+  if (age < 20 && o.wear === 'dobok') return kidLook({ ...o, ...noAcc, hat: 'none', top: 'shirt', topColor: '#FFFFFF', outer: 'none', bottom: 'pants', bottomColor: '#FFFFFF' }, age < 8 ? 'kinder' : null) // 태권도장 (12-28)
   if (age < 8) return kidLook({ ...o, ...noAcc, hat: o.wear === 'home' ? 'none' : 'cap', hatColor: '#F2C230', top: 'tee', outer: 'none', bottom: 'shorts' }, 'kinder')
   // 사건 장면에서만: 학생 체육복 / 집에서는 자기 옷. 가방·넥타이 없이 (extra null)
   if (age < 20 && o.wear === 'gym') return kidLook({ ...o, ...noAcc, hat: 'none', top: 'sport', topColor: '#2E8A5A', outer: 'none', bottom: 'track', bottomColor: '#2E8A5A', shoes: 'sneakers', shoesColor: '#FFFFFF' }, null)

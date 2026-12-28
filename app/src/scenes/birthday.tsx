@@ -34,15 +34,15 @@ export const birthday: SceneDef = {
     const top = TBL_Y + 28 - headH(me, 60)
     const lit = t < BLOW
     const envHeld = t > GIVE - 0.9 && t < TAKE
-    const envY = keys(t, [[TAKE, TBL_Y - 40], [TAKE + 0.5, TBL_Y - 56]], ease.out)
+    const envY = keys(t, [[TAKE, TBL_Y - 34], [TAKE + 0.5, TBL_Y - 63]], ease.out)
     return (
       <g>
         <Banquet title={seventy ? '칠순' : '육순'} t={t} />
         {/* 주인공: 상 뒤 방석에 앉아 앞을 봄 (상에 가려 다리는 안 보임) */}
         <clipPath id="bd-me"><rect x="0" y="0" width="320" height={TBL_Y + 2} /></clipPath>
-        <g clipPath="url(#bd-me)"><g transform={`translate(0 ${blowing ? 2 : 0})`}><FrontActor c={me} x={ME_X} y={TBL_Y + 28} size={60} expr={meExpr} pose={t > TAKE && t < TAKE + 2.4 ? 'up' : 'idle'} /></g></g>
+        <g clipPath="url(#bd-me)"><g transform={`translate(0 ${blowing ? 2 : 0})`}><FrontActor c={me} x={ME_X} y={TBL_Y + 28} size={60} expr={meExpr} pose={t > TAKE && t < TAKE + 2.6 ? 'up' : 'idle'} /></g></g>
         {/* 받은 봉투를 높이 들어 보임 */}
-        {t >= TAKE && t < TAKE + 2.6 && <g transform={`translate(${ME_X + 18} ${envY}) scale(1.4)`}><Envelope text="생신 축하" open={seg(t, TAKE + 0.4, TAKE + 0.9)} /></g>}
+        {t >= TAKE && t < TAKE + 2.6 && <g transform={`translate(${ME_X + 32} ${envY}) scale(1.4)`}><Envelope text="생신 축하" open={seg(t, TAKE + 0.4, TAKE + 0.9)} /></g>}
         <LowTable x={160} y={GROUND} w={200} h={26} />
         <FruitTower x={86} y={TBL_Y} s={0.95} />
         <FruitTower x={234} y={TBL_Y} c="#F2D27A" s={0.95} />
@@ -56,11 +56,11 @@ export const birthday: SceneDef = {
         <Actor c={son} x={sonX} pose={sonPose} expr="happy" holding={envHeld ? <g transform="scale(1.5)"><Envelope text="생신 축하" /></g> : undefined} />
         <Actor c={daughter} x={278} flip pose={CLAP(t + 0.8)} expr="happy" />
         <Confetti t={t} t0={BLOW + 0.3} n={30} dur={3.4} />
-        {[0, 0.2, 0.4].map((d, i) => <Sparkle key={i} t={t} t0={TAKE + 0.5 + d} x={ME_X + 10 + i * 10} y={envY - 14 + i * 4} />)}
+        {[0, 0.2, 0.4].map((d, i) => <Sparkle key={i} t={t} t0={TAKE + 0.5 + d} x={ME_X + 26 + i * 10} y={envY - 14 + i * 4} />)}
         <Bubble t={t} t0={0.4} t1={2.6} at={sonX + 4} y={GROUND - headH(son) - 14} text={`${grandName(me) === '할머니' ? '어머니' : '아버지'}, 생신 축하드려요!`} size={12} />
         <Bubble t={t} t0={2.7} t1={BLOW + 0.4} at={ME_X} y={top - 12} text="후~" />
         <Bubble t={t} t0={GIVE + 0.1} t1={TAKE} at={sonX + 4} y={GROUND - headH(son) - 14} text="건강하세요!" size={12} />
-        <Bubble t={t} t0={TAKE + 0.4} t1={11.4} at={ME_X} y={top - 12} text="아이고, 고맙다 얘들아" size={12} />
+        <Bubble t={t} t0={TAKE + 0.4} t1={11.4} at={ME_X} tail="right" y={top - 21} text="아이고, 고맙다 얘들아" size={12} />
       </g>
     )
   },

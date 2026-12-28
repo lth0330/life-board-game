@@ -25,6 +25,9 @@
   font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px;
   border: 2px solid var(--ink); background: #fff; color: var(--ink);
 }
+/* 꾸밈을 따로 정하지 않은 단추도 회색 네모가 아니라 게임 단추 모양으로 (2026-12-28). :where라서 다른 규칙이 있으면 늘 그쪽이 이김 */
+:where(button) { border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-family: 'Jua', sans-serif; }
+:where(button:disabled) { color: #A79C8D; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg button {
   flex: 1 1 auto; min-height: 44px; padding: 8px 10px; border-radius: 12px;
@@ -671,7 +674,8 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .sheet.mini.theme-casino { background: radial-gradient(circle at 50% 0%, #2f8f5b, #1d5c3b); color: #fff7e8; }
 .sheet.mini.theme-casino .muted { color: #e8f3ea; }
 .sheet.mini.theme-casino .note { color: var(--ink); } /* 밝은 칸 위 글자는 진하게 (판돈·힌트가 안 보였음, 2026-10-31) */
-.sheet.mini.theme-casino button, .sheet.mini.theme-casino .mini-seq span, .sheet.mini.theme-casino .mini-level { color: var(--ink); } /* 흰 바탕 칸은 진한 글자 */
+.sheet.mini.theme-casino button:not(.wide), .sheet.mini.theme-casino .mini-seq span, .sheet.mini.theme-casino .mini-level { color: var(--ink); } /* 흰 바탕 칸은 진한 글자. 넓은 단추(.wide)는 바탕이 진해서 원래 밝은 글자 그대로 (2026-12-28: 설명서·시작 글씨가 안 보였음) */
+.sheet.mini.theme-casino button.wide.ghost { color: #fff7e8; }
 .sheet.mini.theme-travel { background: linear-gradient(#cfe7f5, #fdf6e8 70%); }
 .sheet.mini.theme-duel { background: linear-gradient(#ffe2c7, #fdf6e8); }
 

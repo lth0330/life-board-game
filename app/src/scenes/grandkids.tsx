@@ -21,7 +21,7 @@ export const grandkids: SceneDef = {
     const me = cast[0], [k1, k2] = grandKids()
     const open = ease.out(seg(t, OPEN, OPEN + 0.5)) * (1 - seg(t, HUG + 1, HUG + 1.5))
     // 손주: 문에서 뛰어 들어와 내 앞에 (큰 아이 → 작은 아이)
-    const k1X = keys(t, [[OPEN + 0.3, DOOR], [HUG, MEX + 54]], ease.out), k2X = keys(t, [[OPEN + 0.6, DOOR], [HUG + 0.2, MEX + 90]], ease.out)
+    const k1X = keys(t, [[OPEN + 0.3, DOOR], [HUG, MEX + 62]], ease.out), k2X = keys(t, [[OPEN + 0.6, DOOR], [HUG + 0.2, MEX + 98]], ease.out)
     const hugArms: SidePose = { ...SQUAT, armN: [84, 70], armF: [80, 76] }
     const open2: SidePose = { ...SQUAT, armN: [110, 10], armF: [100, 10] }
     const give: SidePose = { ...SQUAT, lean: 18, armN: [86, 6], armF: [30, 40] }
@@ -41,7 +41,7 @@ export const grandkids: SceneDef = {
         <Bubble t={t} t0={OPEN + 0.4} t1={HUG + 0.4} at={k1X} tail="right" y={GROUND - headH(k1) - 14} text={`${grandName(me)}~!`} />
         <Bubble t={t} t0={HUG + 0.5} t1={GIVE - 0.2} at={MEX + 2} y={top - 2} text="아이고, 내 새끼들!" />
         <Bubble t={t} t0={GIVE} t1={YAY} at={MEX + 2} y={top - 2} text="맛있는 거 사 먹어라" size={12} />
-        <Bubble t={t} t0={YAY + 0.2} t1={10.4} at={k1X} tail="right" y={GROUND - headH(k1) - 14} text="고맙습니다!" />
+        <Bubble t={t} t0={YAY + 0.2} t1={10.4} at={k1X} y={GROUND - headH(k1) - 14} text="고맙습니다!" />
       </g>
     )
   },

@@ -43,7 +43,7 @@ export const coupleTrip: SceneDef = {
     const me = cast[0], pa = partnerOf(me)
     const STOP = 2.4, DRAW = 2.9, PHOTO = 4.8, SNAP = 5.6, SUNSET = 6.8, BACK = 7.6
     const Y = GROUND, g = gaitOf(me)
-    const meX = keys(t, [[0, -40], [STOP, 112]], ease.linear), paX0 = meX + 40
+    const meX = keys(t, [[0, -88], [STOP, 98]], ease.linear), paX0 = meX + 70 // 12-28: 둘 사이를 벌려 얼굴이 겹치지 않게
     const walking = t < STOP
     const PA_X = 168
     const pull = (tt: number): SidePose => ({ ...g.pose(tt), armF: [-34, 8] })
@@ -52,11 +52,11 @@ export const coupleTrip: SceneDef = {
     const hp = (k: number): [number, number] => { const a = k * Math.PI * 2; return [heartAt[0] + 7 * Math.sin(a) ** 3, heartAt[1] - (6 * Math.cos(a) - 2.4 * Math.cos(2 * a) - Math.cos(3 * a))] }
     const tip = hp(drawPath)
     const drawP = aimArm(pa, { ...STAND, lean: 40, head: 26, legN: [30, 40, 0], legF: [24, 36, 0] }, PA_X, Y, true, [tip[0] + 6, tip[1] - 14])
-    const selfie = aimArm(me, { ...STAND, head: -14 }, 136, Y, false, [136 + headH(me) * 0.42, Y - headH(me) * 1.02])
+    const selfie = aimArm(me, { ...STAND, head: -14 }, 124, Y, true, [124 - headH(me) * 0.42, Y - headH(me) * 1.02])
     const mePose: SidePose = walking ? pull(t) : poseAt(t, [[STOP, STAND], [PHOTO - 0.5, STAND], [PHOTO, selfie], [SNAP + 0.8, selfie], [SUNSET, STAND]])
-    const meXX = t < PHOTO - 0.5 ? meX : keys(t, [[PHOTO - 0.5, 112], [PHOTO, 136]], ease.inOut)
+    const meXX = t < PHOTO - 0.5 ? meX : keys(t, [[PHOTO - 0.5, 98], [PHOTO, 124]], ease.inOut)
     const paPose: SidePose = walking ? pull(t + 0.3) : poseAt(t, [[STOP, STAND], [DRAW, drawP], [PHOTO - 0.5, drawP], [PHOTO, { ...STAND, lean: -8, head: -10 }], [SUNSET, STAND]])
-    const paX = walking ? paX0 : t < PHOTO - 0.5 ? PA_X : keys(t, [[PHOTO - 0.5, PA_X], [PHOTO, 158]], ease.inOut)
+    const paX = walking ? paX0 : t < PHOTO - 0.5 ? PA_X : keys(t, [[PHOTO - 0.5, PA_X], [PHOTO, 162]], ease.inOut)
     const sunset = seg(t, SUNSET - 0.6, BACK + 1)
     const top = Y - headH(me)
     const sc = (x: number, yy: number, c: string, tilt = 0) => <g transform={`translate(${x} ${yy}) rotate(${tilt})`}><path d="M-2 0 V11 M2 0 V11" stroke="#5A5E66" strokeWidth="1.3" /><rect x="-4" y="-1" width="8" height="2.2" rx="1" fill="#3A3A44" /><rect x="-8" y="11" width="16" height="22" rx="3" fill={c} stroke={INK} strokeWidth="1.1" /><circle cx="-4.6" cy="34" r="1.6" fill={INK} /><circle cx="4.6" cy="34" r="1.6" fill={INK} /></g>
@@ -67,9 +67,9 @@ export const coupleTrip: SceneDef = {
       return (
         <g>
           <Seaside sunset={1} t={t} />
-          {sc(84, Y - 33, '#5E8FC9')}{sc(222, Y - 33, '#F7A3C0')}
-          <FrontActor c={me} x={136} y={Y + 4} size={62} back />
-          <FrontActor c={pa} x={170} y={Y + 4} size={62} back />
+          {sc(62, Y - 33, '#5E8FC9')}{sc(222, Y - 33, '#F7A3C0')}
+          <FrontActor c={me} x={132} y={Y + 4} size={62} back />
+          <FrontActor c={pa} x={174} y={Y + 4} size={62} back />
           <Hearts t={t} t0={BACK + 0.4} x={153} y={Y - headH(me) - 2} n={3} />
           <Bubble t={t} t0={BACK + 0.6} t1={10.9} at={170} tail="right" y={Y - headH(pa) - 14} text="우리 또 오자" />
         </g>
@@ -80,16 +80,16 @@ export const coupleTrip: SceneDef = {
         <Seaside sunset={sunset} t={t} />
         {/* 모래 위 하트 (막대기 끝이 지나간 만큼) */}
         {drawPath > 0 && <path d={Array.from({ length: Math.max(2, Math.ceil(drawPath * 40)) }, (_, i) => { const p = hp(i / 40); return `${i ? 'L' : 'M'}${p[0]} ${p[1]}` }).join(' ')} fill="none" stroke="#B8956A" strokeWidth="1.6" strokeLinecap="round" />}
-        {walking ? sc(mh[0], mh[1], '#5E8FC9', -24) : sc(84, Y - 33, '#5E8FC9')}
+        {walking ? sc(mh[0], mh[1], '#5E8FC9', -24) : sc(62, Y - 33, '#5E8FC9')}
         {walking ? sc(ph[0], ph[1], '#F7A3C0', -24) : sc(222, Y - 33, '#F7A3C0')}
-        <Actor c={pa} x={paX} flip={!walking && t < PHOTO - 0.4} pose={paPose} expr="happy" />
+        <Actor c={pa} x={paX} flip={!walking} pose={paPose} expr="happy" />
         {t > DRAW && t < PHOTO - 0.5 && <path d={`M${hand[0]} ${hand[1]} L${tip[0]} ${tip[1]}`} stroke="#8A5A34" strokeWidth="1.8" strokeLinecap="round" />}
-        <Actor c={me} x={meXX} pose={mePose} expr={t > SNAP - 0.3 ? 'tease' : 'happy'} noCane caneLean holding={t > PHOTO && t < SUNSET - 0.2 ? <g transform="rotate(180) translate(0 -4)"><Phone /></g> : undefined} />
+        <Actor c={me} x={meXX} flip={t > PHOTO - 0.1} pose={mePose} expr={t > SNAP - 0.3 ? 'tease' : 'happy'} noCane caneLean holding={t > PHOTO && t < SUNSET - 0.2 ? <g transform="rotate(180) translate(0 -4)"><Phone /></g> : undefined} />
         <Flash t={t} t0={SNAP} power={0.5} />
-        <Bang t={t} t0={SNAP} x={meXX + 44} y={top - 8} text="찰칵" size={12} color="#5E8FC9" dur={0.7} />
+        <Bang t={t} t0={SNAP} x={meXX - 44} y={top - 8} text="찰칵" size={12} color="#5E8FC9" dur={0.7} />
         <Bubble t={t} t0={0.6} t1={STOP} at={Math.max(30, meX)} y={top - 12} text="바다다~!" />
         <Bubble t={t} t0={DRAW + 0.4} t1={PHOTO - 0.4} at={PA_X} tail="right" y={Y - headH(pa) - 12} text="짠, 하트~" />
-        <Bubble t={t} t0={PHOTO} t1={SNAP + 0.6} at={meXX} y={top - 12} text="자, 김치~" />
+        <Bubble t={t} t0={PHOTO} t1={SNAP + 0.6} at={meXX + 10} y={top - 12} text="자, 김치~" />
       </g>
     )
   },
@@ -491,7 +491,7 @@ export const lawsuit: SceneDef = {
         <Actor c={me} x={ME_X} pose={mePose} expr={meExpr} noCane caneLean />
         <Actor c={other} x={O_X} flip pose={oPose} expr={oExpr} noCane caneLean />
         {table(ME_X + 26, '원고')}{table(O_X - 26, '피고')}
-        <Bang t={t} t0={GAVEL} x={212} y={44} text="땅땅땅!" size={14} color="#8A5A34" dur={1.0} />
+        <Bang t={t} t0={GAVEL} x={222} y={60} text="땅땅땅!" size={14} color="#8A5A34" dur={1.0} />
         {/* 판결 팻말 (판사석 앞) */}
         {vk > 0.01 && <g transform={`translate(160 108) scale(${vk})`}><rect x="-40" y="-14" width="80" height="26" rx="3" fill="#FFFDF5" stroke={INK} strokeWidth="1.6" /><text y="-3" textAnchor="middle" fontSize="7" fill={INK}>판결</text><text y="9" textAnchor="middle" fontSize="10" fill="#C2452D">{iWin ? '원고 승소' : '피고 승소'}</text></g>}
         {t > VERDICT + 0.2 && <Confetti t={t} t0={VERDICT + 0.2} n={14} dur={2} />}
@@ -499,7 +499,7 @@ export const lawsuit: SceneDef = {
         {t > PRE && t < VERDICT && <Sweat t={t} t0={PRE} x={ME_X + 18} y={top + 14} dur={1.8} />}
         <Bubble t={t} t0={ARGUE} t1={HIS} at={ME_X} y={top - 12} text="제 말이 맞습니다!" size={12} />
         <Bubble t={t} t0={HIS + 0.2} t1={PRE - 0.1} at={O_X} tail="right" y={otop - 12} text="아닙니다, 판사님!" size={12} />
-        <Bubble t={t} t0={PRE} t1={VERDICT} at={160} y={20} text="판결을 선고하겠습니다" size={12} />
+        <Bubble t={t} t0={PRE} t1={VERDICT} x={252} y={20} text="판결을 선고하겠습니다" size={12} />
         <Bubble t={t} t0={VERDICT + 0.5} t1={10.4} at={winX} tail={iWin ? 'left' : 'right'} y={(iWin ? top : otop) - 12} text="이겼다!" />
         <Bubble t={t} t0={VERDICT + 1.4} t1={10.4} at={loseX} tail={iWin ? 'right' : 'left'} y={loseTop - 12} text="이럴 수가…" size={12} />
       </g>

@@ -58,15 +58,15 @@ export const seniorUni: SceneDef = {
         <Actor c={me} x={ME_X} y={seated(me)} flip pose={mePose} expr={meExpr} noCane holding={t > TRY && t < FUN - 0.3 ? <g transform="rotate(-25)"><Phone /></g> : undefined} />
         <SchoolDesk x={ME_X - 22} y={GROUND} />
         <Bang t={t} t0={SNAP} x={ME_X - 40} y={top + 4} text="찰칵!" size={13} color="#5E8FC9" dur={0.8} />
-        <ScreenZoom x={236} y={66} k={zoom} title="사진" big="찰칵!" sub="첫 사진 저장 완료" color="#7FBF6A" />
+        <ScreenZoom x={47} y={70} k={zoom} title="사진" big="찰칵!" sub="첫 사진 저장 완료" color="#7FBF6A" />
         {t > TRY + 0.6 && t < SNAP && <Sweat t={t} t0={TRY + 0.6} x={ME_X - 18} y={top + 16} />}
         {[0, 0.2, 0.4].map((d, i) => <Sparkle key={i} t={t} t0={FUN + 0.2 + d} x={ME_X - 20 + i * 12} y={top - 2 + i * 3} />)}
         <Bubble t={t} t0={0.2} t1={LESSON} at={50} y={GROUND - headH(TEACHER) - 12} text="입학을 축하드립니다!" size={12} />
         <Bubble t={t} t0={LESSON + 0.1} t1={TRY + 0.2} at={50} y={GROUND - headH(TEACHER) - 12} text="오늘은 사진 찍기를 배워요!" size={11} />
-        <Bubble t={t} t0={TRY + 0.6} t1={HELP + 0.2} at={ME_X} tail="right" y={top - 12} text="이걸 어떻게 누르나…" size={12} />
+        <Bubble t={t} t0={TRY + 0.6} t1={HELP + 0.2} at={ME_X} y={top - 12} text="이걸 어떻게 누르나…" size={12} />
         <Bubble t={t} t0={HELP + 0.3} t1={SNAP} at={tX} y={GROUND - headH(TEACHER) - 12} text="여기 동그라미요!" size={12} />
         <Bubble t={t} t0={CLAP_T} t1={FUN} at={tX} y={GROUND - headH(TEACHER) - 12} text="잘하셨어요!" />
-        <Bubble t={t} t0={FUN + 0.1} t1={10.9} at={ME_X} tail="right" y={top - 12} text="배우니까 재밌네!" />
+        <Bubble t={t} t0={FUN + 0.1} t1={10.9} at={ME_X} y={top - 19} text="배우니까 재밌네!" />
       </g>
     )
   },

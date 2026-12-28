@@ -95,9 +95,10 @@ export function Bubble({ t, t0, t1, x = 0, y, text, tail = 'left', size = 14, da
   if (at !== undefined) x = at - tx
   // 무대(320×180) 밖으로 안 나가게
   const bx = Math.max(w / 2 + 3, Math.min((max ?? 317) - w / 2, x)), by = Math.max(h / 2 + 3, y)
+  const pk = Math.min(pop, Math.max(1, (Math.min(bx, 320 - bx) - 1) / (w / 2))) // 통통 커질 때 긴 말풍선이 옆으로 잘리지 않게 (12-28)
   if (max !== undefined && at !== undefined) tx = Math.max(-w / 2 + 14, Math.min(w / 2 - 14, at - bx)) // 말풍선을 밀었으면 꼬리만 말한 사람 쪽에
   return (
-    <g transform={`translate(${bx} ${by}) scale(${pop})`} opacity={op}>
+    <g transform={`translate(${bx} ${by}) scale(${pk})`} opacity={op}>
       {!dashed && <path d={`M${tx - 5} ${h / 2 - 2} L${tx + (tail === 'left' ? -6 : 6)} ${h / 2 + 9} L${tx + 6} ${h / 2 - 2}Z`} fill="#fff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />}
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#fff" stroke={INK} strokeWidth="2" strokeDasharray={dashed ? '4 3' : undefined} />
       {!dashed && <path d={`M${tx - 4} ${h / 2 - 1.2} H${tx + 5}`} stroke="#fff" strokeWidth="2.6" />}

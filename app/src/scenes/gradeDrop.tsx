@@ -98,7 +98,7 @@ export const gradeDrop: SceneDef = {
         {t > OUCH && <Sweat t={t} t0={OUCH} x={ME_X - 20} y={top + 16} />}
         <Gloom t={t} t0={OUCH + 0.4} x={ME_X} y={top - 24} />
         <Bubble t={t} t0={CUT + 0.5} t1={GIVE + 0.4} at={tX} y={GROUND - headH(TEACHER) - 12} text="요즘 수업 시간에 많이 졸더라?" size={11} />
-        <Bubble t={t} t0={SEE + 0.3} t1={REGRET} at={ME_X} tail="right" y={top - 12} text="으악… 52점?!" />
+        <Bubble t={t} t0={SEE + 0.3} t1={REGRET} at={ME_X} tail="right" y={Math.min(top - 12, GROUND - headH(TEACHER) - 26)} text="으악… 52점?!" />
         <Bubble t={t} t0={REGRET + 0.2} t1={11.4} at={ME_X} tail="right" y={top - 60} text="게임 그만할걸…" />
         <rect width={W} height={H} fill="#fff" opacity={white} />
       </g>

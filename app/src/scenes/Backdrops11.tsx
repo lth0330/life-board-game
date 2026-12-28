@@ -17,11 +17,11 @@ export function CheckupRoom() {
       {/* 혈압계 (벽 선반) */}
       <g transform="translate(110 64)"><rect width="40" height="4" fill="#C9CED6" stroke={INK} strokeWidth="1" /><rect x="6" y="-20" width="26" height="20" rx="3" fill="#FFFFFF" stroke={INK} strokeWidth="1.2" /><rect x="10" y="-16" width="18" height="9" fill="#BFE6F7" /><text x="19" y="-9" textAnchor="middle" fontSize="5" fill={INK}>128</text><path d="M30 -6 Q42 -4 40 6" stroke="#5A6A7A" strokeWidth="1.2" fill="none" /></g>
       <WallClock x={176} y={30} r={9} />
-      <Plant x={300} y={GROUND} s={0.7} />
       <rect y={GROUND - 26} width={W} height="26" fill="#D6EAE4" />
       <rect y={GROUND} width={W} height={H - GROUND} fill="#C9D6D2" />
       {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${i * 32} ${GROUND} L${i * 32 - 10} ${H}`} stroke="rgba(42,33,24,0.1)" strokeWidth="1" />)}
       <path d={`M0 ${GROUND} H${W}`} stroke={INK} strokeWidth="2" />
+      <Plant x={300} y={GROUND} s={0.7} />
     </g>
   )
 }

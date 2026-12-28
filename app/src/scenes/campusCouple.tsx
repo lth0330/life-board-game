@@ -13,7 +13,7 @@ import type { SidePose } from '../art/SideCharacter'
 import type { Expr } from '../art/Character'
 
 const ARRIVE = 2.2, ASK = 2.4, YES = 4.0, WALK = 5.0, STOP = 8.2, WET = 8.3, SWEET = 9.6
-const PX = 168, GAP = 30
+const PX = 168, GAP = 41
 
 export const campusCouple: SceneDef = {
   id: 'campusCouple',
@@ -39,7 +39,7 @@ export const campusCouple: SceneDef = {
     const drips = t > WALK ? Array.from({ length: 3 }, (_, i) => { const q = (t * 1.6 + i / 3) % 1; return <path key={i} transform={`translate(${meX - 14 - i * 3} ${top + 4 + q * 40})`} d="M0 -3 Q2 0 0 2 Q-2 0 0 -3Z" fill="#6FC3EE" stroke="#2A5A8A" strokeWidth="0.6" opacity={1 - q} /> }) : null
     return (
       <g>
-        <Campus cam={cam} />
+        <Campus cam={cam} rain />
         <Storm t={t} power={0.35} />
         <Actor c={pa} x={PX} flip={paFlip} pose={paPose} expr={paExpr} />
         <Actor c={me} x={meX} pose={mePose} expr={meExpr} holding={<g transform={`rotate(${tilt}) translate(0 -6) scale(1.6 1.25)`}><Umbrella /></g>} />

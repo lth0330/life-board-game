@@ -46,10 +46,10 @@ export const test100: SceneDef = {
         <Actor c={me} x={ME_X} y={meY} flip pose={mePose} expr={meExpr} noCane holding={paperMine && seated ? <g transform="scale(1.1)"><ExamPaper score="100" /></g> : undefined} />
         {seated && <SchoolDesk x={ME_X - 22} y={GROUND} />}
         {!seated && <><SchoolChair x={ME_X + 10} y={GROUND} h={26} /><SchoolDesk x={ME_X - 22} y={GROUND} /><g transform={`translate(${ME_X - 22} ${GROUND - 38}) scale(0.9 0.22)`}><ExamPaper score="100" /></g></>}
-        <PaperZoom x={92} y={78} k={zoom} title="수학 단원 평가" rows={[['1~5번', '○○○○○'], ['6~10번', '○○○○○'], ['서술형', '○']]} total="100" totalLabel="점수" />
+        <PaperZoom x={48} y={78} k={zoom} title="수학 단원 평가" rows={[['1~5번', '○○○○○'], ['6~10번', '○○○○○'], ['서술형', '○']]} total="100" totalLabel="점수" />
         <Confetti t={t} t0={YAY} n={24} dur={2.8} />
         {[0, 0.2, 0.4].map((d, i) => <Sparkle key={i} t={t} t0={YAY + 0.2 + d} x={ME_X - 14 + i * 14} y={top - 8 + i * 4} />)}
-        <Bubble t={t} t0={YAY + 0.1} t1={7.2} at={ME_X} tail="right" y={top - 12} text="100점이다!" />
+        <Bubble t={t} t0={YAY + 0.1} t1={7.2} at={ME_X} y={top - 12} text="100점이다!" />
         <Bubble t={t} t0={7.2} t1={9.4} at={tX} y={GROUND - headH(TEACHER) - 12} text="아주 잘했어!" />
       </g>
     )

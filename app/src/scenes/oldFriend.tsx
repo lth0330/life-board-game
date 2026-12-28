@@ -14,7 +14,7 @@ import type { SidePose } from '../art/SideCharacter'
 import type { Expr } from '../art/Character'
 
 const BELL = 0.4, OPEN = 1.2, WOW = 2.8, HUG = 4.2, GIFT = 5.8, MEMORY = 7.2, LAUGH = 9.2
-const DOOR = 222, ME0 = 70, ME1 = 146, FR1 = 186
+const DOOR = 222, ME0 = 70, ME1 = 128, FR1 = 184
 
 /** 귤 상자 (두 손으로 듦, 원점 = 손) */
 function OrangeBox() {
@@ -34,7 +34,7 @@ export const oldFriend: SceneDef = {
     const frWalk = t > OPEN + 0.3 && t < WOW
     const meX = keys(t, [[WOW + 0.6, ME0], [HUG, ME1]], ease.linear)
     const meWalk = t > WOW + 0.6 && t < HUG
-    const hug: SidePose = { ...STAND, lean: 10, armN: [80, 60], armF: [76, 66] }
+    const hug: SidePose = { ...STAND, lean: 4, armN: [82, 10], armF: [72, 14] } // 12-28: 얼굴이 겹쳐서 서로 팔을 붙잡고 반김
     const give: SidePose = { ...STAND, lean: 10, armN: [74, 30], armF: [70, 34] }
     const laugh = (tt: number): SidePose => ({ ...STAND, lean: -6, head: -10, armN: [40, 100 + 10 * Math.sin(tt * 12)], armF: [30, 40], bob: -Math.abs(Math.sin(tt * 10)) * 2 })
     const wave: SidePose = { ...STAND, armN: [150, 20] }

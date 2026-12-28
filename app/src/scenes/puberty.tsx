@@ -60,7 +60,7 @@ export const puberty: SceneDef = {
         <Sweat t={t} t0={SHOUT + 0.6} x={mX + 18} y={mtop + 16} />
         <Gloom t={t} t0={HUG + 0.3} x={ME_X} y={top - 24} />
         <Bubble t={t} t0={OPEN + 0.9} t1={SHOUT} at={mX} y={mtop - 12} text="숙제는 다 했니? 밥 먹자~" size={12} />
-        <Bubble t={t} t0={SHOUT} t1={LEAVE} at={ME_X} tail="right" y={top - 12} text="왜 노크도 안 하고 들어와!!" size={12} />
+        <Bubble t={t} t0={SHOUT} t1={LEAVE} at={ME_X} tail="right" y={mtop - 26} text="왜 노크도 안 하고 들어와!!" size={12} />
         <Bubble t={t} t0={LEAVE} t1={SHUT} at={mX} y={mtop - 12} text="…알았어, 알았어" size={12} />
         <Bubble t={t} t0={HUG + 0.4} t1={KICK} at={ME_X} tail="right" y={top - 60} text="괜히 다 짜증 나…" size={12} />
         <Bubble t={t} t0={KICK + 0.2} t1={10.9} at={ME_X} tail="right" y={top - 60} text="으아아…" />

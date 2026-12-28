@@ -13,7 +13,7 @@ import type { SidePose } from '../art/SideCharacter'
 import type { Expr } from '../art/Character'
 
 const BOW0 = 1.6, BOW1 = 3.6, TEAR = 4.2, SPEAK = 6.0, CHEER = 8.6
-const MEX = 56, SPX = 96, GX = 196, BX = 222
+const MEX = 56, SPX = 96, GX = 186, BX = 252
 
 export const kidWed: SceneDef = {
   id: 'kidWed',

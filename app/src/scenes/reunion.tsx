@@ -23,9 +23,9 @@ export const reunion: SceneDef = {
     const middle = (me.age ?? 50) < 60
     const g = gaitOf(me)
     // 나: 왼쪽에서 걸어 들어와 멈춤 → 두리번 → 친구 쪽으로 빠르게 → 안음
-    const meX = keys(t, [[0, -30], [ENTER, 96], [RUN, 96], [HUG, 140]], ease.linear)
-    const aX = keys(t, [[RUN, 236], [HUG, 172]], ease.linear)
-    const hug: SidePose = { ...STAND, lean: 8, head: 6, armN: [86, 80], armF: [80, 86] }
+    const meX = keys(t, [[0, -30], [ENTER, 96], [RUN, 96], [HUG, 130]], ease.linear)
+    const aX = keys(t, [[RUN, 236], [HUG, 184]], ease.linear)
+    const hug: SidePose = { ...STAND, lean: 6, armN: [82, 10], armF: [72, 14] } // 12-28: 얼굴이 겹쳐서 서로 팔을 붙잡고 반김
     const look = (tt: number): SidePose => ({ ...STAND, head: -6 + 6 * Math.sin(tt * 3) })
     const mePose = t < ENTER || (t > RUN && t < HUG) ? g.pose(t * (t > RUN ? 1.6 : 1)) : poseAt(t, [[ENTER, STAND], [ENTER + 0.2, look], [SEE, look], [SEE + 0.2, { ...STAND, head: -4, armN: [60, 100], armF: [-4, 10] }], [RUN - 0.2, { ...STAND, head: -4, armN: [60, 100], armF: [-4, 10] }], [HUG, hug], [CHAT - 0.3, hug], [CHAT, CLAP]])
     const aPose = t > RUN && t < HUG ? gaitOf(a).pose(t * 1.6) : poseAt(t, [[0, { ...STAND, armN: [40, 70] }], [SEE, { ...STAND, armN: [40, 70] }], [SEE + 0.2, { ...STAND, armN: [150, 20], armF: [-4, 10] }], [RUN - 0.2, { ...STAND, armN: [150, 20], armF: [-4, 10] }], [HUG, hug], [CHAT - 0.3, hug], [CHAT, CLAP]])
