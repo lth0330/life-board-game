@@ -55,5 +55,7 @@ export const door = (x: number, y: number, w = 28, h = 64, color = WOOD) => (
     <circle cx={x + w - 7} cy={y + h / 2 + 2} r="3" fill="#FFD45C" strokeWidth="2" />
   </g>
 )
+/** 그림 파일 건물의 바닥 그림자 (12-29): 빛은 왼쪽 위 → 오른쪽 바닥. 길가 건물은 App.css .street-bld::before 와 같은 색·모양 */
+export const groundShade = (cx: number, cy: number, rx: number) => <ellipse cx={cx} cy={cy} rx={rx} ry={rx / 4.2} fill="rgba(34, 36, 52, 0.3)" stroke="none" />
 export const shadow = (cx: number, rx: number) => <ellipse cx={cx} cy="226" rx={rx} ry="10" fill={INK} opacity="0.2" stroke="none" />
 export const INK = '#2A2118'

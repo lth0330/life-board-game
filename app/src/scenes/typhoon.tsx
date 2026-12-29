@@ -7,7 +7,7 @@ import { Exclaim, Gloom } from './Fx2'
 import { Storm } from './Fx3'
 import { Umbrella } from './Props3'
 import { INK, ease, keys, pick, poseAt, seg, shakeT } from './kit'
-import { gaitOf, HOLD_HEAD, SLUMP, STAND } from './poses'
+import { gaitOf, HOLD_HEAD, SLUMP, STAND, unitX } from './poses'
 import type { SidePose } from '../art/SideCharacter'
 import type { Expr } from '../art/Character'
 
@@ -37,7 +37,7 @@ export const typhoon: SceneDef = {
     const MEX = 110
     const x = t < FLIP ? MEX - g.v * (FLIP - t) : MEX - keys(t, [[FLIP, 0], [FLIP + 0.4, 10]], ease.out)
     // 바람을 맞으며 앞으로 숙여 걷기
-    const push = (tt: number): SidePose => { const p = g.pose(tt); return { ...p, lean: (p.lean ?? 0) + 18, head: (p.head ?? 0) + 10, armN: [60, 60] } }
+    const push = (tt: number): SidePose => { const p = g.pose(tt); return { ...p, lean: (p.lean ?? 0) + 18, head: (p.head ?? 0) + 10, armN: [72, 50] } }
     const grab: SidePose = { ...STAND, lean: -10, head: -20, armN: [150, 20], armF: [130, 20] }
     const pose = poseAt(t, [[FLIP, push], [FLIP + 0.2, grab], [FLIP + 0.8, grab], [FLIP + 1.0, STAND], [TILE, STAND], [TILE + 0.3, HOLD_HEAD], [CRACK + 0.6, HOLD_HEAD], [7.2, SLUMP]])
     const expr = pick<Expr>(t, [[0, 'sad'], [FLIP, 'surprised'], [7.0, 'sad']])
@@ -65,8 +65,8 @@ export const typhoon: SceneDef = {
           {[0, 1, 2, 3].map((i) => { const k = seg(t, CRACK, CRACK + 0.9); return k < 1 && <path key={i} d="M0 0 l4 -2 l-1 5Z" fill="#DFF3FB" stroke={INK} strokeWidth="0.7" transform={`translate(${266 + i * 5 + k * (6 + i * 3)} ${106 + k * k * (GROUND - 110)}) rotate(${k * (200 + i * 90)})`} /> })}
         </g>}
         {t < TILE + 1.6 && [0, 1].map((i) => <rect key={i} x={226 + i * 22 + tk * (120 + i * 30)} y={30 + i * 8 - Math.sin(tk * Math.PI) * 30 + tk * 10} width="18" height="8" rx="1.5" fill="#C9694F" stroke={INK} strokeWidth="1.4" transform={`rotate(${tk * (600 - i * 200)} ${235 + i * 22 + tk * (120 + i * 30)} ${34 + i * 8})`} />)}
-        <Actor c={me} x={x} size={HOUSE_SIZE} pose={pose} expr={expr} holding={t < FLIP + 0.5 ? <g transform="scale(1.4)"><Umbrella flip={flip} /></g> : undefined} caneLean />
-        {fly > 0 && fly < 1 && <g transform={`translate(${x + 20 + fly * 220} ${top - 10 - fly * 80}) rotate(${fly * 400})`}><Umbrella flip={1} /></g>}
+        <Actor c={me} x={x} size={HOUSE_SIZE} pose={pose} expr={expr} holding={t < FLIP + 0.5 ? <Umbrella flip={flip} hem={82} skin={me.outfit.skin} /> : undefined} caneLean />
+        {fly > 0 && fly < 1 && <g transform={`translate(${x + 20 + fly * 220} ${top - 10 - fly * 80}) rotate(${fly * 400}) scale(${unitX(me, HOUSE_SIZE)})`}><Umbrella flip={1} hem={82} /></g>}
         {/* 부러진 나뭇가지: 왼쪽에서 바람에 날아와 창문에 쾅 → 튕겨 땅에 떨어짐 */}
         {t > CRACK - 0.8 && (() => {
           const k = seg(t, CRACK - 0.8, CRACK), d = seg(t, CRACK, CRACK + 0.7)

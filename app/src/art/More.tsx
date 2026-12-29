@@ -1,5 +1,5 @@
 import { type ReactElement, type ReactNode } from 'react'
-import { awning, box, door, gable, sideWin } from './toyParts'
+import { awning, box, door, gable, groundShade, sideWin } from './toyParts'
 import { artFile } from './slots'
 
 // 추가 그림 (기본 버전 — 아트 단계에서 다시 그림, docs/12-art.md)
@@ -18,7 +18,7 @@ const lmPlate = (name: string, bg: string) => {
 }
 const lmShadow = (rx: number) => <ellipse cx="134" cy="226" rx={rx} ry="11" fill={INK} opacity="0.2" stroke="none" />
 const toy = (body: ReactElement) => (
-  <svg viewBox="0 0 260 270" width="100%" height="100%" aria-hidden="true">
+  <svg viewBox="0 0 260 270" width="100%" height="100%" aria-hidden="true" style={{ overflow: 'visible' }}>
     <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">{body}</g>
   </svg>
 )
@@ -29,7 +29,7 @@ const LANDMARK_FILE: Record<string, string> = { 운동회: 'sport', '두뇌 올�
 export function Landmark({ name }: { name: string }) {
   const key = name.includes('학교 축제') ? '축제 거리' : LANDMARKS.find((k) => name.includes(k))
   const file = key ? artFile(`landmark-${LANDMARK_FILE[key]}`) : undefined
-  if (file) return toy(<image href={file} x="0" y="0" width="260" height="270" preserveAspectRatio="xMidYMax meet" />)
+  if (file) return toy(<>{groundShade(203, 241, 120)}<image href={file} x="0" y="0" width="260" height="270" preserveAspectRatio="xMidYMax meet" /></>)
   switch (name.includes('학교 축제') ? '축제 거리' : LANDMARKS.find((k) => name.includes(k))) {
     case '운동회':
       // 운동장 트랙 + 만국기 + 출발 아치

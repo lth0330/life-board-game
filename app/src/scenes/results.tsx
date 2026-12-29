@@ -19,6 +19,7 @@ import { Seaside } from './Backdrops10'
 import { FinishArch } from './Backdrops11'
 import { ParkBench } from './Nature'
 import { Mic } from './Props2'
+import { Umbrella } from './Props3'
 import { Bubble, Dust, Hearts, Sparkle, SpeedLines } from './Fx'
 import { Gloom, Notes } from './Fx2'
 import { Confetti } from './Fx3'
@@ -322,11 +323,11 @@ const PLACES: Record<string, ((t: number) => ReactNode)[]> = {
   child: [() => <KidRoom />, () => <Playground />, () => <KidClass />], student: [() => <Classroom />, () => <SchoolYard />, () => <TeenRoom />],
   young: [() => <Street />, () => <Home />, () => <Park />], middle: [() => <Home />, () => <Street />, () => <Park />], old: [() => <Park />, () => <Yard />, () => <Home />],
 }
-const Umbrella = () => <g strokeLinejoin="round"><path d="M0 8 V-52" stroke={INK} strokeWidth="2.6" /><g transform="translate(0 -28)"><path d="M-24 -24 Q-20 -46 0 -46 Q20 -46 24 -24 Q18 -29 12 -24 Q6 -29 0 -24 Q-6 -29 -12 -24 Q-18 -29 -24 -24Z" fill="#E0533F" stroke={INK} strokeWidth="1.8" /></g></g>
 const Book = () => <g strokeLinejoin="round"><path d="M-13 -7 L0 -4 L13 -7 V7 L0 10 L-13 7Z" fill="#5E8FC9" stroke={INK} strokeWidth="1.5" /><path d="M-11 -8 Q-5 -9 0 -5 Q5 -9 11 -8 V5 Q5 4 0 8 Q-5 4 -11 5Z" fill="#FFFDF5" stroke={INK} strokeWidth="1.1" /><path d="M0 -5 V8" stroke={INK} strokeWidth="0.9" /></g>
 const Gift = () => <g strokeLinejoin="round"><rect x="-9" y="-8" width="18" height="16" rx="1.5" fill="#E0533F" stroke={INK} strokeWidth="1.5" /><path d="M0 -8 V8 M-9 -1 H9" stroke="#F2C230" strokeWidth="3" /><path d="M0 -8 Q-9 -16 -8 -9 Z M0 -8 Q9 -16 8 -9Z" fill="#F2C230" stroke={INK} strokeWidth="1.1" /></g>
+const rainy = (skin?: string, hem = 110) => <g transform="scale(0.45)"><Umbrella hem={hem} rx={54} skin={skin} /></g>
 const THINGS: [RegExp, ReactNode][] = [
-  [/비가|비를|태풍|장마|우산/, <Umbrella />], [/인형/, <BunnyDoll s={0.7} />], [/책|공부|시험|학원|숙제|숫자|지력/, <Book />], [/초콜릿|간식|과자|빵|떡|밥|맛/, <ChocoBar />], [/공을|축구|농구|운동|체력/, <SoccerBall r={6} />],
+  [/비가|비를|태풍|장마|우산/, rainy()], [/인형/, <BunnyDoll s={0.7} />], [/책|공부|시험|학원|숙제|숫자|지력/, <Book />], [/초콜릿|간식|과자|빵|떡|밥|맛/, <ChocoBar />], [/공을|축구|농구|운동|체력/, <SoccerBall r={6} />],
   [/장난감|자동차|게임기|자전거/, <ToyCar />], [/노래|박수|무대/, <Mic />], [/사진|여행|체험/, <Camera />], [/선물|생일|축하|카드|쿠폰/, <Gift />], [/만|돈|용돈|병원비|수리/, <Bill />],
 ]
 const SHOW: SidePose = { ...STAND, head: -8, armN: [80, 24], armF: [138, 4] } // 가슴 앞에 들어 보이고 다른 손은 번쩍
@@ -334,9 +335,9 @@ const mood = (stage: string, bad: boolean): SceneDef => ({
   id: `res-mood-${stage}-${bad ? 'bad' : 'good'}`, dur: 4.6, still: 3,
   draw: (t, cast, text) => {
     const L = PLACES[stage] ?? PLACES.young, h = [...text].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7)
-    const thing = THINGS.find(([re]) => re.test(text))?.[1], big = stage !== 'child'
-    const me = act(t, { c: cast[0], path: [[0, -20], [1.4, 160]], carry: thing ? [50, 60] : undefined, dy: !bad && t > R + 0.2 ? Math.abs(Math.sin((t - R) * 6)) * 5 : 0, poses: [[1.4, HOLD], [R, HOLD], [R + 0.3, bad ? HOLD_HEAD : thing ? SHOW : HOORAY], [3.2, bad ? SLUMP : thing ? SHOW : HOORAY]], expr: [[0, 'normal'], [R, bad ? 'surprised' : 'happy'], [2.6, bad ? 'tired' : 'happy']], hold: (bad && t > R + 0.2) || !thing ? undefined : <g transform={`scale(${0.9 / unitX(cast[0])})`}>{thing}</g> })
-    const drop = bad && thing && t > R + 0.2 ? keys(t, [[R + 0.2, GROUND - 46], [R + 0.7, GROUND - 4]], ease.bounce) : null, isUmb = /비가|비를|태풍|장마|우산/.test(text)
+    const thing = THINGS.find(([re]) => re.test(text))?.[1], big = stage !== 'child', isUmb = /비가|비를|태풍|장마|우산/.test(text)
+    const me = act(t, { c: cast[0], path: [[0, -20], [1.4, 160]], carry: thing ? [50, 60] : undefined, dy: !bad && t > R + 0.2 ? Math.abs(Math.sin((t - R) * 6)) * 5 : 0, poses: [[1.4, HOLD], [R, HOLD], [R + 0.3, bad ? HOLD_HEAD : thing ? SHOW : HOORAY], [3.2, bad ? SLUMP : thing ? SHOW : HOORAY]], expr: [[0, 'normal'], [R, bad ? 'surprised' : 'happy'], [2.6, bad ? 'tired' : 'happy']], hold: (bad && t > R + 0.2) || !thing ? undefined : <g transform={`scale(${0.9 / unitX(cast[0])})`}>{isUmb ? rainy(cast[0].outfit.skin, big ? 122 : 176) : thing}</g> })
+    const drop = bad && thing && t > R + 0.2 ? keys(t, [[R + 0.2, GROUND - 46], [R + 0.7, GROUND - 4]], ease.bounce) : null
     return <g>{L[h % L.length](t)}{me.el}{drop !== null && at([188 + (isUmb ? 6 : 0), drop], thing, 0.9, (isUmb ? 82 : 24) * seg(t, R + 0.2, R + 0.6))}{bad ? <Gloom t={t} t0={R + 0.4} x={me.x} y={me.top - 4} /> : [0, 1, 2, 3].map((i) => <Sparkle key={i} t={t} t0={R + 0.2 + i * 0.35} x={me.x + (i % 2 ? 32 : -32)} y={me.top + 4 + i * 9} dur={1} />)}{say(t, me, R + 0.5, 4.5, bad ? (big ? '이런, 속상하네…' : '히잉…') : big ? '오늘 운이 좋은데?' : '우아, 신난다!')}</g>
   },
 })

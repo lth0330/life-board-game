@@ -74,9 +74,8 @@ const CITY = {
   prop: 86, // 가로등·가로수·신호등: 보도의 찻길 쪽 끝 (12-04 사용자)
   dirtProp: 112, // 시골 흙길(폭 반 80) 가의 가로수: 길 바로 밖 풀밭
   bus: 200, // 정류장: 보도 바로 뒤
-  bld: 265, // 배경 건물: 보도 바로 뒤 줄
-  row2: 230, // 듬성듬성 세우는 둘째 줄 (첫 줄에서 이만큼 더 바깥)
-  bldBeside: 340, // 이름 있는 건물 바로 앞뒤 칸: 조금 바깥 (겹치지 않게)
+  bld: 245, // 배경 건물: 보도 바로 뒤 줄. 이름 있는 건물 가운데(240)와 같은 줄 (12-29 사용자: 배치가 자연스럽지 않음 → 길가에 한 줄)
+  bldBeside: 340, // 대학교 바로 옆 칸: 조금 바깥 (겹치지 않게)
   bldW: 190, // 배경 건물 너비
   bldClear: 145, // 배경 건물 밑변이 찻길 가운데에서 이만큼은 떨어져야 (찻길을 덮지 않게)
   point: [170, 420], // 들르는 건물(상점·결혼식장·도서관 등) [보통, 옆에 갈래 길이 있을 때]
@@ -168,7 +167,7 @@ function darker(hex: string) {
 
 export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = null, walkTo = null, canPan = false, emotes = {}, hands = {}, say = null }: Props) {
   const theme = s.settings.theme // 테마 맵 판 겉모습 (2026-10-29). 테마 미니게임·사건은 engine
-  const groundFile = artFile('ground', theme) // 땅 그림 파일 (반복 무늬). 12-28: 도시 바닥으로 바꿔 봤다가 사용자가 원래 잔디가 낫다고 해서 되돌림
+  const groundFile = artFile(theme ? 'ground' : 'ground-brick', theme) // 땅 그림 파일 (반복 무늬). 12-29 사용자: 도시에 초록 바닥은 안 맞음 → 연한 벽돌 (시안 12개 중 '나'). 계절 판은 그대로, 노년 시골 길만 풀밭(CountryGrass)
   const st = s.stages[s.stageIdx]
   const focusPos = posOf(focus)
   const fd = st.tiles[focusPos].d
@@ -265,8 +264,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   })
   if (roads.length) {
     const xs = roads.flatMap((r) => r.pts.map((q) => q[0])), ys = roads.flatMap((r) => r.pts.map((q) => q[1]))
-    const ox = Math.min(...xs) - 120, oy = Math.min(...ys) - 120
-    const w = Math.max(...xs) - ox + 120, h = Math.max(...ys) - oy + 120
+    const ox = Math.min(...xs) - 160, oy = Math.min(...ys) - 160 // 보도 테두리 반 폭 142보다 넉넉히 (120이라 폰 캔버스에서 테두리가 잘렸음 12-29)
+    const w = Math.max(...xs) - ox + 160, h = Math.max(...ys) - oy + 160
     const seg = (r: { pts: [number, number][] }) => { const [a, b, c] = r.pts.map((q) => [q[0] - ox, q[1] - oy]); return c ? `M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}` : `M${a[0]} ${a[1]}L${b[0]} ${b[1]}` }
     // 넓은 화면은 잔디가 판 위 450px에서 끝남(.horizon-mark) → 길도 거기서 곧게 잘라 지평선 너머로 이어지는 것처럼
     // 12-11 사용자: 폰에서 끌 때 길이 깜빡임 → 자르는 선이 손가락 움직임마다 바뀌어 큰 길 그림 전체를 매번 다시 그렸음. 끄는 동안은 누른 순간 값으로 고정(놓으면 다시 맞춤)
@@ -326,6 +325,14 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     })
     // 12-04 사용자: 단계 끝까지 가도 끝인 줄 모름 → 마지막 칸 바로 뒤 찻길에 체크무늬 결승선 (아치는 아래 칸 그리기에서)
     const finish: ReactElement[] = []
+    // 12-29: 바닥이 벽돌이 되면서 노년 시골 길 바깥은 풀밭으로 남김 (흙길 안쪽 170부터 바깥으로)
+    const ct = theme ? [] : st.tiles.filter((t) => t.road === 'country')
+    const grassFile = artFile('ground')
+    let grass: { src: string; edge: string; side: number } | null = null
+    if (ct.length && grassFile && ct.some(roadVisible)) {
+      const sd = Math.sign(ct[0].lane) || 1
+      grass = { src: grassFile, side: sd, edge: ct.map((t) => `${C(t)[0] - sd * 170},${C(t)[1]}`).join(' ') }
+    }
     st.tiles.forEach((t, i) => {
       if (!roadVisible(t) || t.next.length) return
       const [x, y] = C(t)
@@ -353,6 +360,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         {finish}
       </svg>,
     )
+    if (grass) ground.unshift(<CountryGrass key="grass" {...grass} />)
     if (!wideView) ground.push(<PhoneRoad key="roadcv" box={[ox, oy, w, h]} sig={`${s.stageIdx}|${theme ?? ''}|${ox}|${oy}|${w}|${h}|${d()}|${d('country')}|${vfill}|${wedge}`} />)
   }
   // 12-04: 길가 소품·배경 건물이 찻길 위에 서지 않게, 보이는 모든 찻길 가운데 선까지의 거리를 잼
@@ -402,6 +410,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     items.push(<div key={key} className={`bld street-bld${fadeNow ? ' fading' : ''}`} style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
     return true
   }
+  // 12-29: 곧 옆길이 벌어지는 쪽에 높은 건물이 서면 옆길 칸을 가림 → 낮은 건물만
+  const lowStreet = streetOf(st.id).filter((k) => (bgRatio(k) ?? 1) <= 1.05)
+  const laneSoon = (t: Tile, side: number) => t.road === 'main' && st.tiles.some((x) => x.lane === side && x.d > t.d && x.d < t.d + 6)
   const street = streetOf(st.id), trees = TREES[st.id] ?? TREES.young
   st.tiles.forEach((t, i) => {
     if (!visible(t)) return
@@ -424,7 +435,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         const [w, h] = decorSize(kind)
         const x = along ? cx + side * off * nx : cx + side * off, y = along ? gy + side * off * ny : gy
         if (roadDist(x, y) < Math.min(off, 100) - 8) return false
-        items.push(<div key={key} className={`far-decor street${fadeNow ? ' fading' : ''}`} style={{ ...stand, left: x - (w * scale) / 2, top: y - h * scale, width: w * scale, height: h * scale }}>{flip ? <div style={{ transform: 'scaleX(-1)', width: '100%', height: '100%' }}><GroundDecor kind={kind} theme={theme} /></div> : <GroundDecor kind={kind} theme={theme} />}</div>)
+        items.push(<div key={key} className={`far-decor street${h > w * 1.8 ? ' thin' : ''}${fadeNow ? ' fading' : ''}`} style={{ ...stand, left: x - (w * scale) / 2, top: y - h * scale, width: w * scale, height: h * scale }}>{flip ? <div style={{ transform: 'scaleX(-1)', width: '100%', height: '100%' }}><GroundDecor kind={kind} theme={theme} /></div> : <GroundDecor kind={kind} theme={theme} />}</div>)
         return true
       }
       const dd = Math.round(t.d)
@@ -454,13 +465,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       // → 한쪽마다 2칸에 하나(양쪽 번갈아), 이름 있는 건물과 같은 줄(보도 바로 뒤)에 세워 가게가 줄지어 선 거리처럼. 흐리게는 그대로)
       const namedAt = (x: Tile | undefined, side: number) => !!x && ((Math.round(x.d) % 4 === 2 && !x.fork && ((x.d / 4) % 2 ? 1 : -1) === side) || (!!x.point && (x.d % 2 ? 1 : -1) === side))
       const named = (side: number) => isMain && namedAt(t, side)
-      // 바로 앞·뒤 칸에 이름 있는 건물이 있으면 그 자리엔 세우지 않음 (앞이면 가렸고, 뒤면 겹쳐 박혀 보였음 12-04 사용자) → 12-05부터 한 줄 바깥에
-      const mainAt = (d: number) => st.tiles.find((x) => x.road === 'main' && Math.round(x.d) === d)
-      const namedBehind = (side: number) => isMain && (namedAt(mainAt(dd + 1), side) || namedAt(mainAt(dd - 1), side))
       const bgSide = dd % 2 ? 1 : -1
       // 12-05 사용자: 길 양옆을 더 빽빽하게 (새 건물 12개 받음) → 2칸에 하나(양쪽 번갈아) → 칸마다 양쪽 다
-      // 12-05 사용자: 이름 있는 건물 앞뒤를 비우니 그쪽(주로 오른쪽)이 텅 빔, 정류장과 건물이 겹침
-      // → 비우지 않고 한 줄 바깥(CITY.bldOuter)에 세워 이름 있는 건물·정류장 옆으로 보이게
       // 12-11 사용자: 시골 길이 합쳐지는 모퉁이에 정류장이 서서 흙길 끝을 가림 → 옆길이 갈라지거나 합쳐지는 곳 가까이엔 안 세움
       const nearJoin = st.tiles.some((x) => x.road !== 'main' && Math.abs(x.d - t.d) < 2.6)
       const busAt = isMain && (!nearCam || leaving) && !light && !nearJoin && dd % 8 === 4 ? -bgSide : 0
@@ -470,7 +476,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
           // 12-27 사용자: 학생 갈림길 앞 양옆에 건물·나무가 하나도 없음 → 옆길이 벌어지는 자리도 찻길에 안 닿는 데까지 바깥으로 밀어서 세움
           fadeNow = t.d < fadeLine
           if (!st.tiles.some((x) => x.lane === side && x.road !== 'main' && x.d <= t.d)) {
-            for (const o of [CITY.bld, 330, 390]) if (bgBld(`sb${i}${side}`, pick(street, dd * 2 + (side > 0 ? 1 : 0)), cx + side * o * nx, gy + side * o * ny, side < 0)) break
+            for (const o of [CITY.bld, 330, 390]) if (bgBld(`sb${i}${side}`, pick(laneSoon(t, side) ? lowStreet : street, dd * 2 + (side > 0 ? 1 : 0)), cx + side * o * nx, gy + side * o * ny, side < 0)) break
             if (!nearCam || leaving) { fadeNow = nearCam && !atFork; put(`sg${i}${side}`, pick(trees, dd + (side > 0 ? 1 : 0)), side, 175, 0.6, true, side > 0) }
           }
           continue
@@ -481,20 +487,16 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         if (t.road === 'country') continue // 시골 길은 아래 COUNTRY_PLAN으로 따로
         // 12-28 사용자: 길에서 멀리 떨어진 곳엔 건물이 필요 없음 → 둘째·셋째 줄을 빼고 길가 한 줄만. 이름 있는 건물·정류장이 선 자리는 그것만
         if (named(side) || busAt === side) continue
-        const out = namedBehind(side) || bySchool ? CITY.bldBeside : CITY.bld
+        const out = bySchool ? CITY.bldBeside : CITY.bld
         const list = ROAD_BG[t.road]
         // 12-27: 둘째 줄이 다음 칸 첫 줄과 같은 순서라 같은 건물(사무실 등)이 바로 옆에 둘 섰음 → 길 양쪽과 앞뒤 줄을 목록 길이의 절반만큼 어긋나게
         const half = Math.floor((list?.length ?? 0) / 2), turn = dd + (side > 0 ? half : 0)
         const seq = (isMain ? dd : i) * 2 + (side > 0 ? 1 : 0)
-        const kind = list ? pick(list, turn) : pick(street, seq)
+        const low = laneSoon(t, side) ? lowStreet : street
+        const kind = list ? pick(list, turn) : pick(low, seq)
         // 12-27: 이벤트 길 바깥쪽은 지그재그 때문에 첫 자리가 찻길에 닿아 건물이 하나도 없었음 → 닿지 않는 데까지 조금씩 바깥으로
-        const outs = !isMain && side === Math.sign(t.lane) ? [out, out + 70, out + 140] : [out]
+        const outs = !isMain && side === Math.sign(t.lane) ? [out, out + 70, out + 140] : [out, out + 35, out + 70, out + 105] // 본 길도 휘는 곳에선 닿지 않는 데까지만 조금 바깥으로
         for (const o of outs) if (bgBld(`sb${i}${side}`, kind, cx + side * o * nx, gy + side * o * ny, side < 0)) break
-        // 12-28 사용자: 한 줄만 두니 뒤쪽이 비어 보임 → 네 칸에 하나씩, 길 양쪽을 번갈아 둘째 줄 (전에는 칸마다)
-        if ((isMain || side === Math.sign(t.lane)) && (dd + (side > 0 ? 0 : 2)) % 4 === 0) {
-          const o2 = out + CITY.row2
-          bgBld(`sc${i}${side}`, list ? pick(list, turn + half) : pick(street, seq + Math.floor(street.length / 2)), cx + side * o2 * nx, gy + side * o2 * ny, side < 0)
-        }
       }
       // 12-04 사용자: 배경의 나무 덤불·화단·벤치·미끄럼틀 같은 공원 소품은 별로 → 뺌 (보도의 가로수·가로등·정류장·신호등만)
       // 신호등 칸엔 정류장·벤치를 두지 않음 (12-03: 같은 자리에 겹쳐 신호등 머리만 지붕 위로 삐져나왔음)
@@ -516,7 +518,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const x = tileX(at, new Map()) + 60 + s * (edge + off), gy = tileY(at) + 60
       if (!file || ![-w / 2, 0, w / 2].every((o) => roadDist(x + o, gy) > CITY.bldClear)) continue
       const h = w * COUNTRY_H[name]
-      items.push(<div key={`cv${name}${d}`} className={`bld street-bld${d < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
+      items.push(<div key={`cv${name}${d}`} className={`bld street-bld${['field', 'paddy', 'jars'].includes(name) ? ' no-shade' : ''}${d < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: x - w / 2, top: gy - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: s < 0 ? 'scaleX(-1)' : undefined }} /></div>)
     }
   }
 
@@ -538,7 +540,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       if (left.road === 'city' && ts.some((t) => t.road === 'country')) continue // 노년 도시·시골 사이는 비움 (어느 쪽 건물이어도 어색)
       bgBld(`vf${d}`, kind, x, gy, false)
     }
-    // 12-10 사용자: 단계 끝 결승 아치 주변이 휑함 → 마지막 칸 뒤로 이어지는 길 양옆에 한 줄, 뒤쪽은 양쪽에 하나씩만 (12-28)
+    // 12-10 사용자: 단계 끝 결승 아치 주변이 휑함 → 마지막 칸 뒤로 이어지는 길 양옆에 한 줄 (12-29: 외딴 뒷줄은 뺌)
     fadeNow = false
     const goal = st.tiles.find((t) => !t.next.length && t.road === 'main')
     if (goal && visible(goal)) {
@@ -546,7 +548,6 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       for (let k = 0; k <= 3; k++) for (const side of [-1, 1]) {
         const kind = pick(street, (Math.round(goal.d) + k) * 2 + (side > 0 ? 1 : 0)) // 길가 줄에서 이어지는 순서
         bgBld(`gl${k}${side}`, kind, gx + side * (CITY.bld + (k === 0 ? 60 : 0)), gyy - k * 150, side < 0)
-        if (k === (side > 0 ? 1 : 2)) bgBld(`gm${k}${side}`, pick(street, (Math.round(goal.d) + k) * 2 + (side > 0 ? 1 : 0) + Math.floor(street.length / 2)), gx + side * (CITY.bld + CITY.row2), gyy - k * 150, side < 0)
       }
     }
   }
@@ -703,7 +704,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const row = -(k % 2) * 34 + drop
       // 이름표: 같은 칸이면 두 줄로 번갈아 (옆 사람과 안 겹치고 몸 가까이, 2026-10-23: 4명이면 계단처럼 높이 떠 있었음)
       items.push(
-        <div key={`s${p.id}`} className={`shadow${p.id === walkingId && age > 2 ? ' walking' : ''}${age >= 60 ? ' elder' : ''}`} style={{ left: xAt(t) + 20 + dx, top: yAt(t) + 70 }} />,
+        <div key={`s${p.id}`} className={`shadow${p.id === walkingId && age > 2 ? ' walking' : ''}${age >= 60 ? ' elder' : ''}`} style={{ left: xAt(t) + 26 + dx, top: yAt(t) + (age <= 2 ? 48 : 34), opacity: me ? 1 : 0.45 }} />,
         <div key={`c${p.id}`} data-focus={me || undefined} className={`char${p.id === walkingId ? ' walking' : ''}${age <= 2 ? ' baby' : ''}${age >= 60 ? ' elder' : ''}`} style={{ ...stand, left: xAt(t) + 20 + dx, top: yAt(t) - 90 }}>
           <div style={{ opacity: me ? 1 : 0.5 }}>
             <Character outfit={p.outfit} view={p.id === walkingId ? 'back' : 'front'} size={80} age={ageOf(s, p)} /> {/* 걸을 때만 뒷모습 */}
@@ -843,6 +844,43 @@ function PhoneGround({ src, tx, ty, dragging }: { src: string; tx: number; ty: n
       <canvas ref={ref} style={{ left, top, width: G_COLS * TILE, height: G_ROWS * TILE }} />
     </div></div>
   )
+}
+
+// 노년 시골 길의 풀밭 (12-29). edge = 안쪽 가장자리 점들(판 좌표). 작은 캔버스에 그려 늘려 써서 폰 그래픽 메모리를 조금만 씀
+const GRASS_W = 2300, GRASS_PAD = 60
+function CountryGrass({ src, edge, side }: { src: string; edge: string; side: number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const pts = edge.split(' ').map((p) => p.split(',').map(Number)).sort((a, b) => a[1] - b[1])
+  const y0 = pts[0][1] - 230 - GRASS_PAD, h = pts[pts.length - 1][1] + 60 + GRASS_PAD - y0
+  const inner = side > 0 ? Math.min(...pts.map((p) => p[0])) : Math.max(...pts.map((p) => p[0]))
+  const x0 = side > 0 ? inner - GRASS_PAD : inner + GRASS_PAD - GRASS_W
+  useEffect(() => {
+    let off = false
+    const img = new Image()
+    img.onload = () => {
+      const cv = ref.current, k = 0.45
+      if (off || !cv) return
+      cv.width = Math.round(GRASS_W * k); cv.height = Math.round(h * k)
+      const g = cv.getContext('2d')
+      if (!g) return
+      const far = side > 0 ? x0 + GRASS_W + 80 : x0 - 80
+      const p = [[far, y0 + GRASS_PAD], [pts[0][0] + side * 60, y0 + GRASS_PAD], ...pts, [pts[pts.length - 1][0] + side * 60, y0 + h - GRASS_PAD], [far, y0 + h - GRASS_PAD]]
+      const path = new Path2D()
+      // 점 사이 가운데를 지나는 부드러운 가장자리
+      path.moveTo(p[0][0], p[0][1])
+      for (let i = 1; i < p.length - 1; i++) path.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2)
+      path.lineTo(p[p.length - 1][0], p[p.length - 1][1]); path.closePath()
+      g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
+      const fill = g.createPattern(img, 'repeat')
+      if (!fill) return
+      g.lineJoin = 'round'; g.strokeStyle = '#C9AE9C'; g.lineWidth = 14; g.stroke(path)
+      g.fillStyle = fill; g.fill(path)
+      g.fillStyle = 'rgba(226, 214, 190, 0.3)'; g.fill(path) // 연한 벽돌 옆에서 튀지 않게 색을 누름
+    }
+    img.src = src
+    return () => { off = true }
+  }, [src, edge, side]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <canvas ref={ref} className="country-grass" style={{ left: x0, top: y0, width: GRASS_W, height: h }} aria-hidden="true" />
 }
 
 // 폰의 길 (12-28 사용자: 주사위 굴릴 때 길이 깜빡깜빡). 큰 SVG는 그래픽 메모리가 모자라면(주사위가 나타날 때 등) 브라우저가 버렸다가 다시 그려서 그 사이 길이 통째로 안 보였음

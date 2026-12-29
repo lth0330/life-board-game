@@ -26,14 +26,14 @@ export const campusCouple: SceneDef = {
     // 나: 왼쪽에서 걸어와 그 사람 옆(PX - GAP)에 섬 → 같이 걸을 땐 화면(캠퍼스)이 흐름
     const meX = t < ARRIVE ? keys(t, [[0, -20], [ARRIVE, PX - GAP]], ease.linear) : PX - GAP
     const cam = t < WALK ? 0 : (Math.min(t, STOP) - WALK) * g.v * 0.7
-    const hold = (tt: number): SidePose => ({ ...(walking ? g.pose(tt) : STAND), armN: [84, 84], armF: [-4, 10] }) // 우산대를 가슴 앞에서 세워 쥠 (7차: 팔을 높이 뻗으면 어색)
+    const hold = (tt: number): SidePose => ({ ...(walking ? g.pose(tt) : STAND), armN: [38, 80], armF: [-4, 10] }) // 우산대를 가슴 앞에서 세워 쥠 (7차: 팔을 높이 뻗으면 어색, 12-29: 손이 입을 가리지 않게 낮춤)
     const mePose = poseAt(t, [[0, hold], [STOP, hold], [SWEET, hold]])
     const lookUp: SidePose = { ...STAND, head: -18, armN: [150, 110], armF: [-4, 10] } // 손을 이마에 대고 하늘 봄
     const paPose = t > WALK && t < STOP ? g.pose(t + 0.3) : poseAt(t, [[0, lookUp], [ASK, lookUp], [ASK + 0.3, STAND], [YES, STAND], [YES + 0.2, { ...STAND, armN: [40, 100] }], [WALK, STAND]])
     const paFlip = t < WALK || t > STOP // 처음엔 나를 봄 (왼쪽), 걸을 땐 같은 쪽, 멈추면 다시 나를 봄
     const meExpr = pick<Expr>(t, [[0, 'happy'], [STOP, 'happy'], [SWEET, 'love']])
     const paExpr = pick<Expr>(t, [[0, 'sad'], [ASK + 0.2, 'surprised'], [YES, 'happy'], [SWEET, 'love']])
-    const tilt = t > YES ? keys(t, [[YES, 0], [YES + 0.5, 14]]) : 0 // 그 사람 쪽으로 기울임
+    const tilt = t > YES ? keys(t, [[YES, 0], [YES + 0.5, 4], [WALK, 4], [WALK + 0.5, 14], [STOP, 14], [STOP + 0.4, 4]]) : 0 // 그 사람 쪽으로 기울임 (마주 볼 땐 대가 얼굴에 닿지 않게 조금만)
     const top = GROUND - headH(me), ptop = GROUND - headH(pa)
     // 내 등 쪽 어깨에 떨어지는 빗방울 (우산 밖)
     const drips = t > WALK ? Array.from({ length: 3 }, (_, i) => { const q = (t * 1.6 + i / 3) % 1; return <path key={i} transform={`translate(${meX - 14 - i * 3} ${top + 4 + q * 40})`} d="M0 -3 Q2 0 0 2 Q-2 0 0 -3Z" fill="#6FC3EE" stroke="#2A5A8A" strokeWidth="0.6" opacity={1 - q} /> }) : null
@@ -42,7 +42,7 @@ export const campusCouple: SceneDef = {
         <Campus cam={cam} rain />
         <Storm t={t} power={0.35} />
         <Actor c={pa} x={PX} flip={paFlip} pose={paPose} expr={paExpr} />
-        <Actor c={me} x={meX} pose={mePose} expr={meExpr} holding={<g transform={`rotate(${tilt}) translate(0 -6) scale(1.6 1.25)`}><Umbrella /></g>} />
+        <Actor c={me} x={meX} pose={mePose} expr={meExpr} holding={<g transform={`rotate(${tilt})`}><Umbrella hem={97} rx={54} skin={me.outfit.skin} /></g>} />
         {drips}
         <Exclaim t={t} t0={ASK + 0.2} x={PX + 6} y={ptop - 4} />
         <Hearts t={t} t0={SWEET + 0.3} x={(meX + PX) / 2} y={top - 6} n={3} />

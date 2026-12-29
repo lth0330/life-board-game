@@ -2,7 +2,7 @@
 import type { ReactElement } from 'react'
 import titleArt from '../assets/title-art.webp'
 import { artFile } from './slots'
-import { awning, box, door, gable, GLASS, GLASS_SIDE, INK, shade, shadow, sideWin, win, WOOD } from './toyParts'
+import { awning, box, door, gable, GLASS, GLASS_SIDE, groundShade, INK, shade, shadow, sideWin, win, WOOD } from './toyParts'
 
 // ───── 칸 아이콘 (viewBox 0 0 48 48). 2026-10-17 다시 그림: 잉크 테두리 + 밝은 색, 캐릭터·종이 보드게임 UI와 같은 느낌 ─────
 const K = '#2A2118'
@@ -263,9 +263,9 @@ export function Building({ name, color = '#B5452F', theme, flip = false, label =
         </g>
       )
   }
-  if (file) body = <g><image href={file} x="0" y="0" width="220" height="228" preserveAspectRatio="xMidYMax meet" transform={flip ? 'translate(220 0) scale(-1 1)' : undefined} />{label && plate(kind === 'house' ? shade(color, 0.85) : '#5A3A21')}</g>
+  if (file) body = <g>{groundShade(172, 204, 104)}<image href={file} x="0" y="0" width="220" height="228" preserveAspectRatio="xMidYMax meet" transform={flip ? 'translate(220 0) scale(-1 1)' : undefined} />{label && plate(kind === 'house' ? shade(color, 0.85) : '#5A3A21')}</g>
   return (
-    <svg viewBox="0 0 220 270" width="100%" height="100%" aria-hidden="true">
+    <svg viewBox="0 0 220 270" width="100%" height="100%" aria-hidden="true" style={{ overflow: 'visible' }}>
       <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">{body}</g>
     </svg>
   )

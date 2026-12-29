@@ -38,7 +38,7 @@ const ICONS: Record<string, ReactElement> = {
   star: <g><path d="M24 4l6 12 13 2-10 9 3 13-12-7-12 7 3-13L5 18l13-2z" fill="#FFD45C" {...L} />{hi('M17 20l4-1')}</g>,
   heart: <g><path d="M24 42S6 31 6 18a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 13-18 24-18 24z" fill="#FF7AA2" {...L} />{hi('M12 16q2-4 6-4')}</g>,
   fish: <g><path d="M6 24q12-16 28 0-16 16-28 0z" fill="#4CB0E0" {...L} /><path d="M34 24l9-8v16z" fill="#4CB0E0" {...L} /><circle cx="14" cy="22" r="2" fill={K} /><path d="M22 18q3 6 0 12" stroke={K} strokeWidth="1.6" fill="none" /></g>,
-  umbrella: <g><path d="M4 22a20 16 0 0 1 40 0q-5-4-10 0-5-4-10 0-5-4-10 0-5-4-10 0z" fill="#8B5CF6" {...L} /><path d="M24 22v16a4 4 0 0 1-8 0" {...L} fill="none" /><path d="M24 6v-2" {...L} /></g>,
+  umbrella: <g><path d="M4 22a20 16 0 0 1 40 0q-5-4-10 0-5-4-10 0-5-4-10 0-5-4-10 0z" fill="#8B5CF6" {...L} /><path d="M24 20v12" {...L} fill="none" /><rect x="21.6" y="31" width="4.8" height="13" rx="2" fill="#9A6A3E" {...L} /><path d="M24 6v-2" {...L} /></g>,
   crown: <g><path d="M6 36L4 14l11 9 9-15 9 15 11-9-2 22z" fill="#FFD45C" {...L} /><rect x="6" y="36" width="36" height="6" rx="2" fill="#E2A92C" {...L} /><circle cx="24" cy="26" r="3" fill="#E2553B" {...L} strokeWidth={1.6} /></g>,
   // ── 슬롯·리듬·줄다리기 ──
   seven: <g><path d="M10 8h28v7L24 42h-9l13-25H10z" fill="#E2553B" {...L} />{hi('M14 12h18')}</g>,

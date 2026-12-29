@@ -199,7 +199,7 @@ export function Entryway({ open = 0, out = '#BFD8E8' }: { open?: number; out?: s
       </g>
       <g transform="translate(92 30)"><rect width="30" height="50" rx="15" fill="#DDEFF8" stroke="#C9A24A" strokeWidth="2.4" /><path d="M8 10 L16 6 L8 26Z" fill="#fff" opacity="0.6" /></g>
       {/* 우산꽂이 */}
-      <g transform={`translate(134 ${GROUND - 5})`}><rect x="-7" y="-20" width="14" height="20" rx="2" fill="#5A6A7A" stroke={INK} strokeWidth="1.2" /><path d="M-3 -20 L-5 -40 M3 -20 L5 -36" stroke="#2E4A7A" strokeWidth="2" /><path d="M-5 -40 q-3 0 -3 3 M5 -36 q3 0 3 3" stroke={INK} strokeWidth="1.2" fill="none" /></g>
+      <g transform={`translate(134 ${GROUND - 5})`}><rect x="-7" y="-20" width="14" height="20" rx="2" fill="#5A6A7A" stroke={INK} strokeWidth="1.2" /><path d="M-3 -20 L-4.4 -34 M3 -20 L4.2 -31" stroke="#2E4A7A" strokeWidth="1.6" /><path d="M-4.4 -34 L-5.2 -42 M4.2 -31 L5 -39" stroke={INK} strokeWidth="3" strokeLinecap="round" /></g>
       {/* 현관문: 문틀 · 열리는 문짝 · 바깥 복도 */}
       <g transform={`translate(${DX} ${GROUND - 5})`}>
         <rect x="-26" y="-104" width="52" height="104" fill={out} />

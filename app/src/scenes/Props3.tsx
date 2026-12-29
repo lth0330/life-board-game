@@ -190,19 +190,21 @@ export function Scooter({ x, y, color = '#7FCBE8', spin = 0, rot = 0, fallen = 0
   )
 }
 
-/** 우산 (손에 듦). flip = 0~1 뒤집힘 */
-export function Umbrella({ flip = 0 }: { flip?: number }) {
+/** 우산 (손에 듦, 원점 = 손). 12-29 사용자: 끝이 휘지 않은 일자 손잡이, 대는 얇고 손잡이는 살짝 굵게.
+ *  hem = 손에서 우산 끝단까지 높이, rx = 우산 반지름, flip = 0~1 뒤집힘, skin = 쥔 손 색 (있으면 주먹이 손잡이를 감쌈) */
+export function Umbrella({ flip = 0, hem = 66, rx = 46, skin }: { flip?: number; hem?: number; rx?: number; skin?: string }) {
   const k = 1 - 1.9 * flip // 1 = 펼침, 음수 = 바람에 뒤집힘
-  const pts = [-22, -11, 0, 11, 22]
+  const s = rx / 22
   return (
-    <g transform="translate(0 -14) scale(1.5)">
-      <path d="M0 8 V-40" stroke={INK} strokeWidth="2" />
-      <path d="M0 8 q0 5 -5 5 q-3 0 -3 -3" stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" />
-      <g transform={`translate(0 -22) scale(1 ${k}) translate(0 22)`}>
-        <path d="M-22 -22 Q-20 -42 0 -44 Q20 -42 22 -22 q-5.5 -4 -11 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0Z" fill="#E0533F" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
-        {pts.slice(1, 4).map((x) => <path key={x} d={`M0 -44 Q${x * 0.6} -36 ${x} -22`} stroke="#A83A2A" strokeWidth="1.2" fill="none" />)}
-        <circle cy="-45" r="1.6" fill={INK} />
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d={`M0 -10 V${-hem - 18 * s * k}`} stroke={INK} strokeWidth="3" />
+      <rect x="-3.6" y="-13" width="7.2" height="27" rx="3" fill="#9A6A3E" stroke={INK} strokeWidth="2.2" />
+      <g transform={`translate(0 ${-hem}) scale(${s} ${s * k})`}>
+        <path d="M-22 0 Q-20 -20 0 -22 Q20 -20 22 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0 q-5.5 -4 -11 0Z" fill="#E0533F" stroke={INK} strokeWidth="1.4" />
+        {[-11, 0, 11].map((x) => <path key={x} d={`M0 -22 Q${x * 0.6} -14 ${x} 0`} stroke="#A83A2A" strokeWidth="1" fill="none" />)}
+        <path d="M0 -22 v-3" stroke={INK} strokeWidth="2" />
       </g>
+      {skin && <rect x="-6" y="-5" width="12" height="10.5" rx="5" fill={skin} stroke={INK} strokeWidth="2.4" />}
     </g>
   )
 }
