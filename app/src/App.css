@@ -630,6 +630,7 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .road-clip { position: absolute; left: -900px; right: -900px; bottom: -520px; overflow: hidden; pointer-events: none; transform: translateZ(1px); }
 .road-move { position: absolute; left: 900px; width: 1200px; height: 1760px; transition: transform 0.23s linear; }
 .road-move.dragging, .phone-ground.dragging { transition: none; }
+.world.cam-cut .track, .world.cam-cut .road-move, .world.cam-cut .phone-ground { transition: none; } /* 멀리 건너뛸 때 (Board camCut) */
 /* 12-27: 폰에서 길과 같이 움직이는 땅 (PhoneGround) */
 .phone-ground-clip { position: absolute; left: -900px; right: -900px; top: -560px; bottom: -520px; overflow: hidden; pointer-events: none; transform: translateZ(-1px); } /* 12-29: 벽돌은 무늬 없는 띠가 티 나서 지평선 가까이까지 */
 .phone-ground { position: absolute; left: 900px; top: 560px; width: 0; height: 0; transition: transform 0.23s linear; }
@@ -1100,7 +1101,8 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 /* 선택 창 잠깐 내리기 (2026-10-22 친구 피드백) */
 .sheet.decision { position: relative; }
 .pending-down { position: absolute; top: 10px; right: 10px; min-height: 34px; padding: 0 10px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; font-family: 'Jua', sans-serif; font-size: 13px; z-index: 1; }
-.pending-reopen { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 9; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 3px solid var(--ink); background: var(--accent); color: #fff; font-size: 16px; box-shadow: 0 5px 0 var(--ink); white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; }
+.pending-reopen { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 9; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 3px solid var(--ink); background: var(--accent); color: #fff; font-size: 16px; box-shadow: 0 5px 0 var(--ink); white-space: nowrap; width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pending-reopen span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* 좁은 폰: 긴 제목만 줄이고 '다시 열기'는 늘 보이게 (12-29) */
 /* 내 사건 창: 눌러서 닫기 안내 */
 .pop-hint { margin-top: 4px; font-size: 12px; color: var(--ink-soft); }
 /* 재테크 창: 탭을 바꿔도 크기가 그대로 (2026-10-22 친구 피드백: 창 크기가 바뀌어 눈이 아픔) */
@@ -2179,3 +2181,11 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .world.has-ground:not([class*='theme-']) .cloud-shadow { opacity: 0.35; }
 /* 폰에서 창을 여닫는 동안 덮는 바닥: 벽돌 무늬를 똑바로 세우면 담벼락처럼 보여 단색 */
 .world.has-ground:not([class*='theme-']) .backstage { background: #E9D4C6; }
+
+/* 첫 화면 도시 그림 (12-29) */
+.title-scenery { overflow: hidden; background: linear-gradient(#4FB4F5, #BFE6FA 16%, #EBD3C6 24%); }
+.title-scenery img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.title-sun { position: absolute; left: 0; top: 0; width: 60vmin; height: 60vmin; background: radial-gradient(circle at 0 0, rgba(255, 248, 205, 0.75), rgba(255, 248, 205, 0) 68%); animation: title-sun 5s ease-in-out infinite alternate; }
+@keyframes title-sun { from { opacity: 0.15; } to { opacity: 0.9; } }
+.title-birds { position: absolute; left: 0; top: 2%; width: 100%; height: 100px; }
+@media (prefers-reduced-motion: reduce) { .title-sun { animation: none; } }

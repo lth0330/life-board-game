@@ -18,52 +18,22 @@ const tree = (x: number, y: number, s: number, key: string, dark = false) => (
     <path d="M-6 -10q2-5 7-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity="0.5" />
   </g>
 )
-const house = (x: number, y: number, s: number, roof: string, key: string) => (
-  <g key={key} transform={`translate(${x} ${y}) scale(${s})`} stroke={K} strokeWidth="2" strokeLinejoin="round">
-    <path d="M18 2l12-5v20l-12 5z" fill="#DDBF8E" />
-    <rect x="-12" y="2" width="30" height="22" fill="#F6E3BE" />
-    <path d="M3 -16l12-5 20 18-12 5z" fill={roof} opacity="0.75" />
-    <path d="M-16 4L3 -16 22 4z" fill={roof} />
-    <rect x="-1" y="10" width="8" height="14" fill="#8A5A3B" />
-    <rect x="-9" y="7" width="6" height="6" fill="#CFE7F5" strokeWidth="1.5" />
-  </g>
-)
-
-// 시작 전 화면 배경: 하늘·해·구름·산·언덕·보드게임 칸으로 된 꼬불꼬불 길·집·나무
+// 시작 전 화면 배경 (12-29 사용자: 첫 화면도 도시로, B안): 게임 판처럼 멀리 뻗은 칸 길과 양옆 가게. 화면 비율마다 그림이 따로 (폰 · 세로 태블릿 · PC)
+// 움직임은 햇살과 새만
 export function TitleScenery() {
-  const tiles = ['#FFD45C', '#FF9DB8', '#7FE0A8', '#C9B6F0', '#8FC8F0', '#FFB27A']
-  const path: [number, number][] = [[60, 560], [130, 540], [200, 548], [270, 532], [330, 510], [380, 488], [440, 478], [510, 486], [580, 500], [650, 494], [710, 474], [760, 452], [820, 440], [890, 446], [950, 460]]
+  const bird = (x: number, y: number, s: number) => <path key={x} className="flap" d={`M${x} ${y}q${5 * s} ${-6 * s} ${10 * s} 0q${5 * s} ${-6 * s} ${10 * s} 0`} />
   return (
-    <svg className="scenery" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="titleSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8FD0F2" /><stop offset="0.7" stopColor="#D4EEF8" /></linearGradient>
-      </defs>
-      <rect width="1000" height="620" fill="url(#titleSky)" />
-      <g className="sun-rays"><circle cx="840" cy="110" r="70" fill="#FFE9A0" opacity="0.5" /></g>
-      <circle cx="840" cy="110" r="42" fill="#FFD45C" stroke={K} strokeWidth="3" />
-      <g className="drift slow">{cloud(90, 80, 1.6, 'c1')}{cloud(560, 60, 1.1, 'c2')}</g>
-      <g className="drift">{cloud(300, 150, 1.2, 'c3')}{cloud(700, 190, 0.9, 'c4')}</g>
-      <path d="M0 380L120 300 220 350 340 270 470 340 560 290 690 350 800 280 920 330 1000 300V620H0z" fill="#A9C8E8" stroke={K} strokeWidth="3" strokeLinejoin="round" opacity="0.9" />
-      <path d="M300 286l40-16 20 14-16 6z M780 292l20-12 16 10z" fill="#fff" opacity="0.8" />
-      <path d="M0 440Q160 360 330 420T680 400 1000 380V620H0z" fill="#7FB8A0" stroke={K} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M0 520Q200 450 420 490T820 450 1000 470V620H0z" fill="#8CC67A" stroke={K} strokeWidth="3" strokeLinejoin="round" />
-      {tree(140, 398, 1, 't1', true)}{tree(600, 388, 0.9, 't2', true)}{tree(905, 378, 1, 't3', true)}
-      {house(250, 404, 1, '#E2553B', 'h1')}{house(760, 392, 0.9, '#4C8FD6', 'h2')}
-      {/* 보드게임 칸 길 */}
-      {path.map(([x, y], i) => (
-        <g key={i} transform={`translate(${x} ${y})`}>
-          <ellipse cx="0" cy="6" rx="30" ry="12" fill={K} opacity="0.18" />
-          <rect x="-26" y="-14" width="52" height="24" rx="8" fill={tiles[i % tiles.length]} stroke={K} strokeWidth="3" />
-          <path d="M-18 -8h20" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.55" />
-        </g>
-      ))}
-      <g transform="translate(950 410)"><path d="M0 40V0" stroke={K} strokeWidth="4" /><path d="M2 2h30l-8 9 8 9H2z" fill="#E2553B" stroke={K} strokeWidth="3" strokeLinejoin="round" /></g>
-      {tree(40, 590, 1.3, 't4')}{tree(470, 600, 1.1, 't5')}{tree(980, 590, 1.2, 't6')}
-      {/* 꽃: 폰(세로)에선 가운데 360~640만 보여서 끝에 걸린 꽃이 잘린 동그라미로 보였음 → 안쪽으로 (12-01) */}
-      {[[180, 600, '#FF7AA2'], [420, 596, '#FFD45C'], [575, 606, '#fff'], [820, 596, '#FF7AA2']].map(([x, y, c], i) => (
-        <g key={i} transform={`translate(${x} ${y})`}><circle r="6" fill={c as string} stroke={K} strokeWidth="1.8" /><circle r="2.4" fill="#E2A92C" /></g>
-      ))}
-    </svg>
+    <div className="scenery title-scenery" aria-hidden="true">
+      <picture>
+        <source media="(max-aspect-ratio: 62/100)" srcSet={artFile('title-tall')} />
+        <source media="(max-aspect-ratio: 1/1)" srcSet={artFile('title-mid')} />
+        <img src={artFile('title-wide')} alt="" draggable={false} decoding="sync" />
+      </picture>
+      <i className="title-sun" />
+      <svg className="title-birds" viewBox="0 0 1000 100" preserveAspectRatio="xMidYMid slice">
+        <g className="sky-birds-move" fill="none" stroke={K} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{bird(0, 40, 1)}{bird(34, 26, 0.8)}{bird(-30, 22, 0.7)}</g>
+      </svg>
+    </div>
   )
 }
 

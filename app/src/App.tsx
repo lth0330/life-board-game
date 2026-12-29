@@ -866,7 +866,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
 
       {/* 선택 창 잠깐 내리기: 내리면 판을 끌어 보거나 지도를 볼 수 있음 (2026-10-22 친구 피드백) */}
       {pending && pendingDown && (
-        <button className="pending-reopen jua" onClick={() => setPendingDown(false)}>▲ {pending.title} · 선택 창 다시 열기</button>
+        <button className="pending-reopen jua" onClick={() => setPendingDown(false)}><span>▲ {pending.title}</span> · 다시 열기</button>
       )}
       {pending && !pendingDown && !(pending.type === 'rps' && rpsReveal) && (
         <div className={`sheet-backdrop${isMine(pending.playerId) && game.players[pending.playerId].human ? '' : ' watch-pick'}`}>

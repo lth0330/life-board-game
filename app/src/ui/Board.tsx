@@ -213,6 +213,11 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
   // 건물 밑동(칸 가운데 + 100)이 화면 아래 끝에 닿는 깊이 → 조금 앞(0.35칸)에서 흐려지기 시작, 그 뒤 2.5칸 지나면 안 그림 (다 흐려진 뒤)
   const camD = fd + panD
+  // 12-29 자동 점검: 차례가 멀리 있는 사람에게 넘어갈 때 카메라가 0.23초에 훑고 지나가면서, 그리지 않은 중간 구간의 빈 길이 번쩍 보였음
+  // → 2칸 넘게 옮길 때는 훑지 않고 바로 바꿈 (걷기는 한 칸씩이라 그대로)
+  const lastFd = useRef(fd)
+  const camCut = Math.abs(fd - lastFd.current) > 2
+  useEffect(() => { lastFd.current = fd }, [fd])
   const exitD = bottomP !== null ? (tileY(st.tiles[0]) + st.tiles[0].d * 150 + 100 - bottomP) / 150 : -1
   const fadeLine = camD + exitD + 0.35, goneLine = fadeLine - 2.5
   const visible = (t: Tile) => t.d >= Math.min(camD - 2.5, goneLine) - slack && t.d <= fd + panD + (wideView ? 7.2 : 11) + slack
@@ -783,7 +788,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const panned = Math.abs(pan.x) > 20 || Math.abs(pan.y) > 40
   const worldStyle = { ...(groundFile ? { '--ground-img': `url(${groundFile})` } : {}), ...(hz !== null ? { '--hz': `${hz}px` } : {}) } as CSSProperties
   return (
-    <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}`} ref={worldRef} style={worldStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
+    <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}${camCut ? ' cam-cut' : ''}`} ref={worldRef} style={worldStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
       <div className="sky-deco">
         <SkyScenery theme={theme} />
         {/* 12-04 사용자: 판 끝 숲 띠가 이상하게 붙어 보임 → 뺌 (하늘 그림의 먼 빌딩 줄만) */}
