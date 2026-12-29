@@ -307,7 +307,7 @@ function Timing({ level, rounds, duel, onDone, report }: { level: number; rounds
   const [scores, setScores] = useState<number[]>([])
   const [frozen, setFrozen] = useState(false) // 멈춘 자리를 잠깐 보여 줌
   const judge = useGoal(Math.ceil(100 - zone * 1.8), 100 - zone, '점', '점수', duel)
-  const t0 = useRef(performance.now())
+  const t0 = useRef(performance.now() - 1500 / speed) // 왼쪽 끝에서 출발 (12-30: 가운데에서 시작해서 시작하자마자 누르면 만점이었음)
   const posAt = useCallback((now: number) => 50 + Math.sin(((now - t0.current) / 1000) * speed * Math.PI) * 50, [speed])
   useEffect(() => {
     if (frozen) return

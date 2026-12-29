@@ -101,15 +101,21 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
   const [netErr, setNetErr] = useState(false) // 방을 못 불러옴 (인터넷)
   const [tryNo, setTryNo] = useState(0) // 다시 시도
   const roomRef = useRef<Room | null>(null)
+  const heard = useRef(Date.now()) // 방장 소식(상태·신호)을 마지막으로 들은 때
   const apply = useCallback((r: Room | null) => {
     if (!r) return
     if (roomRef.current && (r.version ?? 0) < (roomRef.current.version ?? 0)) return // 늦게 온 옛 상태는 버림
     roomRef.current = r
+    heard.current = Date.now()
     setRoom(r)
     // 끝남: 게임이 있으면 결과 화면을 그대로 보여 주고, 시작 전에 닫힌 방만 '방장이 방을 닫았어요'
     if (r.status === 'ended' && !parse<LobbyState>(r.state, { settings: { startAdult: false, difficulty: 'normal' } }).game) setClosed(true)
   }, [])
   const isHost = isRoomOwner(room?.owner, me)
+  const refetch = useCallback(async () => {
+    const r = await client.models.Room.get({ id: roomId }).catch(() => null)
+    if (r?.data) apply(r.data)
+  }, [roomId, apply])
 
   // 방 불러오기 + 바뀔 때마다 받기
   useEffect(() => {
@@ -120,8 +126,20 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
       else setMissing(true)
     }).catch(() => setNetErr(true))
     const sub = client.models.Room.onUpdate({ filter: { id: { eq: roomId } } }).subscribe({ next: apply })
-    return () => sub.unsubscribe()
-  }, [roomId, apply, tryNo])
+    // 놓친 상태 따라잡기 (12-30): 인터넷이 잠깐 끊기거나 폰 화면을 껐다 켜면 그사이 바뀐 상태는 다시 안 옴 → 방을 한 번 더 읽음
+    const again = () => { if (document.visibilityState === 'visible') void refetch() }
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('online', again)
+    return () => { sub.unsubscribe(); document.removeEventListener('visibilitychange', again); window.removeEventListener('online', again) }
+  }, [roomId, apply, refetch, tryNo])
+
+  // 손님: 20초 넘게 소식이 없으면 방을 다시 읽음 (12-30: 시작 신호나 마지막 결과를 놓치면 그 뒤로 새 소식이 없어 그 화면에 갇혔음)
+  const watching = !!room && !isHost && room.status !== 'ended'
+  useEffect(() => {
+    if (!watching) return
+    const t = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - heard.current > 20000) void refetch() }, 5000)
+    return () => clearInterval(t)
+  }, [watching, refetch])
 
   // 손님: 들어가겠다고 알림. 6초가 지나도 자리가 없으면 다시 (12-16: 신호를 놓치면 '자리에 앉는 중…'에 멈췄음)
   const joined = useRef(false)
@@ -189,7 +207,7 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
   }
   if (!room) return <Frame><p className="center muted">방에 들어가는 중…</p></Frame>
   const finished = room.status === 'ended' && !!parse<LobbyState>(room.state, { settings: { startAdult: false, difficulty: 'normal' } }).game
-  if (room.status === 'playing' || finished) return <OnlineGame me={me} room={room} isHost={isHost} renderPlay={renderPlay} onLeave={onLeave} />
+  if (room.status === 'playing' || finished) return <OnlineGame me={me} room={room} isHost={isHost} renderPlay={renderPlay} onLeave={onLeave} onBehind={refetch} heard={heard} />
 
   const seats = parse<Seat[]>(room.seats, [])
   const lobby = parse<LobbyState>(room.state, { settings: { startAdult: false, difficulty: 'normal' } })
@@ -285,7 +303,7 @@ function Lobby({ me, outfit, roomId, onLeave, renderPlay }: { me: Me; outfit: Ou
 }
 
 // ───────── 게임 ─────────
-function OnlineGame({ me, room, isHost, renderPlay, onLeave }: { me: Me; room: Room; isHost: boolean; renderPlay: RenderPlay; onLeave: () => void }) {
+function OnlineGame({ me, room, isHost, renderPlay, onLeave, onBehind, heard }: { me: Me; room: Room; isHost: boolean; renderPlay: RenderPlay; onLeave: () => void; onBehind: () => Promise<void>; heard: { current: number } }) {
   // 방 상태는 바뀔 때만 다시 읽음 (게임 상태가 커서 화면을 그릴 때마다 읽지 않게)
   const lobby = useMemo(() => { const l = parse<LobbyState>(room.state, { settings: { startAdult: false, difficulty: 'normal' } }); fixOldGame(l.game); return l }, [room.state]) // 예전 방 상태도 가방으로
   const owners = lobby.owners ?? []
@@ -296,24 +314,34 @@ function OnlineGame({ me, room, isHost, renderPlay, onLeave }: { me: Me; room: R
   const gameRef = useRef(hostGame)
   const ownersRef = useRef(owners)
   const version = useRef(room.version ?? 0)
+  const savedV = useRef(room.version ?? 0) // 서버에 올라간 마지막 번호 (신호에 같이 보냄)
   const uploading = useRef(false)
   const dirty = useRef(false)
+  const alive = useRef(true) // 이 화면에 있는지
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const roomRef = useRef(room)
   roomRef.current = room
+  const behindRef = useRef(onBehind)
+  behindRef.current = onBehind
   const settingsRef = useRef(lobby.settings)
   const upload = useCallback(async () => {
     if (uploading.current) { dirty.current = true; return }
     uploading.current = true
+    let fails = 0
     do {
       dirty.current = false
       const g = gameRef.current
       if (!g) break
       version.current += 1
-      await saveRoom(roomRef.current, {
+      const saved = await saveRoom(roomRef.current, {
         state: { settings: settingsRef.current, owners: ownersRef.current, game: g }, version: version.current,
         ...(g.phase === 'gameover' ? { status: 'ended' as const } : {}),
-      }).catch(() => { dirty.current = true })
-    } while (dirty.current)
+      }).catch(() => null)
+      // 못 올렸으면(인터넷 끊김) 2초 쉬고 가장 새 상태로 다시 (12-30: 전엔 쉬지 않고 되풀이했음)
+      if (saved) savedV.current = saved.version ?? version.current
+      if (!saved) { fails++; dirty.current = true; await new Promise((r) => setTimeout(r, 2000)) }
+      // 화면을 떠났으면 그만두되, 끝난 게임의 마지막 결과는 올리고 감
+    } while (dirty.current && (alive.current || (gameRef.current?.phase === 'gameover' && fails < 5)))
     uploading.current = false
   }, [])
   const setGame = useCallback((g: GameState) => {
@@ -416,7 +444,13 @@ function OnlineGame({ me, room, isHost, renderPlay, onLeave }: { me: Me; room: R
   useEffect(() => {
     const sub = client.models.Action.onCreate({ filter: { roomId: { eq: room.id } } }).subscribe({
       next: (a) => {
-        if (a.kind === 'beat') { lastBeat.current = Date.now(); setHostLost(false); return }
+        if (a.kind === 'beat') {
+          lastBeat.current = heard.current = Date.now(); setHostLost(false)
+          // 신호에 적힌 상태 번호가 내 것보다 새것이면 놓친 것 → 방을 다시 읽음
+          const b = parse<ActionPayload & { v?: number } | null>(a.payload, null)
+          if (b && b.userId !== me.userId && typeof b.v === 'number' && b.v > (roomRef.current.version ?? 0)) void behindRef.current()
+          return
+        }
         // 주사위 굴리기 시작 신호: 다른 기기에서도 굴러가는 주사위를 보여 줌 (2026-10-22)
         if (a.kind === 'spin') {
           const q = parse<ActionPayload & { player?: number } | null>(a.payload, null)
@@ -439,7 +473,7 @@ function OnlineGame({ me, room, isHost, renderPlay, onLeave }: { me: Me; room: R
       },
     })
     return () => sub.unsubscribe()
-  }, [room.id, me.userId])
+  }, [room.id, me.userId, heard])
 
   // 방장 연결 끊김 알아채기 (2026-10-24, 13-review의 A): 방장 기기가 15초마다 신호,
   // 손님은 45초 동안 신호도 상태 변화도 없으면 안내. 창 닫기·인터넷 끊김·폰 화면 끄기도 잡음
@@ -450,7 +484,7 @@ function OnlineGame({ me, room, isHost, renderPlay, onLeave }: { me: Me; room: R
   meRef.current = me
   useEffect(() => {
     if (!isHost || over) return
-    const beat = () => void sendAction(room.id, meRef.current, 'beat').catch(() => {})
+    const beat = () => void sendAction(room.id, meRef.current, 'beat', { v: savedV.current }).catch(() => {})
     beat()
     const t = setInterval(beat, 15000)
     return () => clearInterval(t)

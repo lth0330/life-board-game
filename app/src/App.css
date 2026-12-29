@@ -1466,7 +1466,7 @@ button.objection { background: #FFE08A; }
   body:has(.scene-soon) .camera,
   body:has(.event-pop.has-scene) .camera { visibility: hidden; }
   body:has(.event-pop.has-scene) .weather { display: none; }
-  .backstage { opacity: 0; visibility: hidden; transition: opacity 0.2s ease 0.12s, visibility 0s linear 0.32s; }
+  .backstage { opacity: 0; visibility: hidden; transition: opacity 0.18s ease 0.24s, visibility 0s linear 0.42s; } /* 12-30: 0.12초 → 0.24초 기다림. 고른 뒤 다음 창이 0.25초쯤 뒤에 떠서 사이에 판이 비쳤음 */
   body:has(.sheet-backdrop:not(.see-board):not(.watch-pick)) .backstage,
   body:has(.scene-soon) .backstage,
   body:has(.event-pop.has-scene) .backstage { opacity: 1; visibility: visible; transition: none; }

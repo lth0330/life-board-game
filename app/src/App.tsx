@@ -344,8 +344,19 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     setGame(next)
   }, [setGame])
   // 플레이어 행동: 손님 기기는 방장에게 보내고, 방장·혼자 하기는 바로 적용
+  // 손님: 방장 답이 오기 전에 또 누르면 첫 번째만 보냄 (12-30: 두 번째가 다음 창에 들어가 '손님이 undefined' 가위바위보가 나왔음). 4초가 지나면 다시 보낼 수 있음
+  const sent = useRef<{ key: string; at: number } | null>(null)
   const run = useCallback((op: Op) => {
-    if (online && !online.host) online.send(op)
+    if (online && !online.host) {
+      if (op[0] === 'choose' || op[0] === 'roll' || op[0] === 'finishMini' || op[0] === 'rpsPick') {
+        const g = gameRef.current, what = op[0] === 'rpsPick' ? `rps${op[1]}` : op[0] === 'finishMini' ? `mini${op[2] ?? ''}` : op[0]
+        const key = JSON.stringify([what, g.turn, g.phase, g.logCount, g.pending, g.mini, g.players[g.pending?.playerId ?? g.current]]) // 내가 보고 있던 상황이 그대로인지 (다른 사람이 나가거나 들어온 것은 상관없음)
+        const last = sent.current
+        if (last && last.key === key && Date.now() - last.at < 4000) return
+        sent.current = { key, at: Date.now() }
+      }
+      online.send(op)
+    }
     else act((s) => applyOp(s, op))
   }, [act, online])
   const isMine = (id: number) => (online ? online.mine.includes(id) : game.players[id].human)
@@ -383,7 +394,8 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
     const wheelNext = !!game.roulette && game.roulette.id !== lastWheel.current
     const t = setTimeout(() => setDiceShow(null), wheelNext ? DICE_BEFORE_WHEEL_MS : DICE_SHOW_MS)
     return () => { clearTimeout(t); clearTimeout(land) }
-  }, [game.dice]) // eslint-disable-line react-hooks/exhaustive-deps
+    // 번호로만 비교 (12-30 온라인 점검: 주사위를 보여 주는 동안 손님 행동이 오면 상태가 새로 만들어져, 치우는 시계만 취소되고 주사위가 남아 게임이 영원히 멈췄음)
+  }, [game.dice?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 한 칸씩 걷기 ──
   const [walk, setWalk] = useState({ id: game.pathId, idx: Math.max(0, game.path.length - 1) })

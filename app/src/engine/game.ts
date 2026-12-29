@@ -1865,6 +1865,7 @@ export function choose(s: GameState, optionId: string) {
   const pd = s.pending
   if (!pd) return
   if (pd.type === 'job' && pd.options.find((o) => o.id === optionId)?.disabled) return // 조건이 안 되는 직업은 보이기만
+  if (pd.type !== 'diceCheck' && pd.options.length && !pd.options.some((o) => o.id === optionId)) return // 지금 창에 없는 선택: 앞 창에서 두 번 누른 것이 늦게 온 것 (12-30 온라인 점검: 게임이 오류로 멈추거나 '손님이 undefined'가 나왔음)
   const p = s.players[pd.playerId]
   const rng = rngOf(s)
   const sc = scaleOf(s)

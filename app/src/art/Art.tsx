@@ -293,7 +293,7 @@ export function Logo({ size = 280 }: { size?: number }) {
     <div className="logo-art" style={{ width: size }} role="img" aria-label="데굴데굴 라이프">
       <img src={titleArt} alt="" width={960} height={575} />
       <svg viewBox="0 0 320 70" aria-hidden="true">
-        <text x="160" y="40" textAnchor="middle" fontFamily="Jua, sans-serif" fontSize="40" fill="#C2452D" stroke="#fbf5e8" strokeWidth="8" paintOrder="stroke" strokeLinejoin="round">데굴데굴 <tspan fill="#2A2118">라이프</tspan></text>
+        <text x="154" y="40" textAnchor="middle" fontFamily="Jua, sans-serif" fontSize="37" fill="#C2452D" stroke="#fbf5e8" strokeWidth="8" paintOrder="stroke" strokeLinejoin="round">데굴데굴 <tspan fill="#2A2118">라이프</tspan></text>
       </svg>
     </div>
   )
