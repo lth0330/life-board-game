@@ -1,0 +1,1 @@
+{ "auth": { "oauth": { "identity_providers": ["GOOGLE"] } } }

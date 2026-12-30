@@ -524,7 +524,7 @@ function OnlineGame({ me, room, isHost, renderPlay, onLeave, onBehind, heard }: 
         setGame: isHost ? setGame : () => {},
         onQuit: () => void quit(),
         online: {
-          mine, host: isHost, send: (op) => void sendAction(room.id, me, 'op', { op }),
+          mine, host: isHost, room: room.id, send: (op) => void sendAction(room.id, me, 'op', { op }),
           emote: (player, expr) => { if (mine.includes(player)) void sendAction(room.id, me, 'emote', { player, expr }) },
           incoming, chat, sendChat, incomingSpin, miniViews,
           miniView: (player, v) => { if (mine.includes(player)) void sendAction(room.id, me, 'mini', { player, v }).catch(() => {}) },

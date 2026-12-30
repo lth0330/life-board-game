@@ -303,6 +303,7 @@ type SheetKind = null | 'finance' | 'cards' | 'info' | 'map' | 'manual'
 // emote = 내 표정을 다른 기기에 알림, incoming = 다른 사람이 보낸 표정 (id가 바뀔 때마다 띄움)
 export interface OnlinePlay {
   mine: number[]; host: boolean; send: (op: Op) => void
+  room: string // 방 번호 (닫은 정산 창을 기억할 때 씀)
   emote?: (player: number, expr: Expr) => void
   incoming?: { player: number; expr: Expr; id: string } | null
   spin?: (player: number) => void // 주사위 굴리기 시작을 다른 기기에 알림 (2026-10-22)
@@ -361,11 +362,17 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   }, [act, online])
   const isMine = (id: number) => (online ? online.mine.includes(id) : game.players[id].human)
   // 단계 정산 창: 온라인은 각자 닫음 (다른 사람 화면을 닫지 않게)
-  // 닫은 것은 탭을 닫기 전까지 기억 (새로고침하면 지난 정산 창이 다시 뜨던 것, 2026-11-23). 판(seed)·단계로 구분
-  const summaryKey = `${game.seed}:${game.stageIdx}`
+  // 닫은 것은 탭을 닫기 전까지 기억 (새로고침하면 지난 정산 창이 다시 뜨던 것, 2026-11-23). 방·단계로 구분 (seed는 운을 쓸 때마다 바뀌어서 닫은 창이 또 떴음, 12-31)
+  const summaryKey = `${online?.room ?? ''}:${game.stageIdx}`
   const [closedSummary, setClosedSummary] = useState<string | null>(() => { try { return sessionStorage.getItem('dgl:closedSummary') } catch { return null } })
   const closeSummary = () => { setClosedSummary(summaryKey); try { sessionStorage.setItem('dgl:closedSummary', summaryKey) } catch { /* 무시 */ } }
   const summaryOpen = !!game.summary && (!online || closedSummary !== summaryKey)
+  // 같은 방에서 새 판을 시작하면(아직 정산 전) 지난 판에서 닫은 기억을 지움
+  useEffect(() => {
+    if (!online || game.summary || closedSummary === null) return
+    setClosedSummary(null)
+    try { sessionStorage.removeItem('dgl:closedSummary') } catch { /* 무시 */ }
+  }, [online, game.summary, closedSummary])
 
   // ── 주사위 결과 잠깐 보여주기 ──
   const [diceShow, setDiceShow] = useState<{ value: number; second?: number } | null>(null)
@@ -456,10 +463,15 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   // 대회 결과는 시상대에 1·2·3등 순서로
   const popCast = (pid: number) => { const rows = popShow?.rows; return rows ? [1, 2, 3].flatMap((k) => rows.filter((r) => r.rank === k)).slice(0, 3).map((r) => sceneCast(r.id)[0]) : sceneCast(pid) }
   const canSkip = (pid: number) => isMine(pid) && game.players[pid].human
+  const [lotto, setLotto] = useState<NonNullable<GameState['lotto']>['show']>(null) // 복권 추첨 창 (아래에서 씀)
+  const [tv, setTv] = useState<GameState['tv']>(null) // TV 속보 창 (아래에서 씀)
   // 가위바위보를 고르거나 손을 보여 주는 동안에는 사건 창을 미뤄 둠 (가려서, 2026-10-31 사용자)
   const rpsOn = game.pending?.type === 'rps' || !!rpsReveal
-  const popVisible = !!popShow && !walking && diceShow === null && !rpsOn
+  const popVisible = !!popShow && !walking && diceShow === null && !rpsOn && !lotto && !tv // 복권·TV 창이 떠 있으면 닫힌 뒤에
   const popBlocks = popShow !== null && !rpsOn // 미뤄 둔 창은 가위바위보 진행을 막지 않음
+  // 복권·TV·정산 창이 기다릴 사건 창. 가위바위보를 고를 차례라 미뤄 둔 창은 안 기다림
+  // (기다리면 가위바위보 → 복권·TV·정산 → 사건 창 → 가위바위보로 서로 기다려서 게임이 멈췄음, 12-31)
+  const popHold = popShow !== null && game.pending?.type !== 'rps'
   useEffect(() => {
     if (!popVisible || !suspense || !popShow) return
     const t = setTimeout(() => { setSuspense(false); sfx(popShow.tone === 'bad' ? 'bad' : 'pop') }, 1500)
@@ -489,26 +501,24 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
   const closeWheel = useCallback(() => setWheel(null), [])
   // 복권 추첨 (12-11): 한 바퀴가 끝나 추첨이 있었으면 모두에게 추첨기를 보여 줌. 걷기·칸 사건 창이 끝난 뒤에
   const lastLotto = useRef(game.lotto?.show?.id ?? 0) // 불러온 게임의 지난 추첨은 다시 안 보여 줌
-  const [lotto, setLotto] = useState<NonNullable<GameState['lotto']>['show']>(null)
   const lottoWaiting = !!game.lotto?.show && game.lotto.show.id !== lastLotto.current
   const closeLotto = useCallback(() => setLotto(null), [])
   useEffect(() => {
     const sh = game.lotto?.show
-    if (!sh || sh.id === lastLotto.current || walking || popShow || wheel || wheelWaiting) return
+    if (!sh || sh.id === lastLotto.current || walking || popHold || wheel || wheelWaiting) return
     const t = setTimeout(() => { lastLotto.current = sh.id; setLotto(sh) }, 400)
     return () => clearTimeout(t)
-  }, [game.lotto?.show, walking, popShow, wheel, wheelWaiting])
+  }, [game.lotto?.show, walking, popHold, wheel, wheelWaiting])
   // TV 속보 (12-11): 복권 추첨이 끝난 뒤에
   const lastTv = useRef(game.tv?.id ?? 0)
-  const [tv, setTv] = useState<GameState['tv']>(null)
   const tvWaiting = !!game.tv && game.tv.id !== lastTv.current
   const closeTv = useCallback(() => setTv(null), [])
   useEffect(() => {
     const t0 = game.tv
-    if (!t0 || t0.id === lastTv.current || walking || popShow || wheel || wheelWaiting || lotto || lottoWaiting) return
+    if (!t0 || t0.id === lastTv.current || walking || popHold || wheel || wheelWaiting || lotto || lottoWaiting) return
     const t = setTimeout(() => { lastTv.current = t0.id; setTv(t0) }, 400)
     return () => clearTimeout(t)
-  }, [game.tv, walking, popShow, wheel, wheelWaiting, lotto, lottoWaiting])
+  }, [game.tv, walking, popHold, wheel, wheelWaiting, lotto, lottoWaiting])
   // 상점 카테고리
   const [shopCat, setShopCat] = useState<string | null>(null)
   useEffect(() => { setShopCat(null) }, [game.pending])
@@ -959,7 +969,7 @@ export function Play({ game, setGame, speed, onSpeed, saving, onQuit, onNew, onl
         )
       })()}
 
-      {summaryOpen && !walking && !popShow && <StageSummary s={game} onClose={() => (online ? closeSummary() : act((s) => { s.summary = null }))} />}
+      {summaryOpen && !walking && !popHold && <StageSummary s={game} onClose={() => (online ? closeSummary() : act((s) => { s.summary = null }))} />}
 
       {tv && !lotto && !wheel && <TvNewsPop key={tv.id} items={tv.items} onDone={closeTv} play={sceneMod ? (n, end) => <sceneMod.ScenePlayer scene={sceneMod.tvScene(n)} cast={[]} onDone={end} /> : undefined} />}
       {lotto && !wheel && (() => {
