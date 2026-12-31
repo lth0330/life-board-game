@@ -1559,15 +1559,14 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 .sheet.map-sheet { width: min(900px, calc(100% - 24px)); }
 .map-board .map-node { cursor: pointer; }
 .map-board .map-point { z-index: 5; font-size: 13px; pointer-events: none; }
-/* 12-04 사용자: 노트북에서 좌우 잔디가 쓸데없이 넓음 → 넓은 화면은 판을 당겨 크게 (지평선을 기준으로 키워 하늘은 그대로, 아래쪽이 조금 잘림) */
-@media (min-width: 900px) and (min-aspect-ratio: 7/5) { .camera { transform: translateY(11vh) scale(1.22); transform-origin: 50% 12%; } /* 12-04 사용자: 위 빌딩 배경 길이 키워 달라 → 판을 조금 내려 지평선 위 하늘을 넓힘 */ }
+/* 넓은 화면에서 판을 당기는 값은 Board.tsx camView (12-31에 여기서 옮김) */
 /* 하늘 그림(빌딩 줄)의 아래 끝을 판의 먼 끝(--hz, Board에서 잼)에 맞춤. 높이는 그대로 두고 위로 올려 윗부분 하늘만 잘림 (12-04) */
 .world .sky-deco .sky-scenery { top: calc(var(--hz, 19%) - 19%); }
 /* 폰이 아니면 잔디는 판 앞쪽만(먼 450px = 칸 3개쯤은 비움) → 그 위로 하늘 빌딩 줄이 보임. .horizon-mark가 잔디 끝 (12-04) */
-.horizon-mark { position: absolute; left: 0; right: 0; top: 450px; height: 0; pointer-events: none; }
+.horizon-mark { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
 @media (min-width: 601px) {
   .plane { background: transparent; }
-  .plane::before { top: 450px; }
+  .plane::before { top: var(--ground-top, 450px); }
 }
 /* 12-04 사용자: 위쪽 빌딩 배경은 마음에 듦, 길이만 키워 달라 → 넓은 화면에선 그림 칸을 1.6배 높게 (그림 크기는 그대로, 윗부분이 더 보임) */
 @media (min-width: 601px) {

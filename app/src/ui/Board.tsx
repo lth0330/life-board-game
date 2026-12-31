@@ -67,6 +67,17 @@ const ROOFS = ['#B5452F', '#2C5E8A', '#7A5232', '#3F8A4F', '#8A4FA8']
 
 const TILT = 68 // 12-11 사용자: 하늘에서 내려다보는 느낌 대신 땅에서 앞을 보는 느낌 (62 → 68)
 const LANE = 250
+// 넓은 화면의 카메라 (12-31 사용자 C안: 양옆 빈 땅이 넓고 건물이 작음 → 더 가까이, 캐릭터는 주사위 버튼 위로).
+// zoom 당기는 배율, top 판을 내리는 정도(vh), back 내 칸을 카메라에서 떼는 거리(판 px), bldW 배경 건물 너비
+// 낮은 화면(노트북)은 같은 만큼 당기면 앞쪽 길이 위 정보 칸에 가려서 높이에 맞춰 덜 당김
+const HORIZON = 450 // 폰이 아닐 때 땅이 끝나는 판 위 자리 (back만큼 더 멀어짐)
+const FAR_VIEW = { zoom: 0, top: 0, back: 0, bldW: 190 } // 폰·세로 태블릿: 예전 그대로 (zoom 0 = App.css 값)
+function camView() {
+  const w = window.innerWidth, h = window.innerHeight
+  if (w < 900 || w < h * 1.15) return FAR_VIEW
+  const k = Math.max(-0.35, Math.min(1, (h - 768) / 432)) // 768 → 0, 1200 → 1
+  return { zoom: 1.65 + 0.75 * k, top: 13 - 14 * k, back: Math.round(220 + 210 * k), bldW: 235 }
+}
 // 도시 판 거리 (12-05 정리: 여기저기 흩어져 있던 숫자를 한곳에). 단위 px, 칸·찻길 가운데에서 길과 직각으로 잰 거리
 // 연석·보도 폭은 App.css .road-edge(150 → 반 75)·.road-walk(276 → 반 138)와 같이 맞출 것
 const CITY = {
@@ -76,7 +87,6 @@ const CITY = {
   bus: 200, // 정류장: 보도 바로 뒤
   bld: 245, // 배경 건물: 보도 바로 뒤 줄. 이름 있는 건물 가운데(240)와 같은 줄 (12-29 사용자: 배치가 자연스럽지 않음 → 길가에 한 줄)
   bldBeside: 340, // 대학교 바로 옆 칸: 조금 바깥 (겹치지 않게)
-  bldW: 190, // 배경 건물 너비
   bldClear: 145, // 배경 건물 밑변이 찻길 가운데에서 이만큼은 떨어져야 (찻길을 덮지 않게)
   point: [170, 420], // 들르는 건물(상점·결혼식장·도서관 등) [보통, 옆에 갈래 길이 있을 때]
   named: [190, 430], // 이름 있는 장식 건물 [보통, 옆에 갈래 길이 있을 때]
@@ -189,11 +199,13 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const probeRef = useRef<HTMLDivElement>(null)
   const [bottomP, setBottomP] = useState<number | null>(null)
   const [wideView, setWideView] = useState(() => window.innerWidth > 600)
+  const [view, setView] = useState(camView)
   useEffect(() => {
     const fit = () => {
       const w = worldRef.current, p = planeRef.current
       const wide = window.innerWidth > 600
       setWideView(wide)
+      setView((v) => { const n = camView(); return n.zoom === v.zoom && n.back === v.back ? v : n })
       const pr = probeRef.current
       if (w && pr) {
         const bottom = w.getBoundingClientRect().bottom
@@ -207,7 +219,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [])
+  }, [view]) // 카메라가 바뀌면 지평선·화면 아래 끝을 다시 잼
   const zig = useMemo(() => zigOffsets(st), [st])
   const xAt = (t: Tile) => tileX(t, zig) // 좁은 옆길은 지그재그 (칸끼리 안 겹치게)
   const yAt = (t: Tile) => tileY(t) // 칸 위치는 고정. 카메라(.track)가 fd만큼 움직임
@@ -218,7 +230,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   const lastFd = useRef(fd)
   const camCut = Math.abs(fd - lastFd.current) > 2
   useEffect(() => { lastFd.current = fd }, [fd])
-  const exitD = bottomP !== null ? (tileY(st.tiles[0]) + st.tiles[0].d * 150 + 100 - bottomP) / 150 : -1
+  const exitD = bottomP !== null ? (tileY(st.tiles[0]) + st.tiles[0].d * 150 + 100 - view.back - bottomP) / 150 : -1
   const fadeLine = camD + exitD + 0.35, goneLine = fadeLine - 2.5
   const visible = (t: Tile) => t.d >= Math.min(camD - 2.5, goneLine) - slack && t.d <= fd + panD + (wideView ? 7.2 : 11) + slack
   // 12-11 사용자: 폰에서 캐릭터가 한 칸 갈 때마다 길이 깜빡임 → 길 그림(큰 그림 한 장)이 칸마다 크기가 바뀌어 통째로 다시 그려졌음.
@@ -231,7 +243,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   // 12-11 사용자: 2.1.3 뒤에도 주사위 던질 때·걸을 때 깜빡임 → 길 그림 범위를 넉넉히(앞으로 6칸 더) 잡아 두고, 필요한 범위를 벗어날 때만 다시 잡음
   // (예전엔 던질 때·도착할 때마다 범위가 바뀌어 큰 길 그림을 통째로 다시 그렸음)
   const wf = walkFrom.current
-  const needLo = Math.min(camD, wf ?? camD, walkTo !== null ? toD : camD) - 2.5 - slack
+  const needLo = Math.min(camD, wf ?? camD, walkTo !== null ? toD : camD) - 2.5 - view.back / 150 - slack
   const needHi = Math.max(camD, wf ?? camD, walkTo !== null ? toD : camD) + 13 + slack
   const roadWin = useRef<[number, number, number] | null>(null)
   const rw = roadWin.current
@@ -405,14 +417,16 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   // 12-11 사용자: 칸을 옮기면 지나간 건물·나무·신호등이 순식간에 사라짐 → 카메라 앞 1.5칸까지는 그대로 두고 .fading(서서히 투명)으로
   let fadeNow = false
   const bgBld = (key: string, kind: string, bx: number, by: number, flip: boolean): boolean => {
-    const file = bgFile(kind), w = CITY.bldW, h = w * (bgRatio(kind) ?? 1)
+    const file = bgFile(kind), w = view.bldW, h = w * (bgRatio(kind) ?? 1)
     // 12-14 사용자: 학생 단계 갈림길에서 건물이 인도까지 들어옴 → 서 있는 그림은 밑변 뒤쪽(화면 위쪽) 땅도 덮음.
     // 옆으로 퍼지는 갈래 길은 건물 바로 뒤를 지나가서 밑변만 재면 괜찮다고 나왔음 → 밑변과 그 뒤 60·120까지 재기
     if (!file || ![0, 60, 120].every((b) => [-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by - b) > CITY.bldClear))) return false
     // 12-11 사용자: 같은 건물이 3~4개 겹쳐 있음 (단계 끝 두 줄·두 번째 줄·V자 땅이 길가 줄과 같은 자리에) → 이미 세운 건물과 너무 가까우면 안 세움
     if (placed.some(([x, y]) => Math.abs(x - bx) < w * 0.85 && Math.abs(y - by) < 120)) return false
     placed.push([bx, by])
-    items.push(<div key={key} className={`bld street-bld${fadeNow ? ' fading' : ''}`} style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
+    // 휘는 길에선 건물이 칸보다 앞·뒤에 서서, 칸 위치로 재면 화면 한가운데서 흐려졌음 → 건물 밑동이 실제로 선 자리로 (12-31)
+    const standD = (tileY(st.tiles[0]) + 60 - by) / 150 + st.tiles[0].d
+    items.push(<div key={key} className={`bld street-bld${standD < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
     return true
   }
   // 12-29: 곧 옆길이 벌어지는 쪽에 높은 건물이 서면 옆길 칸을 가림 → 낮은 건물만
@@ -446,7 +460,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const dd = Math.round(t.d)
       // 12-01 참고 그림: 보도 위에 가로등과 화단 나무가 번갈아 같은 간격 (양쪽 같게), 정류장·벤치는 가끔
       // 내 칸과 그 뒤(카메라 바로 앞)는 소품을 두지 않음: 화면 밖으로 잘려 파란 조각처럼 보이거나 캐릭터를 가렸음 (12-01)
-      const nearCam = t.d < fd + panD + 0.5
+      const nearCam = t.d < fd + panD + 0.5 // 내 칸 옆 가로수·가로등은 캐릭터를 가려서 안 둠
       const leaving = nearCam && t.d >= fd + panD - 1.5 // 막 지나간 칸: 흐려지며 사라지는 중
       fadeNow = nearCam
       // 12-04 사용자: 신호등과 가로등 키가 안 맞음(120 vs 62), 나무가 찻길과 보도 사이에 이상하게 심어짐
@@ -786,7 +800,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     setPan({ x, y })
   }
   const panned = Math.abs(pan.x) > 20 || Math.abs(pan.y) > 40
-  const worldStyle = { ...(groundFile ? { '--ground-img': `url(${groundFile})` } : {}), ...(hz !== null ? { '--hz': `${hz}px` } : {}) } as CSSProperties
+  const worldStyle = { ...(groundFile ? { '--ground-img': `url(${groundFile})` } : {}), ...(hz !== null ? { '--hz': `${hz}px` } : {}), '--ground-top': `${HORIZON - view.back}px` } as CSSProperties
   return (
     <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}${camCut ? ' cam-cut' : ''}`} ref={worldRef} style={worldStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
       <div className="sky-deco">
@@ -794,17 +808,17 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
         {/* 12-04 사용자: 판 끝 숲 띠가 이상하게 붙어 보임 → 뺌 (하늘 그림의 먼 빌딩 줄만) */}
         <div className="ground" />
       </div>
-      <div className="camera">
+      <div className="camera" style={view.zoom ? { transform: `translateY(${view.top}vh) scale(${view.zoom})`, transformOrigin: '50% 12%' } : undefined}>
         <div className="plane" style={{ transform: `rotateX(${TILT}deg)` }}>
-          <div className="horizon-mark" ref={planeRef} />
+          <div className="horizon-mark" style={{ top: HORIZON - view.back }} ref={planeRef} />
           <div className="plane-probe" ref={probeRef} />
           {/* 12-27 사용자: 폰에서 초록 땅이 멈춰 있어 길·건물이 공중에 뜬 것처럼 보임 → 폰도 땅이 길과 같이 움직이게 */}
-          {!wideView && groundFile && <PhoneGround key={groundFile} src={groundFile} tx={-st.tiles[focusPos].lane * LANE + pan.x} ty={fd * 150 + pan.y} dragging={dragging} />}
+          {!wideView && groundFile && <PhoneGround key={groundFile} src={groundFile} tx={-st.tiles[focusPos].lane * LANE + pan.x} ty={fd * 150 - view.back + pan.y} dragging={dragging} />}
           {/* 길: 판에 붙은 틀(지평선 아래만 보임) 안에서 카메라와 똑같이 움직임 */}
-          <div className="road-clip" style={{ top: wideView ? 450 : 0 }}>
-            <div key={s.stageIdx} className={`road-move${dragging ? ' dragging' : ''}`} style={{ top: -(wideView ? 450 : 0), transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{ground}</div>
+          <div className="road-clip" style={{ top: wideView ? HORIZON - view.back : 0 }}>
+            <div key={s.stageIdx} className={`road-move${dragging ? ' dragging' : ''}`} style={{ top: -(wideView ? HORIZON - view.back : 0), transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 - view.back + pan.y}px)` }}>{ground}</div>
           </div>
-          <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 + pan.y}px)` }}>{life}{items}</div>
+          <div key={s.stageIdx} className={`track${dragging ? ' dragging' : ''}`} style={{ transform: `translate(${-st.tiles[focusPos].lane * LANE + pan.x}px, ${fd * 150 - view.back + pan.y}px)` }}>{life}{items}</div>
         </div>
       </div>
       {!wideView && <div className="backstage" aria-hidden="true" />}
