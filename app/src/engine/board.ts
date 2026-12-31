@@ -271,5 +271,8 @@ export function zigOffsets(st: Stage): Map<Tile, number> {
 }
 // 판 위 칸 자리 (px). 화면(ui/Board.tsx)과 겹침 시험이 같이 씀
 export const LANE_PX = 250
-export const tileX = (t: Tile, zig: Map<Tile, number>) => 540 + Math.round(Math.sin(t.d * 0.55) * 150) + t.lane * LANE_PX - 60 + (zig.get(t) ?? 0)
+// 길이 좌우로 휘는 정도 (12-31 사용자: 일직선 같음 → 폭 150 → 230, 더 길게 휨. 0.35보다 촘촘하면 이벤트 길 칸끼리 겹침)
+export const SWAY = 230
+export const swayOf = (d: number) => Math.sin(d * 0.35 + 0.6) * SWAY
+export const tileX = (t: Tile, zig: Map<Tile, number>) => 540 + Math.round(swayOf(t.d)) + t.lane * LANE_PX - 60 + (zig.get(t) ?? 0)
 export const tileY = (t: Tile) => 1600 - t.d * 150

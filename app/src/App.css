@@ -860,6 +860,8 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .road-net .road-asphalt { stroke-width: 144px; } /* 12-11 사용자: 칸이 인도까지 삐져나옴 → 찻길 132 → 144, 연석 150 → 158 */
 .far-decor.street img, .far-decor.street svg { width: 100% !important; height: 100% !important; }
 .road-asphalt { stroke: #6E7584; stroke-width: 128px; }
+.road-net .road-alley { stroke: #7E8593; stroke-width: 104px; } /* 옆 골목 찻길 (Board LANE_W.road) */
+.road-net .lot { fill: #F6E7DA; stroke: var(--ink); stroke-width: 4px; } .road-net .lot.green { fill: #B5D77E; } /* 건물 터 */
 .road-line { stroke: #FFFFFF; stroke-width: 5px; stroke-dasharray: 26 22; stroke-linecap: butt !important; }
 .road-line.event { stroke: #FFD45C; } /* 이벤트 길은 노란 점선 */
 /* 시골 흙길 (12-10): 진한 테두리 → 흙 → 가운데 바퀴 자국 */
@@ -1567,6 +1569,12 @@ body:has(.mini-backdrop) .side-buttons { visibility: hidden; }
 @media (min-width: 601px) {
   .plane { background: transparent; }
   .plane::before { top: var(--ground-top, 450px); }
+}
+/* 동네 화면(골목·먼 땅)은 땅이 더 넓어야 옆이 안 비어 보임. 폰은 메모리 때문에 그대로 */
+@media (min-width: 900px) {
+  .plane::before { left: -2200px; right: -2200px; }
+  .road-clip { left: -2200px; right: -2200px; }
+  .road-move { left: 2200px; }
 }
 /* 12-04 사용자: 위쪽 빌딩 배경은 마음에 듦, 길이만 키워 달라 → 넓은 화면에선 그림 칸을 1.6배 높게 (그림 크기는 그대로, 윗부분이 더 보임) */
 @media (min-width: 601px) {
