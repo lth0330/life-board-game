@@ -706,13 +706,10 @@ button.wide.ghost { background: transparent; color: var(--ink); border: none; te
 .rps-bubble { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 40px; line-height: 1; }
 .rps-bubble.spin { animation: none; }
 .sheet-backdrop.see-board { background: transparent; } /* 가위바위보 고를 때 머리 위 손이 보이게 */
-/* 0~2살: 엎드려 기어감 (낮고 넓게, 걸을 때 좌우로 흔들) — 2026-10-17 사용자 */
-.char.baby svg { transform-origin: 50% 100%; transform: scaleY(0.78) scaleX(1.12); }
+/* 0~3살: 이동할 때 손발을 번갈아 기어감 (좌우로 살짝 흔들). 기는 모습은 Character.tsx Baby가 그림 */
+.char.baby svg { transform-origin: 50% 100%; }
 .char.baby.walking svg { animation: crawl 0.46s ease-in-out infinite; }
-@keyframes crawl {
-  0%, 100% { transform: scaleY(0.78) scaleX(1.12) rotate(-7deg) translateY(0); }
-  50% { transform: scaleY(0.74) scaleX(1.14) rotate(7deg) translateY(-3px); }
-}
+@keyframes crawl { 0%, 100% { transform: rotate(-4deg) translateY(0); } 25%, 75% { transform: translateY(-3px); } 50% { transform: rotate(4deg) translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .char.baby.walking svg { animation: none; } }
 /* 좁은 화면: 위쪽 정보 칸이 넘치지 않게 (2026-10-17) */
 .hud-row .order { min-width: 0; flex-wrap: nowrap; }
@@ -861,7 +858,8 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .far-decor.street img, .far-decor.street svg { width: 100% !important; height: 100% !important; }
 .road-asphalt { stroke: #6E7584; stroke-width: 128px; }
 .road-net .road-alley { stroke: #7E8593; stroke-width: 104px; } /* 옆 골목 찻길 (Board LANE_W.road) */
-.road-net .lot { fill: #F6E7DA; stroke: var(--ink); stroke-width: 4px; } .road-net .lot.green { fill: #B5D77E; } /* 건물 터 */
+.road-net .pad { fill: #EBD9D2; } .road-net .pad-edge { fill: #98B36C; stroke: #98B36C; stroke-width: 8px; } /* 건물 앞 포장 (보도와 같은 색) */
+.town .road-walk-edge { stroke: #98B36C; } /* 잔디와 맞닿는 보도 가장자리 */
 .road-line { stroke: #FFFFFF; stroke-width: 5px; stroke-dasharray: 26 22; stroke-linecap: butt !important; }
 .road-line.event { stroke: #FFD45C; } /* 이벤트 길은 노란 점선 */
 /* 시골 흙길 (12-10): 진한 테두리 → 흙 → 가운데 바퀴 자국 */
@@ -1285,6 +1283,10 @@ button.danger { white-space: nowrap; flex-shrink: 0; background: #C2452D; color:
 .world.has-ground { --side: #E9D4C6; } .world.has-ground.theme-winter { --side: #F3F8FD; } /* 땅 그림의 평균색 (판 양옆) */
 /* 땅 그림이 있으면 판 아래쪽 빈 땅도 같은 무늬·색으로 (2026-11-03: 판 밖이 단색이라 경계가 보였음) */
 .world.has-ground .sky-deco .ground { background: var(--ground-img) 0 0 / 256px 256px repeat, #E9D4C6; }
+/* 동네 화면(넓은 화면)은 땅 전체가 잔디. 전에 '도시에 초록 바닥은 안 맞음'이라 하셔서 색을 차분하게 낮춤 (1-2) */
+.world.has-ground.town { --side: #BBD98A; }
+.world.has-ground.town .plane::before { background: linear-gradient(rgba(196, 214, 150, .5), rgba(196, 214, 150, .5)), var(--grass-img) 0 0 / 512px 512px repeat; }
+.world.has-ground.town .sky-deco .ground { background: #BBD98A; }
 
 /* 구글 로그인 버튼 (2026-10-29) */
 .or-line { margin: 10px 0 4px; }
@@ -1315,7 +1317,7 @@ p.small { font-size: 13px; }
 .melon-field .melon.broken { animation: melon-break 0.5s ease-out forwards; }
 @keyframes melon-break { 50% { scale: 1.25 0.8; } to { scale: 1.1 0.9; filter: drop-shadow(0 0 6px #E2553B); } }
 .melon-field .blind { position: absolute; bottom: 4px; translate: -50% 0; transition: left 0.15s ease-out; line-height: 0; }
-.melon-field .blind .band { position: absolute; left: 22%; right: 22%; top: 21%; height: 7px; border-radius: 4px; background: #2A2118; }
+.melon-field .blind .band { position: absolute; translate: 0 -50%; height: 9px; border-radius: 4px; background: #2A2118; }
 .melon-field .blind.swing { animation: swing 0.3s ease-out; }
 @keyframes swing { 50% { translate: -50% 6px; } }
 .melon-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }

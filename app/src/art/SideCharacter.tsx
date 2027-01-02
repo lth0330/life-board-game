@@ -4,10 +4,11 @@
 // 각도(도): 어깨·엉덩이 = 앞으로(+) / 뒤로(-) 흔듦, 팔꿈치 = 앞으로 굽힘(+), 무릎 = 뒤로 굽힘(+), lean = 상체를 앞으로 숙임(+)
 import { useId, type ReactNode } from 'react'
 import { accList, type Outfit } from '../engine/outfit'
-import { aged, elemBag, shade, stoopAdd, type Expr } from './Character'
+import { aged, elemBag, lift, ratioOf, shade, stoopAdd, type Expr } from './Character'
 
 const INK = '#2A2118'
-const SW = 2.2
+const SW = 2.5 // 몸·옷 테두리
+const HW = 2.5 // 머리 쪽 테두리
 
 export interface SidePose {
   lean?: number // 상체 숙이기 (엉덩이 기준)
@@ -23,9 +24,36 @@ export const IDLE: Required<SidePose> = { lean: 0, head: 0, armN: [4, 8], armF: 
 // noCane: 먹기·울기처럼 지팡이가 어색한 장면에서는 노인이어도 지팡이를 안 그림
 interface Props { outfit: Outfit; age?: number; pose?: SidePose; expr?: Expr; size?: number; flip?: boolean; holding?: ReactNode; noCane?: boolean; noShadow?: boolean; caneLean?: boolean }
 
-// 굵은 선 두 겹 (테두리 + 색)
-function Seg({ d, w, c }: { d: string; w: number; c: string }) {
-  return <g fill="none" strokeLinecap="round" strokeLinejoin="round"><path d={d} stroke={INK} strokeWidth={w + SW * 2} /><path d={d} stroke={c} strokeWidth={w} /></g>
+// 팔다리 하나를 관절까지 이어진 한 덩어리로 그림 (2027-01-02 사용자: 관절이 이어 붙인 것 같음).
+// 가운데 선(0,0 → 관절 → 끝)을 관절에서 둥글게 돌리고, 끝으로 갈수록 가늘어지는 모양의 바깥선을 만듦
+type Pt = [number, number]
+export function limbShape(len1: number, len2: number, bend: number, w0: number, w1: number) {
+  const b = (bend * Math.PI) / 180, J: Pt = [0, len1], E: Pt = [Math.sin(b) * len2, len1 + Math.cos(b) * len2]
+  const ab = Math.abs(bend), r = Math.min(len1, len2) * (ab < 100 ? 0.5 : 0.5 - Math.min(0.22, (ab - 100) / 270))
+  const p1: Pt = [0, len1 - r], p2: Pt = [J[0] + Math.sin(b) * r, J[1] + Math.cos(b) * r]
+  const pts: Pt[] = []
+  for (let i = 0; i <= 6; i++) pts.push([0, (p1[1] * i) / 6])
+  for (let i = 1; i <= 10; i++) { const t = i / 10, u = 1 - t; pts.push([u * u * p1[0] + 2 * u * t * J[0] + t * t * p2[0], u * u * p1[1] + 2 * u * t * J[1] + t * t * p2[1]]) }
+  for (let i = 1; i <= 6; i++) pts.push([p2[0] + ((E[0] - p2[0]) * i) / 6, p2[1] + ((E[1] - p2[1]) * i) / 6])
+  const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  const all = len[len.length - 1]
+  const nor = pts.map((_, i): Pt => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l] })
+  const f = (n: number) => n.toFixed(2)
+  const line = (ps: Pt[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${f(p[0])} ${f(p[1])}`).join('')
+  // from~to (0~1) 구간의 모양. grow = 더 두껍게 (소매·바짓단)
+  const tube = (from = 0, to = 1, grow = 0) => {
+    const k = pts.map((_, i) => i).filter((i) => len[i] >= from * all - 0.01 && len[i] <= to * all + 0.01)
+    const side = (sg: number) => k.map((i): Pt => { const h = (sg * (w0 + grow + ((w1 - w0) * len[i]) / all)) / 2; return [pts[i][0] + nor[i][0] * h, pts[i][1] + nor[i][1] * h] })
+    return line([...side(1), ...side(-1).reverse()]) + 'Z'
+  }
+  // 가운데에서 off만큼 옆으로 비킨 선 (옆줄·바느질선)
+  const rail = (off: number, from = 0, to = 1) => line(pts.map((p, i): Pt => [p[0] + nor[i][0] * off, p[1] + nor[i][1] * off]).filter((_, i) => len[i] >= from * all && len[i] <= to * all))
+  // 많이 굽히면 안쪽에 접힌 주름
+  const th = (Math.PI - Math.abs(b)) / 2, sg = Math.sign(b) || 1, ux = sg * Math.sin(th), uy = -Math.cos(th), wj = (w0 + w1) / 2
+  const edge = 0.5 * r * Math.cos(th) + wj / 2 // 둥글게 돈 안쪽 가장자리
+  const d1 = Math.max(edge, Math.min(wj / 2 / Math.max(0.05, Math.sin(th)), Math.min(len1, len2) * 0.7)), d0 = edge - wj * 0.5
+  const crease = ab > 65 ? `M${f(J[0] + ux * d0)} ${f(J[1] + uy * d0)}L${f(J[0] + ux * d1)} ${f(J[1] + uy * d1)}` : null
+  return { E, tube, rail, crease }
 }
 
 const SHOULDER: [number, number] = [50, 79]
@@ -35,19 +63,20 @@ const UPPER = 19, FORE = 17, THIGH = 35, SHIN = 33, CANE = 64
 const reach = (sh: number) => 1 + 0.55 * Math.min(1, Math.max(0, (sh - 60) / 100))
 const LONG_OUTER = ['coat', 'gown', 'raincoat']
 
-/** 가까운 손 위치 (발 가운데 기준, 장면 px). 물건 손잡이를 손에 맞출 때 씀 (어른·노인 기준, 아이 몸 비율은 무시) */
+/** 가까운 손 위치 (발 가운데 기준, 장면 px). 물건 손잡이를 손에 맞출 때 씀 (어른·노인 기준) */
 export function sideHand(outfit: Outfit, age: number | undefined, pose: SidePose, size: number): [number, number] {
   const P = { ...IDLE, ...pose }
   const footY = ([h, k]: readonly number[]) => THIGH * Math.cos((h * Math.PI) / 180) + SHIN * Math.cos(((k - h) * Math.PI) / 180)
-  const bob = P.bob + THIGH + SHIN - Math.max(footY(P.legN), footY(P.legF))
   const ag = aged(outfit, age), s = ag.scale
+  const [bx, by] = ratioOf(ag.extra)
+  const bob = P.bob + by * (THIGH + SHIN - Math.max(footY(P.legN), footY(P.legF)))
   P.lean += stoopAdd(ag.stoop, P.lean)
   const rad = (d: number) => (d * Math.PI) / 180
   const sh = rad(P.armN[0] - P.lean), el = rad(P.armN[0] + P.armN[1] - P.lean)
   const sx = HIP[0] + Math.sin(rad(P.lean)) * (HIP[1] - SHOULDER[1]), sy = HIP[1] - Math.cos(rad(P.lean)) * (HIP[1] - SHOULDER[1])
   const f = reach(P.armN[0])
   const hx = sx + Math.sin(sh) * UPPER * f + Math.sin(el) * (FORE * f + 2), hy = sy + Math.cos(sh) * UPPER * f + Math.cos(el) * (FORE * f + 2)
-  const X = 50 - 50 * s + s * hx, Y = 200 - 200 * s + bob + s * hy
+  const X = 50 - 50 * s + s * (50 + (hx - 50) * bx), Y = 200 - 200 * s + bob + s * (188 + (hy - 188) * by)
   return [(X - 50) * size / 100, (Y - 190) * size / 100]
 }
 
@@ -56,9 +85,13 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
   const P = { ...IDLE, ...pose }
   // 다리를 굽히면 발이 땅에서 뜨므로, 더 낮은 발이 땅에 닿게 몸을 내림
   const footY = ([h, k]: readonly number[]) => THIGH * Math.cos((h * Math.PI) / 180) + SHIN * Math.cos(((k - h) * Math.PI) / 180)
-  P.bob += THIGH + SHIN - Math.max(footY(P.legN), footY(P.legF))
   const a = aged(outfit, age)
-  const { o, cane, extra, wrinkle } = a
+  const [bx, by, hs] = ratioOf(a.extra)
+  P.bob += by * (THIGH + SHIN - Math.max(footY(P.legN), footY(P.legF)))
+  const { cane, extra, wrinkle } = a
+  // 아기는 앞모습(Character.tsx Baby)과 같은 발까지 덮는 우주복
+  const romper = a.o.gender === 'f' ? '#F9BFD3' : '#A8D5F2'
+  const o = lift(extra === 'baby' ? { ...a.o, top: 'shirt', topColor: romper, bottom: 'pants', bottomColor: romper } : a.o)
   // 61세부터 살짝 굽은 자세 (손 위치 계산 poses.ts frame·sideHand와 같게)
   { const st = stoopAdd(a.stoop, P.lean); P.lean += st; P.head -= st * 0.5 }
   const accs = accList(o)
@@ -71,65 +104,83 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
   const outerOn = o.outer !== 'none'
   const outerLong = LONG_OUTER.includes(o.outer)
   const outerSleeve = outerOn && o.outer !== 'vest'
-  const kid = extra === 'baby' || extra === 'kinder'
-  const [bx, by, hs] = extra === 'baby' ? [1.24, 0.5, 1.4] : [1.1, 0.66, 1.22]
-  const bodyT = kid ? `translate(50 188) scale(${bx} ${by}) translate(-50 -188)` : ''
-  const neckY = kid ? 188 - 116 * by : 72
-  const headT = kid ? `translate(50 ${neckY}) scale(${hs}) translate(-50 -72)` : ''
+  const bodyT = `translate(50 188) scale(${bx} ${by}) translate(-50 -188)`
+  const neckY = 188 - 116 * by
+  const headT = `translate(50 ${neckY}) scale(${hs}) translate(-50 -72)`
 
-  // 다리 하나 (먼 다리는 조금 어둡게)
+  // 다리 하나 (먼 다리는 조금 어둡게). 바지는 골반까지 한 덩어리
+  const PELVIS = 'M40 106 H61 V114 Q60.5 123.5 50.5 123.5 Q40.5 123.5 40 114Z'
   const leg = (hip: number, knee: number, far: boolean, ankle = 0) => {
     const dk = (c: string) => (far ? shade(c, -0.14) : c)
     const legC = pantsLike ? dk(o.bottomColor) : dk(o.skin)
-    const w = pantsLike ? 13 : 9
+    const L = pantsLike ? limbShape(THIGH, SHIN, -knee, 15, 12) : limbShape(THIGH, SHIN, -knee, 10.5, 8)
+    const T = `translate(${HIP[0]} ${HIP[1]}) rotate(${-hip})`
+    const pel = pantsLike || shorts
+    const ink = { fill: INK, stroke: INK, strokeWidth: SW * 2 }
     return (
-      <g transform={`translate(${HIP[0]} ${HIP[1]}) rotate(${-hip})`}>
-        <Seg d={`M0 0 L0 ${THIGH}`} w={w} c={legC} />
-        {shorts && <Seg d="M0 0 L0 17" w={14} c={dk(o.bottomColor)} />}
-        {o.bottom === 'jeans' && !far && <path d={`M2 4 V${THIGH - 2}`} stroke={shade(o.bottomColor, 0.45)} strokeWidth="1.2" strokeDasharray="2.5 2.5" />}
-        {o.bottom === 'track' && <path d={`M-4 2 V${THIGH}`} stroke="#fff" strokeWidth="1.8" />}
-        <g transform={`translate(0 ${THIGH}) rotate(${knee})`}>
-          <Seg d={`M0 0 L0 ${SHIN}`} w={w} c={legC} />
-          {o.bottom === 'jeans' && !far && <path d={`M-6 ${SHIN - 6} h12`} stroke={shade(o.bottomColor, 0.3)} strokeWidth="3" />}
-          {o.bottom === 'track' && <path d={`M-4 0 V${SHIN - 2}`} stroke="#fff" strokeWidth="1.8" />}
-          {/* 무릎 굽힐 때 생기는 틈을 메움 */}
-          <circle r={w / 2 + 0.3} fill={legC} />
-          <g transform={`translate(0 ${SHIN}) rotate(${-knee + hip + ankle})`}><Shoe o={o} dk={dk} /></g>
+      <g>
+        {pel && !far && !shorts && <path d={PELVIS} {...ink} />}
+        <g transform={T}>
+          <path d={L.tube()} {...ink} /><path d={L.tube()} fill={legC} /><circle r={pantsLike ? 7.5 : 5.2} fill={legC} />
+          {shorts && <path d={L.tube(0, 0.34, 5.5)} {...ink} />}
+        </g>
+        {shorts && !far && <path d={PELVIS} {...ink} />}
+        {pel && !far && <path d={PELVIS} fill={o.bottomColor} />}
+        <g transform={T}>
+          {shorts && <><path d={L.tube(0, 0.34, 5.5)} fill={dk(o.bottomColor)} /><circle r="8" fill={dk(o.bottomColor)} /></>}
+          {o.bottom === 'jeans' && !dress && !far && <path d={L.rail(-2, 0.06)} fill="none" stroke={shade(o.bottomColor, 0.45)} strokeWidth="1.2" strokeDasharray="2.5 2.5" />}
+          {o.bottom === 'track' && !dress && <path d={L.rail(4)} fill="none" stroke="#fff" strokeWidth="1.8" />}
+          {L.crease && !shorts && <path d={L.crease} stroke={INK} strokeWidth="2" strokeLinecap="round" />}
+          <g transform={`translate(${L.E[0]} ${L.E[1]}) rotate(${knee})`}>
+            {o.bottom === 'jeans' && !dress && !far && <path d="M-6 -6 h12" stroke={shade(o.bottomColor, 0.3)} strokeWidth="3" />}
+            <g transform={`rotate(${-knee + hip + ankle})`}><Shoe o={o} dk={dk} /></g>
+          </g>
         </g>
       </g>
     )
   }
-  // 팔 하나
+  // 팔 하나: 어깨는 윗옷에 이어지고, 손은 소매 안에서 나옴 (맨팔이면 팔과 손이 한 덩어리)
   const arm = (sh: number, el: number, far: boolean, hold?: ReactNode) => {
     const dk = (c: string) => (far ? shade(c, -0.14) : c)
-    const sleeveC = outerSleeve ? o.outerColor : o.topColor
-    const upperC = outerSleeve || longSleeve ? dk(sleeveC) : dk(o.skin)
-    const foreC = outerSleeve || longSleeve ? dk(sleeveC) : dk(o.skin)
-    const w = outerSleeve ? (o.outer === 'padding' ? 13 : 11) : 9
+    const sleeved = outerSleeve || longSleeve
+    const c = sleeved ? dk(outerSleeve ? o.outerColor : o.topColor) : dk(o.skin)
+    const w = outerSleeve ? (o.outer === 'padding' ? 14 : 12) : longSleeve ? 10.5 : 9.5
     const f = reach(sh), UPPER_ = UPPER * f, FORE_ = FORE * f
+    const A = limbShape(UPPER_, FORE_, el, w, sleeved ? w - 1.5 : 8)
+    const cut = sleeved ? 1 - 3 / (UPPER_ + FORE_) : 1
+    // 어깨선은 윗옷과 같은 색일 때만 엶 (조끼 위 셔츠 소매는 진동선이 보여야 함)
+    const open = !(o.outer === 'vest' && outerOn), from = open ? 0.2 : 0
+    const ink = { fill: INK, stroke: INK, strokeWidth: SW * 2 }
+    const hand = <ellipse rx="5.5" ry="6.2" />
+    const handT = `translate(${A.E[0]} ${A.E[1]}) rotate(${-el}) translate(0 2.5)`
+    const topC = dk(o.topColor)
     return (
       <g transform={`translate(${SHOULDER[0]} ${SHOULDER[1]}) rotate(${-sh})`}>
-        <Seg d={`M0 0 L0 ${UPPER_}`} w={w} c={upperC} />
-        {!longSleeve && !outerSleeve && <Seg d="M0 0 L0 9" w={dress ? 11 : 12} c={dk(o.topColor)} />}
-        <g transform={`translate(0 ${UPPER_}) rotate(${-el})`}>
-          <circle r={w / 2 + 0.3} fill={upperC} />
-          <Seg d={`M0 0 L0 ${FORE_}`} w={w} c={foreC} />
-          {o.top === 'sport' && !outerSleeve && <path d={`M-3 0 V${FORE_ - 2}`} stroke="#fff" strokeWidth="1.6" />}
-          {!far && hasAcc('watch') && !outerSleeve && !longSleeve && <rect x="-5" y={FORE_ - 6} width="10" height="4" rx="1.5" fill={accC('watch')} stroke={INK} strokeWidth="1.4" />}
-          <circle cy={FORE_ + 2} r="5.5" fill={dk(o.skin)} stroke={INK} strokeWidth={SW} />
-          {hold && <g transform={`translate(0 ${FORE_ + 2}) rotate(${sh + el})`}>{hold}</g>}
+        <g transform={handT} {...ink}>{hand}</g>
+        {sleeved && <g transform={handT} fill={dk(o.skin)}>{hand}</g>}
+        {!open && <circle r={w / 2 + SW} fill={INK} />}
+        <path d={A.tube(from, cut)} {...ink} />
+        {!sleeved && <g transform={handT} fill={dk(o.skin)}>{hand}</g>}
+        <path d={A.tube(0, cut)} fill={c} /><circle r={w / 2} fill={c} />
+        {!sleeved && <><path d={A.tube(open ? 0.14 : 0, 0.36, 3.5)} {...ink} />{!open && <circle r={w / 2 + 1.7 + SW} fill={INK} />}<path d={A.tube(0, 0.36, 3.5)} fill={topC} /><circle r={w / 2 + 1.7} fill={topC} /></>}
+        {o.top === 'sport' && !outerSleeve && <path d={A.rail(3, 0, 0.9)} fill="none" stroke="#fff" strokeWidth="1.6" />}
+        {A.crease && <path d={A.crease} stroke={INK} strokeWidth="1.9" strokeLinecap="round" />}
+        <g transform={`translate(${A.E[0]} ${A.E[1]}) rotate(${-el})`}>
+          {!far && hasAcc('watch') && !sleeved && <rect x="-5" y="-6" width="10" height="4" rx="1.5" fill={accC('watch')} stroke={INK} strokeWidth="1.4" />}
+          {hold && <g transform={`translate(0 2) rotate(${sh + el - P.lean}) scale(${1 / bx} ${1 / by}) rotate(${P.lean})`}>{hold}</g>}
         </g>
       </g>
     )
   }
   // 지팡이: 가까운 손 위치에서 땅까지 (세상 좌표로 계산)
   const rad = (d: number) => (d * Math.PI) / 180
-  const hipY = kid ? 188 - (188 - HIP[1]) * by : HIP[1]
+  const hipY = 188 - (188 - HIP[1]) * by
   const handN = (() => {
     const s = rad(P.armN[0] - P.lean), e = rad(P.armN[0] + P.armN[1] - P.lean)
     const [sx, sy] = [HIP[0] + Math.sin(rad(P.lean)) * (HIP[1] - SHOULDER[1]), HIP[1] - Math.cos(rad(P.lean)) * (HIP[1] - SHOULDER[1])]
     const f = reach(P.armN[0])
-    return [sx + Math.sin(s) * UPPER * f + Math.sin(e) * (FORE * f + 2), sy + Math.cos(s) * UPPER * f + Math.cos(e) * (FORE * f + 2)]
+    const hx = sx + Math.sin(s) * UPPER * f + Math.sin(e) * (FORE * f + 2), hy = sy + Math.cos(s) * UPPER * f + Math.cos(e) * (FORE * f + 2)
+    return [50 + (hx - 50) * bx, 188 + (hy - 188) * by]
   })()
   // 지팡이: 늘 손에 쥐고 있음 (사라지지 않음). 아래팔 방향으로 들고 있다가, 끝이 땅에 닿으면 땅을 짚도록 기울임
   const caneT = (() => {
@@ -177,9 +228,9 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
   return (
     <svg viewBox="0 0 100 200" width={size} height={size * 2} aria-hidden="true" style={{ overflow: 'visible' }}>
       <defs>
-        <linearGradient id={`${uid}t`} gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2={dress ? 152 : 122}><stop offset="0" stopColor={shade(o.topColor, 0.35)} /><stop offset="0.4" stopColor={o.topColor} /><stop offset="1" stopColor={shade(o.topColor, -0.32)} /></linearGradient>
-        <linearGradient id={`${uid}o`} gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2={outerLong ? 152 : 122}><stop offset="0" stopColor={shade(o.outerColor, 0.35)} /><stop offset="0.4" stopColor={o.outerColor} /><stop offset="1" stopColor={shade(o.outerColor, -0.34)} /></linearGradient>
-        <linearGradient id={`${uid}b`} gradientUnits="userSpaceOnUse" x1="0" y1="106" x2="0" y2={o.bottom === 'longskirt' ? 176 : 148}><stop offset="0" stopColor={shade(o.bottomColor, 0.25)} /><stop offset="0.45" stopColor={o.bottomColor} /><stop offset="1" stopColor={shade(o.bottomColor, -0.34)} /></linearGradient>
+        <linearGradient id={`${uid}t`} gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2={dress ? 152 : 122}><stop offset="0" stopColor={shade(o.topColor, 0.16)} /><stop offset="0.4" stopColor={o.topColor} /><stop offset="1" stopColor={shade(o.topColor, -0.08)} /></linearGradient>
+        <linearGradient id={`${uid}o`} gradientUnits="userSpaceOnUse" x1="0" y1="66" x2="0" y2={outerLong ? 152 : 122}><stop offset="0" stopColor={shade(o.outerColor, 0.16)} /><stop offset="0.4" stopColor={o.outerColor} /><stop offset="1" stopColor={shade(o.outerColor, -0.08)} /></linearGradient>
+        <linearGradient id={`${uid}b`} gradientUnits="userSpaceOnUse" x1="0" y1="106" x2="0" y2={o.bottom === 'longskirt' ? 176 : 148}><stop offset="0" stopColor={shade(o.bottomColor, 0.25)} /><stop offset="0.45" stopColor={o.bottomColor} /><stop offset="1" stopColor={shade(o.bottomColor, -0.08)} /></linearGradient>
         <clipPath id={`${uid}c`}><path d={torso} /></clipPath>
       </defs>
       <g transform={flip ? 'translate(100 0) scale(-1 1)' : undefined}>
@@ -203,8 +254,6 @@ export function SideCharacter({ outfit, age, pose = {}, expr = 'normal', size = 
             {drape && <path d={drape} fill={dress ? `url(#${uid}t)` : `url(#${uid}b)`} stroke={INK} strokeWidth={SW} />}
             {!drape && !dress && o.bottom === 'skirt' && <path d="M37 108 h27 l7 36 q-20 6 -41 0z" fill={`url(#${uid}b)`} stroke={INK} strokeWidth={SW} />}
             {!drape && !dress && o.bottom === 'longskirt' && <path d="M37 108 h27 l9 64 q-22 6 -45 0z" fill={`url(#${uid}b)`} stroke={INK} strokeWidth={SW} />}
-            {pantsLike && <path d="M37 108 h27 v12 q-13 4 -27 0z" fill={o.bottomColor} stroke={INK} strokeWidth={SW} />}
-            {shorts && <path d="M37 108 h27 v12 q-13 4 -27 0z" fill={o.bottomColor} stroke={INK} strokeWidth={SW} />}
 
             {/* 상체 (엉덩이 기준으로 숙임) */}
             <g transform={`rotate(${P.lean} ${HIP[0]} ${HIP[1]})`}>
@@ -289,7 +338,7 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
   const brow = shade(o.hairColor, -0.1)
   const RED = '#E5484D', BLUE = '#6FC3EE', MOUTH = '#B3463A'
   const c = o.hairColor
-  const hp = { fill: c, stroke: INK, strokeWidth: SW }
+  const hp = { fill: c, stroke: INK, strokeWidth: HW }
   const blush = (col: string, op: number) => <ellipse cx="61" cy="55" rx="5" ry="3.2" fill={col} opacity={op} />
   const B = (d: string, w = 2) => <path d={d} stroke={brow} strokeWidth={w} strokeLinecap="round" fill="none" />
   const heart = (x: number, y: number, sz: number) => <path d={`M${x} ${y + sz * 0.9} C${x - sz * 1.4} ${y - sz * 0.1} ${x - sz * 0.7} ${y - sz * 1.1} ${x} ${y - sz * 0.35} C${x + sz * 0.7} ${y - sz * 1.1} ${x + sz * 1.4} ${y - sz * 0.1} ${x} ${y + sz * 0.9}Z`} fill={RED} stroke={INK} strokeWidth="1.2" />
@@ -320,7 +369,7 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
       face = <>{blush('#F09A8A', 0.6)}{B('M59 38 q5 -2 9 0')}<path d="M60 44 l8 3 l-8 3.5" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" /><path d="M65 56 q5 2 9 0" stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" /><path d="M68 57 h6 v3 q0 5 -3 5 q-3 0 -3 -5z" fill="#F07A8A" stroke={INK} strokeWidth="1.4" /></>
       break
     default:
-      face = <>{blush('#F09A8A', 0.55)}{B('M59 38 q5 -2.5 9 0')}<ellipse cx="64" cy="47" rx="3.3" ry="4.2" fill={INK} /><circle cx="65.2" cy="45.3" r="1.4" fill="#fff" />{o.gender === 'f' && <path d="M67.3 44 l2.6 -1.8" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />}<path d="M66 57 q4 2.5 7 -0.5" stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" /></>
+      face = <>{blush('#F09A8A', 0.55)}{B('M59 38 q5 -2.5 9 0')}<ellipse cx="64" cy="47" rx="3.3" ry="4.2" fill={INK} /><circle cx="65.2" cy="45.3" r="1.4" fill="#fff" /><path d="M66 57 q4 2.5 7 -0.5" stroke={INK} strokeWidth="2.2" fill="none" strokeLinecap="round" /></>
   }
   const behind = (() => {
     switch (o.hair) {
@@ -344,19 +393,19 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
   })()
   const hat = (() => {
     const hc = o.hatColor
-    const p = { fill: hc, stroke: INK, strokeWidth: SW }
+    const p = { fill: hc, stroke: INK, strokeWidth: HW }
     switch (o.hat) {
-      case 'cap': return <g><path d="M66 31 Q82 31 90 37 Q78 39 64 36z" fill={shade(hc, -0.15)} stroke={INK} strokeWidth={SW} /><path d="M24 34 Q24 11 50 11 Q74 11 76 33 Q50 28 24 34Z" {...p} /></g>
-      case 'helmet': return <g><path d="M24 32 Q24 8 50 8 Q76 8 76 32z" {...p} /><path d="M44 9 Q50 4 56 9 V31 H44z" fill={shade(hc, 0.25)} stroke={INK} strokeWidth="2" /><path d="M16 36 Q18 29 26 29 H76 Q88 30 91 37 Q52 33 16 36z" fill={shade(hc, -0.12)} stroke={INK} strokeWidth={SW} /></g> // 일할 때만 쓰는 안전모 (옷장에는 없음)
-      case 'beanie': return <g><path d="M25 34 Q25 9 50 9 Q75 9 75 34z" {...p} /><path d="M24 29 h52 v8 q-26 3 -52 0z" fill={shade(hc, -0.15)} stroke={INK} strokeWidth={SW} /><circle cx="48" cy="8" r="5.5" {...p} /></g>
+      case 'cap': return <g><path d="M66 31 Q82 31 90 37 Q78 39 64 36z" fill={shade(hc, -0.15)} stroke={INK} strokeWidth={HW} /><path d="M24 34 Q24 11 50 11 Q74 11 76 33 Q50 28 24 34Z" {...p} /></g>
+      case 'helmet': return <g><path d="M24 32 Q24 8 50 8 Q76 8 76 32z" {...p} /><path d="M44 9 Q50 4 56 9 V31 H44z" fill={shade(hc, 0.25)} stroke={INK} strokeWidth="2" /><path d="M16 36 Q18 29 26 29 H76 Q88 30 91 37 Q52 33 16 36z" fill={shade(hc, -0.12)} stroke={INK} strokeWidth={HW} /></g> // 일할 때만 쓰는 안전모 (옷장에는 없음)
+      case 'beanie': return <g><path d="M25 34 Q25 9 50 9 Q75 9 75 34z" {...p} /><path d="M24 29 h52 v8 q-26 3 -52 0z" fill={shade(hc, -0.15)} stroke={INK} strokeWidth={HW} /><circle cx="48" cy="8" r="5.5" {...p} /></g>
       case 'bucket': return <g><path d="M30 30 Q32 12 50 12 Q68 12 70 30z" {...p} /><ellipse cx="50" cy="31" rx="33" ry="5" {...p} /></g>
       case 'ribbon': return <g {...p}><path d="M34 20 l-12 -8 v17z" /><path d="M34 20 l10 -9 v17z" /><circle cx="34" cy="20" r="4" /></g>
       case 'chef': return <g><path d="M31 30 v-5 q-9-2-7-10 q2-7 10-5 q2-8 16-8 q14 0 16 8 q8-2 10 5 q2 8-7 10 v5z" {...p} fill="#fff" /><rect x="30" y="26" width="40" height="9" rx="3" {...p} fill="#f2f2f2" /></g>
       case 'santa': return <g><path d="M25 32 Q28 8 52 8 Q40 10 20 30 L16 34z" {...p} fill="#D6342B" /><path d="M25 32 Q30 10 54 8 Q74 12 76 30z" {...p} fill="#D6342B" /><rect x="22" y="27" width="56" height="9" rx="4.5" {...p} fill="#fff" /><circle cx="16" cy="34" r="5.5" {...p} fill="#fff" /></g>
-      case 'police': return <g><path d="M64 33 Q80 33 86 38 L64 38z" fill="#1d2433" stroke={INK} strokeWidth={SW} /><path d="M24 32 Q22 12 50 11 Q78 12 76 32z" {...p} /><rect x="23" y="27" width="54" height="7" rx="3" fill="#1d2433" stroke={INK} strokeWidth="1.6" /><circle cx="66" cy="20" r="3.6" fill="#E8C060" stroke={INK} strokeWidth="1.2" /></g>
+      case 'police': return <g><path d="M64 33 Q80 33 86 38 L64 38z" fill="#1d2433" stroke={INK} strokeWidth={HW} /><path d="M24 32 Q22 12 50 11 Q78 12 76 32z" {...p} /><rect x="23" y="27" width="54" height="7" rx="3" fill="#1d2433" stroke={INK} strokeWidth="1.6" /><circle cx="66" cy="20" r="3.6" fill="#E8C060" stroke={INK} strokeWidth="1.2" /></g>
       // 학사모 (장면 전용): 머리를 덮는 모자 + 납작한 네모 판 + 노란 술
-      case 'grad': return <g><path d="M25 36 Q24 13 50 13 Q76 13 77 36 Q50 30 25 36Z" fill="#2A2238" stroke={INK} strokeWidth={SW} /><path d="M8 13 L50 2 L94 13 L50 24Z" fill="#2A2238" stroke={INK} strokeWidth={SW} strokeLinejoin="round" /><circle cx="50" cy="13" r="2.6" fill="#F2C230" stroke={INK} strokeWidth="1.2" /><path d="M50 13 L84 16 V34" stroke="#F2C230" strokeWidth="2.6" fill="none" /><path d="M81 33 h6 l-1 7 h-4z" fill="#F2C230" stroke={INK} strokeWidth="1" /></g>
-      case 'crown': return <path d="M30 28 l5 -18 l9 10 l6 -14 l6 14 l9 -10 l5 18z" fill="#E8C060" stroke={INK} strokeWidth={SW} />
+      case 'grad': return <g><path d="M25 36 Q24 13 50 13 Q76 13 77 36 Q50 30 25 36Z" fill="#2A2238" stroke={INK} strokeWidth={HW} /><path d="M8 13 L50 2 L94 13 L50 24Z" fill="#2A2238" stroke={INK} strokeWidth={HW} strokeLinejoin="round" /><circle cx="50" cy="13" r="2.6" fill="#F2C230" stroke={INK} strokeWidth="1.2" /><path d="M50 13 L84 16 V34" stroke="#F2C230" strokeWidth="2.6" fill="none" /><path d="M81 33 h6 l-1 7 h-4z" fill="#F2C230" stroke={INK} strokeWidth="1" /></g>
+      case 'crown': return <path d="M30 28 l5 -18 l9 10 l6 -14 l6 14 l9 -10 l5 18z" fill="#E8C060" stroke={INK} strokeWidth={HW} />
       default: return null
     }
   })()
@@ -364,12 +413,12 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
     <g>
       {behind}
       {/* 목 */}
-      <path d="M44 62 v10 q6 3 12 0 v-10z" fill={o.skin} stroke={INK} strokeWidth={SW} />
-      {hasAcc('scarf') && <g fill={accC('scarf')} stroke={INK} strokeWidth={SW}><path d="M40 64 Q52 72 62 64 L63 72 Q52 80 39 72Z" /><path d="M40 70 l-6 22 l7 2 l5 -21z" /></g>}
+      <path d="M44 62 v10 q6 3 12 0 v-10z" fill={o.skin} stroke={INK} strokeWidth={HW} />
+      {hasAcc('scarf') && <g fill={accC('scarf')} stroke={INK} strokeWidth={HW}><path d="M40 64 Q52 72 62 64 L63 72 Q52 80 39 72Z" /><path d="M40 70 l-6 22 l7 2 l5 -21z" /></g>}
       {/* 얼굴 (코가 앞으로 살짝) */}
-      <path d="M26 42 Q26 17 50 17 Q72 17 75 38 Q76 42 79 46 Q80 49 76 50 Q75 62 62 66 Q50 69 38 64 Q26 58 26 42Z" fill={o.skin} stroke={INK} strokeWidth={SW} />
+      <path d="M26 42 Q26 17 50 17 Q72 17 75 38 Q76 42 79 46 Q80 49 76 50 Q75 62 62 66 Q50 69 38 64 Q26 58 26 42Z" fill={o.skin} stroke={INK} strokeWidth={HW} />
       {/* 귀 */}
-      <ellipse cx="42" cy="47" rx="5" ry="6" fill={o.skin} stroke={INK} strokeWidth={SW} />
+      <ellipse cx="42" cy="47" rx="5" ry="6" fill={o.skin} stroke={INK} strokeWidth={HW} />
       <path d="M41 45 q2 2 0 4" stroke="rgba(42,33,24,0.35)" strokeWidth="1.5" fill="none" />
       {hasAcc('earrings') && <circle cx="42" cy="55" r="2.4" fill={accC('earrings')} stroke={INK} strokeWidth="1.2" />}
       {face}
@@ -379,9 +428,11 @@ function SideHead({ o, expr, extra, hasAcc, accC, wrinkle = 0 }: { o: Outfit; ex
       {hasAcc('glasses') && <g stroke={INK} strokeWidth="2" fill="rgba(255,255,255,0.25)"><circle cx="65" cy="47" r="7" /><path d="M58 46 L44 44" fill="none" /></g>}
       {hasAcc('sunglasses') && <g><path d="M57 42 h14 v5 q0 6 -7 6 q-7 0 -7 -6z" fill={INK} /><path d="M57 44 L44 43" stroke={INK} strokeWidth="2" /></g>}
       {hasAcc('mask') && <g><rect x="58" y="51" width="20" height="13" rx="5" fill={accC('mask')} stroke={INK} strokeWidth="1.6" /><path d="M58 55 Q50 52 44 50" stroke="#ddd" strokeWidth="1.4" fill="none" /></g>}
-      {hasAcc('headphones') && <g><path d="M38 44 Q34 12 54 12" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" /><path d="M38 44 Q34 12 54 12" fill="none" stroke={accC('headphones')} strokeWidth="3.6" strokeLinecap="round" /><rect x="36" y="39" width="12" height="16" rx="4" fill={accC('headphones')} stroke={INK} strokeWidth={SW} /></g>}
+      {hasAcc('headphones') && <g><path d="M38 44 Q34 12 54 12" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" /><path d="M38 44 Q34 12 54 12" fill="none" stroke={accC('headphones')} strokeWidth="3.6" strokeLinecap="round" /><rect x="36" y="39" width="12" height="16" rx="4" fill={accC('headphones')} stroke={INK} strokeWidth={HW} /></g>}
+      {/* 아기: 정수리 곱슬 한 가닥 + 쪽쪽이 (입을 벌리거나 울 때는 뺌) */}
+      {extra === 'baby' && [INK, o.hairColor].map((k, i) => <path key={i} d="M54 19 Q47 13 48.5 8 Q51 2.5 56.5 4 Q62 6.5 59.5 11 Q56.5 13.5 54.5 10" fill="none" stroke={k} strokeWidth={i ? 3 : 7} strokeLinecap="round" />)}
       {hat}
-      {extra === 'baby' && <g><circle cx="76" cy="57" r="4.5" fill="#F3A3C0" stroke={INK} strokeWidth="1.5" /><circle cx="77" cy="57" r="1.8" fill="#fff" /></g>}
+      {extra === 'baby' && expr === 'normal' && <g><ellipse cx="72" cy="58" rx="4" ry="6" fill="#F58FB4" stroke={INK} strokeWidth="2.2" /><circle cx="75" cy="58.5" r="2.2" fill="#fff" stroke={INK} strokeWidth="1.2" /></g>}
     </g>
   )
 }

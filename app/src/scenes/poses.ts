@@ -2,7 +2,7 @@
 import type { SidePose } from '../art/SideCharacter'
 import { walkPose, runPose, canePose } from '../art/sideMotion'
 import type { Cast } from './Stage'
-import { aged, stoopAdd } from '../art/Character'
+import { aged, ratioOf, stoopAdd } from '../art/Character'
 
 type L3 = [number, number, number]
 export const STAND: SidePose = { lean: 0, head: 0, armN: [6, 10], armF: [-4, 10], legN: [0, 0, 0], legF: [0, 0, 0] }
@@ -53,13 +53,12 @@ const rad = (d: number) => (d * Math.PI) / 180
 function frame(c: Cast, pose: SidePose) {
   const P = { lean: 0, head: 0, armN: [4, 8], armF: [-4, 8], legN: [0, 0], legF: [0, 0], bob: 0, ...pose }
   const footY = (l: readonly number[]) => TH_ * Math.cos(rad(l[0])) + SN_ * Math.cos(rad((l[1] ?? 0) - l[0]))
-  const bob = (P.bob ?? 0) + TH_ + SN_ - Math.max(footY(P.legN as number[]), footY(P.legF as number[]))
   const a = aged(c.outfit, c.age)
+  const [bx, by, hs] = ratioOf(a.extra)
+  const bob = (P.bob ?? 0) + by * (TH_ + SN_ - Math.max(footY(P.legN as number[]), footY(P.legF as number[])))
   // 61세부터 살짝 굽은 자세 (SideCharacter와 같게)
   { const st = stoopAdd(a.stoop, P.lean ?? 0); P.lean = (P.lean ?? 0) + st; P.head = (P.head ?? 0) - st * 0.5 }
-  const kid = a.extra === 'baby' || a.extra === 'kinder'
-  const [bx, by, hs] = a.extra === 'baby' ? [1.24, 0.5, 1.4] : kid ? [1.1, 0.66, 1.22] : [1, 1, 1]
-  return { P, bob, s: a.scale, bx, by, hs, kid }
+  return { P, bob, s: a.scale, bx, by, hs }
 }
 /** 몸 그림 좌표(100×200) → 장면 좌표 (발 가운데 x, y 기준) */
 function toWorld(px: number, py: number, f: ReturnType<typeof frame>, x: number, y: number, flip: boolean, size: number): [number, number] {
@@ -77,7 +76,7 @@ export function handAt(c: Cast, pose: SidePose, x: number, y: number, flip = fal
   const sx = HP[0] + Math.sin(rad(lean)) * (HP[1] - SH[1]), sy = HP[1] - Math.cos(rad(lean)) * (HP[1] - SH[1])
   const k = reachK(arm[0])
   let hx = sx + Math.sin(s) * UP_ * k + Math.sin(e) * (FO_ * k + 2), hy = sy + Math.cos(s) * UP_ * k + Math.cos(e) * (FO_ * k + 2)
-  if (f.kid) { hx = 50 + (hx - 50) * f.bx; hy = 188 + (hy - 188) * f.by }
+  hx = 50 + (hx - 50) * f.bx; hy = 188 + (hy - 188) * f.by
   return toWorld(hx, hy, f, x, y, flip, size)
 }
 /** 입 위치 (옆모습) */
@@ -85,20 +84,18 @@ export function mouthAt(c: Cast, pose: SidePose, x: number, y: number, flip = fa
   const f = frame(c, pose)
   const rot = (p: [number, number], a: number, o: [number, number]): [number, number] => { const dx = p[0] - o[0], dy = p[1] - o[1]; return [o[0] + dx * Math.cos(rad(a)) - dy * Math.sin(rad(a)), o[1] + dx * Math.sin(rad(a)) + dy * Math.cos(rad(a))] }
   let p = rot([69, 58], f.P.head ?? 0, [50, 70])
-  const neckY = f.kid ? 188 - 116 * f.by : 72
-  if (f.kid) p = [50 + (p[0] - 50) * f.hs, neckY + (p[1] - 72) * f.hs]
-  const hipY = f.kid ? 188 - (188 - HP[1]) * f.by : HP[1]
+  const neckY = 188 - 116 * f.by
+  p = [50 + (p[0] - 50) * f.hs, neckY + (p[1] - 72) * f.hs]
+  const hipY = 188 - (188 - HP[1]) * f.by
   p = rot(p, f.P.lean ?? 0, [50, hipY])
   return toWorld(p[0], p[1], f, x, y, flip, size)
 }
 /** 앞모습(FrontActor) 손 위치: side = 화면 왼쪽 손 'l' / 오른쪽 'r', arms = 'down' | 'out' | 'up' */
 export function frontHandAt(c: Cast, x: number, y: number, side: 'l' | 'r', arms: 'down' | 'out' | 'up' = 'down', size = 60): [number, number] {
   const a = aged(c.outfit, c.age)
-  const kid = a.extra === 'baby' || a.extra === 'kinder'
-  const [bx, by] = a.extra === 'baby' ? [1.24, 0.5] : kid ? [1.1, 0.66] : [1, 1]
+  const [bx, by] = ratioOf(a.extra)
   const H = { down: [[25, 114], [75, 114]], out: [[10, 79], [90, 79]], up: [[14, 23], [86, 23]] }[arms][side === 'l' ? 0 : 1]
-  let [px, py] = H
-  if (kid) { px = 50 + (px - 50) * bx; py = 188 + (py - 188) * by }
+  const px = 50 + (H[0] - 50) * bx, py = 188 + (H[1] - 188) * by
   const X = 50 - 50 * a.scale + a.scale * px, Y = 200 - 200 * a.scale + a.scale * py
   return [x - size / 2 + (X * size) / 100, y - size * 1.88 + (Y * size) / 100]
 }
@@ -123,21 +120,13 @@ function aimArmRaw(c: Cast, pose: SidePose, x: number, y: number, flip: boolean,
   for (let sh = s0 - 10; sh <= s0 + 10; sh += 2) for (let el = Math.max(0, e0 - 10); el <= e0 + 10; el += 2) { const d = cost(sh, el); if (d < bd) { bd = d; bs = sh; be = el } }
   return tryP(bs, be)
 }
-/** 아이(유치원)는 다리가 세로로 줄어 있어 다리를 앞으로 뻗고 앉으면 몸이 너무 내려감 → 그만큼 올릴 px (침대·바닥에 다리 뻗고 앉기) */
-export function kidSitFix(c: Cast, pose: SidePose, size = 62) {
-  const f = frame(c, pose)
-  if (!f.kid) return 0
-  const footY = (l: readonly number[]) => TH_ * Math.cos(rad(l[0])) + SN_ * Math.cos(rad((l[1] ?? 0) - l[0]))
-  const drop = TH_ + SN_ - Math.max(footY(f.P.legN as number[]), footY(f.P.legF as number[]))
-  return (drop * (1 - f.by) * f.s * size) / 100
-}
 /** 몸(상체) 그림 좌표(100×200, 숙이기 전) → 장면 좌표. 배(64,104)·가슴(60,88)·어깨(50,79) 위치에 물건을 붙일 때 */
 export function bodyAt(c: Cast, pose: SidePose, px: number, py: number, x: number, y: number, flip = false, size = 62): [number, number] {
   const f = frame(c, pose)
   const l = rad(f.P.lean ?? 0)
   const dx = px - HP[0], dy = py - HP[1]
   let bx = HP[0] + dx * Math.cos(l) - dy * Math.sin(l), by = HP[1] + dx * Math.sin(l) + dy * Math.cos(l)
-  if (f.kid) { bx = 50 + (bx - 50) * f.bx; by = 188 + (by - 188) * f.by }
+  { bx = 50 + (bx - 50) * f.bx; by = 188 + (by - 188) * f.by }
   return toWorld(bx, by, f, x, y, flip, size)
 }
 
@@ -146,9 +135,9 @@ export function earAt(c: Cast, pose: SidePose, x: number, y: number, flip = fals
   const f = frame(c, pose)
   const rot = (p: [number, number], a: number, o: [number, number]): [number, number] => { const dx = p[0] - o[0], dy = p[1] - o[1]; return [o[0] + dx * Math.cos(rad(a)) - dy * Math.sin(rad(a)), o[1] + dx * Math.sin(rad(a)) + dy * Math.cos(rad(a))] }
   let p = rot([49, 52], f.P.head ?? 0, [50, 70])
-  const neckY = f.kid ? 188 - 116 * f.by : 72
-  if (f.kid) p = [50 + (p[0] - 50) * f.hs, neckY + (p[1] - 72) * f.hs]
-  const hipY = f.kid ? 188 - (188 - HP[1]) * f.by : HP[1]
+  const neckY = 188 - 116 * f.by
+  p = [50 + (p[0] - 50) * f.hs, neckY + (p[1] - 72) * f.hs]
+  const hipY = 188 - (188 - HP[1]) * f.by
   p = rot(p, f.P.lean ?? 0, [50, hipY])
   return toWorld(p[0], p[1], f, x, y, flip, size)
 }

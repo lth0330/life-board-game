@@ -3,7 +3,7 @@ import { MINI_NAMES } from '../engine/game'
 import { sfx } from '../sound'
 import { EventArt, Landmark } from '../art/More'
 import type { MiniState } from '../engine/types'
-import { Character, type Pose } from '../art/Character'
+import { Character, eyeLine, type Pose } from '../art/Character'
 import { DEFAULT_OUTFIT, type Outfit } from '../engine/outfit'
 import { Cup, DieFace, MiniIcon, PlayingCard } from '../art/MiniArt'
 import type { MiniView } from './miniView'
@@ -908,6 +908,7 @@ function melonShouts(x: number, target: number, level: number, liar: number): Sh
   })
 }
 function Melon({ level, outfit, age, onDone, report }: { level: number; outfit: Outfit; age?: number; onDone: Done; report?: Report }) {
+  const eye = eyeLine(outfit, age)
   const target = useMemo(() => 12 + rand(77), [])
   const liar = useMemo(() => rand(3), [])
   const [x, setX] = useState(() => (target > 50 ? 4 : 96))
@@ -940,7 +941,7 @@ function Melon({ level, outfit, age, onDone, report }: { level: number; outfit: 
       <div className="melon-field">
         {/* 수박은 내리친 뒤에야 보임 (눈을 가렸으니까) */}
         {hit !== null && <span className={`melon${d <= 9 ? ' broken' : ''}`} style={{ left: `${6 + target * 0.88}%` }} aria-hidden="true"><MiniIcon name="watermelon" size={40} /></span>}
-        <span className={`blind${hit !== null ? ' swing' : ''}`} style={{ left: `${6 + x * 0.88}%` }} aria-hidden="true"><Character outfit={outfit} age={age} pose="up" size={46} /><i className="band" /></span>
+        <span className={`blind${hit !== null ? ' swing' : ''}`} style={{ left: `${6 + x * 0.88}%` }} aria-hidden="true"><Character outfit={outfit} age={age} pose="up" size={46} /><i className="band" style={{ top: `${eye.top}%`, left: `${eye.side}%`, right: `${eye.side}%` }} /></span>
       </div>
       <div className="mini-big jua">{hit !== null ? (d <= 3 ? '쩍! 반으로!' : d <= 9 ? '퍽! 깨졌다' : '헛스윙…') : `${left}초`}</div>
       <div className="melon-btns">

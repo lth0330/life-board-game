@@ -358,7 +358,7 @@ export function PeopleSheet({ s, onClose, nav }: { s: GameState; onClose: () => 
           return (
             <div key={p.id} className="person" style={{ borderColor: p.color }}>
               <div className="person-head">
-                <span className="person-face" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={24} /></span>
+                <span className="person-face" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={26} crop="head" /></span>
                 <b className="jua">{p.name}</b><TeamBadge team={p.team} />
                 <span className="muted">{p.human ? '사람' : 'AI'}</span>
                 <span className="fortune">{fortuneName(p.fortune)}</span>
@@ -392,7 +392,7 @@ export function StageSummary({ s, onClose }: { s: GameState; onClose: () => void
               <div key={p.id} className="person" style={{ borderColor: p.color }}>
                 <div className="person-head">
                   <b className="jua rank">{['🥇', '🥈', '🥉'][i] ?? ''}{i + 1}위</b>
-                  <span className="person-face" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={24} age={ageOf(s, p)} /></span>
+                  <span className="person-face" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={26} age={ageOf(s, p)} crop="head" /></span>
                   <b className="jua">{p.name}</b><TeamBadge team={p.team} />
                   <b className="jua total">{sc.total}점</b>
                 </div>
@@ -456,7 +456,7 @@ export function GameOver({ s, onMenu, onNew, extra }: { s: GameState; onMenu: ()
             <div key={p.id} className="person" style={{ borderColor: p.color }}>
               <div className="person-head">
                 <b className="jua rank">{['🥇', '🥈', '🥉'][i] ?? ''}{i + 1}위</b>
-                <span className="person-face" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={24} /></span>
+                <span className="person-face" style={{ borderColor: p.color }}><Character outfit={p.outfit} size={26} crop="head" /></span>
                 <b className="jua">{p.name}</b><TeamBadge team={p.team} />
                 <span className="muted">{p.human ? '사람' : 'AI'}</span>
                 <b className="jua total">{sc.total}점</b>

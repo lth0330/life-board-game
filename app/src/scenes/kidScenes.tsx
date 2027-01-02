@@ -11,7 +11,7 @@ import { Bang, Bubble, Sparkle } from './Fx'
 import { Exclaim } from './Fx2'
 import { Zzz } from './Fx3'
 import { INK, ease, keys, pick, poseAt, seg } from './kit'
-import { aimArm, bodyAt, kidSitFix, BOW, CHEER, CLAP, frontHandAt, gaitOf, handAt, mouthAt, SIT_LEGS, sitLift, STAND } from './poses'
+import { aimArm, bodyAt, BOW, CHEER, CLAP, frontHandAt, gaitOf, handAt, mouthAt, SIT_LEGS, sitLift, STAND } from './poses'
 import { atHome, pal, parentOf } from './people'
 import { DEFAULT_OUTFIT } from '../engine/outfit'
 import type { SidePose } from '../art/SideCharacter'
@@ -151,7 +151,7 @@ export const toothCoin: SceneDef = {
     const sitHipX = BX0 + 26
     const sitBase: SidePose = { head: -6, legN: [90, 0, 0], legF: [88, 0, 0], armF: [40, 60] }
     const sitPose = poseAt(t, [[SIT, { ...sitBase, lean: -34, armN: [60, 70] }], [SIT + 0.35, { ...sitBase, lean: -4, armN: [60, 70] }], [SHOW, { ...sitBase, lean: -4, armN: [118, 30] }]])
-    const sitY = MT + 3 - kidSitFix(me, sitBase)
+    const sitY = MT + 3
     const expr = pick<Expr>(t, [[NIGHT, 'happy'], [SLEEP, 'sleep'], [MORNING + 0.2, 'normal'], [TAKE, 'surprised'], [SHOW, 'happy']])
     const pillowLift = armUp ? 4 : 0
     const holdTooth = t < TUCK

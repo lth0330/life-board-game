@@ -68,31 +68,30 @@ const ROOFS = ['#B5452F', '#2C5E8A', '#7A5232', '#3F8A4F', '#8A4FA8']
 const TILT = 68 // 12-11 사용자: 하늘에서 내려다보는 느낌 대신 땅에서 앞을 보는 느낌 (62 → 68)
 const LANE = 250
 // 넓은 화면의 카메라. zoom 당기는 배율, top 판을 내리는 정도(vh), back 내 칸을 카메라에서 떼는 거리(판 px), bldW 배경 건물 너비
-// 12-31 사용자: 너무 멀다 → 가까이(2.8.16) → 하늘 쪽 건물과 먼 칸이 안 보임 → 조금 물리고 땅을 더 멀리까지. 낮은 화면(노트북)은 덜 당김
+// 12-31 사용자: 너무 멀다 → 가까이(2.8.16) → 하늘 쪽 건물과 먼 칸이 안 보임 → 조금 물리고 땅을 더 멀리까지 (2.8.17) → 1-2 양옆이 넓음 → 다시 가까이. 낮은 화면(노트북)은 덜 당김
 const HORIZON = 450 // 폰이 아닐 때 땅이 끝나는 판 위 자리 (back만큼 더 멀어짐)
-const TOWN_HORIZON = 0 // 동네 화면은 땅이 더 멀리까지
+const TOWN_HORIZON = 100 // 동네 화면은 땅이 더 멀리까지
 const FAR_VIEW = { zoom: 0, top: 0, back: 0, bldW: 190 } // 폰·세로 태블릿: 예전 그대로 (zoom 0 = App.css 값)
 function camView() {
   const w = window.innerWidth, h = window.innerHeight
   if (w < 900 || w < h * 1.15) return FAR_VIEW
   const k = Math.max(-0.35, Math.min(1, (h - 768) / 432)) // 768 → 0, 1200 → 1
-  return { zoom: 1.2 + 0.55 * k, top: 22 - 15 * k, back: Math.round(190 + 140 * k), bldW: 215 }
+  return { zoom: 1.38 + 0.62 * k, top: 19 - 16 * k, back: Math.round(190 + 160 * k), bldW: 235 }
 }
 // 길이 많이 휘어서 내 칸이 옆으로 치우치지 않게 카메라가 조금 따라감 (예전 폭 150만큼만 치우치게)
 const camSway = (d: number) => Math.round(swayOf(d) * (1 - 150 / SWAY))
 // 동네 (12-31 사용자: 길 하나만 덩그러니 있고 건물이 뜬금없이 놓임): 몇 칸마다 옆 골목이 갈라지고, 골목 뒤로 건물이 줄지어 섬.
-// 골목 하나가 한 구역이고 어울리는 가게끼리 모음. 넓은 화면·계절 없는 판만 (폰은 길 그림 메모리 때문에 예전 배치)
+// 골목 하나가 한 구역이고 어울리는 가게끼리 6채씩, 세 구역이 지나야 같은 건물이 다시 나옴 (1-2 사용자: 중복이 많음 → 윤곽이 다른 건물 12개 더함). 넓은 화면·계절 없는 판만 (폰은 길 그림 메모리 때문에 예전 배치)
 const LANE_GAP = 5 // 골목 사이 칸 수
 const LANE_LEN = 2700 // 골목 길이
 const LANE_W = { walk: 200, edge: 116, road: 104, prop: 82 } // 보도·연석·찻길 폭, 가로수 자리
 const ZONES: Record<string, string[][]> = {
-  child: [['villa', 'b:park', 'family', 'dental'], ['kinder', 'stationery', 'books', 'b:library', 'bakery'], ['candy', 'toy', 'icecream', 'cinema', 'pizza']],
-  student: [['academy', 'books', 'stationery', 'b:library', 'pcroom'], ['snackbar', 'burger', 'convenience', 'icecream', 'cinema', 'pizza'], ['family', 'villa', 'apt', 'bakery']],
-  young: [['cafe', 'clothes', 'salon', 'flower', 'cinema'], ['office', 'bank', 'tower', 'post'], ['villa', 'convenience', 'b:apartment', 'laundry', 'burger']],
-  middle: [['apt', 'mart', 'laundry', 'family', 'academy'], ['police', 'post', 'fire', 'pharmacy', 'dental'], ['office', 'cafe', 'bank', 'tower']],
-  old: [['market', 'ricecake', 'herbal', 'teahouse', 'flower'], ['pharmacy', 'b:hospital', 'bathhouse', 'post', 'bakery'], ['villa', 'b:park', 'laundry', 'family']],
+  child: [['modernhouse', 'b:park', 'kinder', 'dental', 'hanok', 'family'], ['observatory', 'b:library', 'stationery', 'container', 'villa', 'bakery'], ['tentmarket', 'candy', 'cinema', 'foodtruck', 'toy', 'icecream']],
+  student: [['academy', 'books', 'observatory', 'pcroom', 'rowhouse', 'stationery'], ['foodtruck', 'burger', 'warehouse', 'cinema', 'convenience', 'snackbar'], ['clocktower', 'family', 'greenhouse', 'container', 'apt', 'bakery']],
+  young: [['greenhouse', 'rowhouse', 'clothes', 'warehouse', 'salon', 'flower'], ['glasstower', 'bank', 'office', 'foodtruck', 'container', 'clocktower'], ['modernhouse', 'gasstation', 'convenience', 'b:apartment', 'cinema', 'laundry']],
+  middle: [['modernhouse', 'mart', 'gasstation', 'family', 'laundry', 'rowhouse'], ['clocktower', 'fire', 'greenhouse', 'pharmacy', 'police', 'post'], ['glasstower', 'cafe', 'warehouse', 'office', 'bank', 'tower']],
+  old: [['hanok', 'market', 'tentmarket', 'teahouse', 'flower', 'ricecake'], ['pharmacy', 'clocktower', 'greenhouse', 'bathhouse', 'b:hospital', 'herbal'], ['rowhouse', 'b:park', 'villa', 'modernhouse', 'laundry', 'bakery']],
 }
-const HOMES = ['villa', 'apt', 'b:apartment', 'b:park'] // 앞마당이 잔디인 곳
 // 도시 판 거리 (12-05 정리: 여기저기 흩어져 있던 숫자를 한곳에). 단위 px, 칸·찻길 가운데에서 길과 직각으로 잰 거리
 // 연석·보도 폭은 App.css .road-edge(150 → 반 75)·.road-walk(276 → 반 138)와 같이 맞출 것
 const CITY = {
@@ -141,7 +140,11 @@ const TREES: Record<string, string[]> = {
   middle: ['maple', 'streettree', 'ginkgo', 'pine'], old: ['pine', 'ginkgo', 'maple', 'streettree'],
 }
 const bgRatio = (k: string) => (k.startsWith('b:') ? B_H[k.slice(2)] : STREET_H[k])
-const STREET_H: Record<string, number> = { bakery: 1.01, mart: 0.66, cafe: 1.02, apt: 1.62, flower: 1.16, office: 1.34, clothes: 0.99, villa: 1.41,
+const SLIM: Record<string, number> = { clocktower: 0.5, glasstower: 0.56 } // 가늘고 높은 건물은 너비를 줄임
+const STREET_H: Record<string, number> = {
+  // 1-2 윤곽이 다른 건물 (동네 화면에만)
+  hanok: 0.66, greenhouse: 0.83, rowhouse: 0.98, clocktower: 2.88, observatory: 1.09, warehouse: 0.71, tentmarket: 0.71, foodtruck: 0.57, glasstower: 2.68, modernhouse: 0.91, container: 0.93, gasstation: 0.73,
+  bakery: 1.01, mart: 0.66, cafe: 1.02, apt: 1.62, flower: 1.16, office: 1.34, clothes: 0.99, villa: 1.41,
   bank: 0.92, post: 0.94, pharmacy: 1.0, books: 0.97, pizza: 0.97, laundry: 0.99, salon: 0.99, icecream: 0.97, police: 0.88, fire: 0.91, cinema: 0.92, tower: 1.16,
   // 12-27 나이대별 건물
   kinder: 0.93, toy: 0.99, candy: 1.26, stationery: 0.81, snackbar: 1.0, academy: 1.04, pcroom: 0.93, convenience: 0.91, burger: 1.05, dental: 1.1,
@@ -248,9 +251,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   // 동네 화면은 건물이 한 줄로 서 있어 같이 사라지면 휑함 → 화면 아래로 다 나간 뒤에 (-1)
   const town = !theme && wideView && view.zoom > 0
   const exitD = bottomP !== null ? (tileY(st.tiles[0]) + st.tiles[0].d * 150 + 100 - view.back - bottomP) / 150 : -1
-  const fadeLine = camD + exitD + (town ? -1 : 0.35), goneLine = fadeLine - 2.5
+  const fadeLine = camD + exitD + (town ? -1.7 : 0.35), goneLine = fadeLine - 2.5
   const horizon = town ? TOWN_HORIZON : HORIZON
-  const farD = wideView && !town ? 7.2 : 11 // 몇 칸 앞까지 그릴지
+  const farD = wideView ? (town ? 10 : 7.2) : 11 // 몇 칸 앞까지 그릴지
   const visible = (t: Tile) => t.d >= Math.min(camD - 2.5, goneLine) - slack && t.d <= fd + panD + farD + slack
   // 12-11 사용자: 폰에서 캐릭터가 한 칸 갈 때마다 길이 깜빡임 → 길 그림(큰 그림 한 장)이 칸마다 크기가 바뀌어 통째로 다시 그려졌음.
   // 걷는 동안은 출발 칸 ~ 도착 칸을 한 번에 그려 두고 크기를 고정 (도착하면 다시 맞춤). 끌 때처럼
@@ -317,7 +320,8 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       }
     }
   }
-  const lots: ReactElement[] = [] // 건물 터
+  // 땅 (1-2 사용자: 벽돌 위에 검은 줄 두른 네모 터가 떠 보임 → 땅 전체를 잔디로, 건물 앞은 보도와 이어진 포장)
+  const lots: ReactElement[] = [], pads: ReactElement[] = [] // 길 밑에 까는 것(잔디 얼룩·꽃·포장 가장자리), 길 위에 까는 포장
   let roadBox: [number, number, number, number] | null = null
   if (roads.length) {
     const xs = roads.flatMap((r) => r.pts.map((q) => q[0])), ys = roads.flatMap((r) => r.pts.map((q) => q[1]))
@@ -388,7 +392,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     const ct = theme ? [] : st.tiles.filter((t) => t.road === 'country')
     const grassFile = artFile('ground')
     let grass: { src: string; edge: string; side: number } | null = null
-    if (ct.length && grassFile && ct.some(roadVisible)) {
+    if (!town && ct.length && grassFile && ct.some(roadVisible)) { // 동네 화면은 땅 전체가 잔디
       const sd = Math.sign(ct[0].lane) || 1
       grass = { src: grassFile, side: sd, edge: ct.map((t) => `${C(t)[0] - sd * 170},${C(t)[1]}`).join(' ') }
     }
@@ -470,8 +474,36 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   }
   // 12-11 사용자: 칸을 옮기면 지나간 건물·나무·신호등이 순식간에 사라짐 → 카메라 앞 1.5칸까지는 그대로 두고 .fading(서서히 투명)으로
   let fadeNow = false
+  // 건물 앞마당: 건물 밑에서 가까운 보도까지 이어진 포장 (보도 테두리를 덮어서 끊기지 않게)
+  const walkIn = (x: number, y: number, dx: number, dy: number, max: number): number | null => {
+    for (let n = 0; n <= max; n += 6) { const v = mainDist(x + dx * n, y + dy * n); if (v <= CITY.walkTo - 1) return n }
+    return null
+  }
+  const mainDist = (x: number, y: number) => {
+    let m = Infinity
+    roadSegs.forEach(([x1, y1, x2, y2], n) => {
+      const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / L)) : 0
+      m = Math.min(m, Math.hypot(x1 + dx * u - x, y1 + dy * u - y) + (n >= mainSegs ? CITY.walkTo - LANE_W.walk / 2 : 0))
+    })
+    return m
+  }
+  const pad = (key: string, bx: number, by: number, w: number, side: number) => {
+    const hw = w / 2 + 6, T = by - 70, B = by + 42
+    let d = ''
+    const down = [-hw, -hw / 2, 0, hw / 2, hw].map((o) => walkIn(bx + o, B, 0, 1, 150))
+    const sideN = [T + 20, (T + B) / 2, B].map((y) => walkIn(bx - side * hw, y, -side, 0, 120))
+    if (down.every((n) => n !== null)) d = `M${bx - hw + 26} ${T}H${bx + hw - 26}Q${bx + hw} ${T} ${bx + hw} ${T + 26}` + [4, 3, 2, 1, 0].map((n) => `L${bx - hw + (n * hw) / 2} ${B + down[n]! + 3}`).join('') + `V${T + 26}Q${bx - hw} ${T} ${bx - hw + 26} ${T}Z`
+    else {
+      const o = bx + side * hw
+      d = `M${o - side * 26} ${T}Q${o} ${T} ${o} ${T + 26}V${B - 26}Q${o} ${B} ${o - side * 26} ${B}`
+      d += sideN.every((n) => n !== null) ? [2, 1, 0].map((n) => `L${bx - side * (hw + sideN[n]! + 3)} ${[T + 20, (T + B) / 2, B][n]}`).join('') + `L${bx - side * (hw + sideN[0]! + 3)} ${T}Z`
+        : `H${bx - side * (hw - 26)}Q${bx - side * hw} ${B} ${bx - side * hw} ${B - 26}V${T + 26}Q${bx - side * hw} ${T} ${bx - side * (hw - 26)} ${T}Z`
+    }
+    lots.push(<path key={`e${key}`} d={d} className="pad-edge" />)
+    pads.push(<path key={key} d={d} className="pad" />)
+  }
   const bgBld = (key: string, kind: string, bx: number, by: number, flip: boolean): boolean => {
-    const file = bgFile(kind), w = view.bldW, h = w * (bgRatio(kind) ?? 1)
+    const file = bgFile(kind), w = view.bldW * (SLIM[kind] ?? 1), h = w * (bgRatio(kind) ?? 1)
     // 12-14 사용자: 학생 단계 갈림길에서 건물이 인도까지 들어옴 → 서 있는 그림은 밑변 뒤쪽(화면 위쪽) 땅도 덮음.
     // 옆으로 퍼지는 갈래 길은 건물 바로 뒤를 지나가서 밑변만 재면 괜찮다고 나왔음 → 밑변과 그 뒤 60·120까지 재기
     if (!file || ![0, 60, 120].every((b) => [-w / 2, 0, w / 2].every((o) => roadDist(bx + o, by - b) > CITY.bldClear))) return false
@@ -480,7 +512,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     placed.push([bx, by])
     // 휘는 길에선 건물이 칸보다 앞·뒤에 서서, 칸 위치로 재면 화면 한가운데서 흐려졌음 → 건물 밑동이 실제로 선 자리로 (12-31)
     const standD = (tileY(st.tiles[0]) + 60 - by) / 150 + st.tiles[0].d
-    if (town && standD >= fadeLine) lots.push(<rect key={key} x={bx - w / 2 - 20} y={by - 120} width={w + 40} height={176} rx={14} className={`lot${HOMES.includes(kind) ? ' green' : ''}`} />)
+    if (town && standD >= fadeLine - 1) pad(key, bx, by, w, flip ? -1 : 1)
     items.push(<div key={key} className={`bld street-bld${standD < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: bx - w / 2, top: by - h + 30, width: w, height: h }}><img src={file} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block', transform: flip ? 'scaleX(-1)' : undefined }} /></div>)
     return true
   }
@@ -494,7 +526,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     if (ld > fd + panD + farD + slack) continue
     const road = st.tiles.find((x) => Math.sign(x.lane) === l.side && Math.abs(x.d - ld - 1.5) < 1.6)?.road
     const Z = ZONES[st.id] ?? ZONES.young
-    const shops = ((road && ROAD_BG[road]) || [...new Set([...pick(Z, l.n), ...pick(Z, l.n + 1), ...pick(Z, l.n + 2)])]).filter((k) => bgFile(k)) // 그 구역 가게 먼저, 모자라면 이웃 구역 가게
+    const shops = ((road && ROAD_BG[road]) || [...pick(Z, l.n), ...pick(Z, l.n + 1), ...pick(Z, l.n + 2)]).filter((k) => bgFile(k)) // 그 구역 가게 먼저, 모자라면 이웃 구역 가게
     const right = l.side > 0 ? 1 : 0
     for (let r = 0, back = 152; back <= l.room - 265; r++, back += 268) {
       const y = l.y - back
@@ -502,7 +534,17 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const near = roadSegs.slice(0, mainSegs).filter((q) => Math.min(q[1], q[3]) < y + 40 && Math.max(q[1], q[3]) > y - 160).flatMap((q) => [q[0], q[2]])
       let x = (near.length ? (right ? Math.max : Math.min)(...near) : l.x0) + l.side * (CITY.bldClear + view.bldW / 2 + 6)
       if (st.tiles.some((q) => q.point && (q.d % 2 ? 1 : -1) === l.side && y - yAt(q) - 60 > -130 && y - yAt(q) - 60 < 240)) x += l.side * 270 // 들르는 건물 바깥쪽부터 (바로 앞에 서서 이름판을 가리지도 않게)
-      for (let k = 0; k < 4; k++) bgBld(`l${r}-${l.n}${l.side}${k}`, pick(shops, k * 2 + [0, 5, 3][r % 3] + (r % 2 ? 1 - right : right)), x + l.side * k * (view.bldW + 40), y, l.side < 0)
+      // 길가 건물만 세우고 (앞줄 둘, 뒷줄 하나) 그 바깥은 잔디와 나무 (1-2 사용자: 쓸데없는 건물이 너무 많이 보임)
+      const own = r === 0 ? 2 : 1, step = view.bldW + 40, first = (road && ROAD_BG[road] ? l.n * 2 : 0) + (r > 1 ? 8 : 0) + right
+      for (let k = 0; k < own; k++) bgBld(`l${r}-${l.n}${l.side}${k}`, pick(shops, first + (k ? 4 : r * 2)), x + l.side * k * step, y, l.side < 0)
+      for (let k = own; k < 3; k++) for (const q of [0, 1]) {
+        const kind = pick(trees, l.n + k + q + r), [w, h] = decorSize(kind), c = 0.62 + ((k + q + r) % 3) * 0.05
+        const j1 = mix(l.n, r, k * 2 + q, right) % 100, j2 = mix(k, l.n, q + 7, r * 3 + right) % 100
+        if (j1 % 4 === 0) continue // 듬성듬성
+        const tx = x + l.side * k * step + (q ? 55 : -60) + (j1 - 50) * 0.7, ty = y + (q ? -45 : 10) + (j2 - 50) * 0.5 - 10
+        if (roadDist(tx, ty) < 130) continue
+        items.push(<div key={`gv${r}-${l.n}${l.side}${k}${q}`} className={`far-decor street${(tileY(st.tiles[0]) + 60 - ty) / 150 + st.tiles[0].d < fadeLine ? ' fading' : ''}`} style={{ ...stand, left: tx - (w * c) / 2, top: ty - h * c, width: w * c, height: h * c, clipPath: 'inset(-5% -40% 9% -40%)', translate: `0 ${h * c * 0.09}px` /* 화분을 가리고 잔디에 바로 심음 */ }}><GroundDecor kind={kind} theme={theme} /></div>)
+      }
     }
     // 골목 앞쪽 보도의 가로수와 가로등
     if (ld < goneLine) continue
@@ -734,6 +776,7 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const side = t.d % 2 ? 1 : -1
       const left = clearLeft(decorX(t, side, ...CITY.point), 260, yAt(t) + 60, side)
       const pname = POINT_LOOK[t.point].label
+      if (town && left !== null && !bldGone) pad(`pl${i}`, left + 130, yAt(t) + 50, 250, side)
       if (left !== null && !bldGone) items.push(
         <div key={`p${i}`} className={bldCls} style={{ ...stand, left, top: yAt(t) - 260, width: 260, height: 320 }}>
           <Building name={pname} theme={theme} flip={side < 0} />
@@ -789,6 +832,21 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
     }
   })
 
+  // 잔디: 옅은 색 얼룩과 들꽃 무리 (자리는 칸 번호로 정해져서 걸어도 안 바뀜)
+  if (town) {
+    const y0 = tileY(st.tiles[0]) + 60, d0 = st.tiles[0].d, deco: ReactElement[] = []
+    for (let n = Math.floor(Math.max(fadeLine - 1, d0 - 3)); n < fd + farD; n++) for (let k = -7; k <= 7; k++) {
+      const h1 = mix(n + 50, k + 20, 3) % 100, h2 = mix(k + 31, n + 70, 11) % 100
+      const gx = tileX({ d: n, lane: 0 } as Tile, zig) + 60 + k * 190 + (h1 - 50) * 1.5, gy = y0 - (n - d0) * 150 + (h2 - 50) * 1.2
+      if (h1 < 45) deco.push(<ellipse key={`sh${n}_${k}`} cx={gx} cy={gy} rx={90 + h2} ry={45 + h1 / 2} fill={h2 % 2 ? '#8DBB55' : '#D6EBA0'} opacity={0.28} />)
+      if (h2 > 62 && mainDist(gx, gy) > CITY.walkTo + 45 && !placed.some(([x, y]) => Math.abs(x - gx) < 190 && gy > y - 190 && gy < y + 100)) for (let q = 0; q < 5; q++) {
+        const fx = gx + [-30, -6, 20, 34, -16][q], fy = gy + [4, -18, -8, 16, 24][q]
+        deco.push(<g key={`fl${n}_${k}_${q}`}><ellipse cx={fx} cy={fy + 5} rx={9} ry={9} fill="#7FB04A" /><ellipse cx={fx} cy={fy} rx={7} ry={9} fill={[['#FF9DBB', '#FFFFFF'], ['#FFD95C', '#FFFFFF'], ['#C9A6F2', '#FFFFFF']][h1 % 3][q % 2]} /><ellipse cx={fx} cy={fy} rx={2.4} ry={3} fill="#F2A33A" /></g>)
+      }
+    }
+    lots.unshift(...deco)
+  }
+  if (pads.length && roadBox) { const [x, y, w, h] = roadBox; ground.push(<svg key="pads" className="road-net" style={{ left: x, top: y }} width={w} height={h} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true">{pads}</svg>) }
   if (lots.length && roadBox) {
     const [x, y, w, h] = roadBox
     ground.unshift(<svg key="lots" className="road-net" style={{ left: x, top: y }} width={w} height={h} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true">{lots}</svg>)
@@ -805,14 +863,14 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
       const dx = (k - (ps.length - 1) / 2) * 60
       const me = p.id === focus.id
       const age = ageOf(s, p)
-      const drop = Math.round((1 - heightOf(age) * (age <= 2 ? 0.78 : 1)) * 150) // 키가 작으면 이름표·말풍선도 내려옴 (아기는 납작하게 그림)
+      const drop = Math.round((1 - heightOf(age) * (age < 4 ? 0.82 : 1)) * 150) // 키가 작으면 이름표·말풍선도 내려옴 (아기는 앉아 있어 더 낮음)
       const row = -(k % 2) * 34 + drop
       // 이름표: 같은 칸이면 두 줄로 번갈아 (옆 사람과 안 겹치고 몸 가까이, 2026-10-23: 4명이면 계단처럼 높이 떠 있었음)
       items.push(
-        <div key={`s${p.id}`} className={`shadow${p.id === walkingId && age > 2 ? ' walking' : ''}${age >= 60 ? ' elder' : ''}`} style={{ left: xAt(t) + 26 + dx, top: yAt(t) + (age <= 2 ? 48 : 34), opacity: me ? 1 : 0.45 }} />,
-        <div key={`c${p.id}`} data-focus={me || undefined} className={`char${p.id === walkingId ? ' walking' : ''}${age <= 2 ? ' baby' : ''}${age >= 60 ? ' elder' : ''}`} style={{ ...stand, left: xAt(t) + 20 + dx, top: yAt(t) - 90 }}>
+        <div key={`s${p.id}`} className={`shadow${p.id === walkingId && age > 3 ? ' walking' : ''}${age >= 60 ? ' elder' : ''}`} style={{ left: xAt(t) + 26 + dx, top: yAt(t) + (age < 4 ? 48 : 34), opacity: me ? 1 : 0.45 }} />,
+        <div key={`c${p.id}`} data-focus={me || undefined} className={`char${p.id === walkingId ? ' walking' : ''}${age < 4 ? ' baby' : ''}${age >= 60 ? ' elder' : ''}`} style={{ ...stand, left: xAt(t) + 20 + dx, top: yAt(t) - 90 }}>
           <div style={{ opacity: me ? 1 : 0.5 }}>
-            <Character outfit={p.outfit} view={p.id === walkingId ? 'back' : 'front'} size={80} age={ageOf(s, p)} /> {/* 걸을 때만 뒷모습 */}
+            <div style={{ margin: '-20px 0 0 -5px' }}><Character outfit={p.outfit} view={p.id === walkingId ? 'back' : 'front'} size={90} age={ageOf(s, p)} /></div> {/* 걸을 때만 뒷모습 */}
             <div className="name-tag" style={{ background: me ? p.color : 'rgba(42,33,24,0.6)', top: -40 + row, ...(p.team !== undefined && s.settings.teams ? { boxShadow: `0 0 0 4px ${TEAM_COLORS[p.team]}` } : {}) }}>{p.name}</div>{/* 팀전: 이름표 둘레 팀 색 */}
           </div>
           {p.id in hands
@@ -887,9 +945,9 @@ export function Board({ s, focus, showSteps, posOf = (p) => p.pos, walkingId = n
   }
   const panned = Math.abs(pan.x) > 20 || Math.abs(pan.y) > 40
   const camX = -st.tiles[focusPos].lane * LANE - camSway(fd) + pan.x
-  const worldStyle = { ...(groundFile ? { '--ground-img': `url(${groundFile})` } : {}), ...(hz !== null ? { '--hz': `${hz}px` } : {}), '--ground-top': `${horizon - view.back}px` } as CSSProperties
+  const worldStyle = { ...(groundFile ? { '--ground-img': `url(${groundFile})`, '--grass-img': `url(${artFile('ground')})` } : {}), ...(hz !== null ? { '--hz': `${hz}px` } : {}), '--ground-top': `${horizon - view.back}px` } as CSSProperties
   return (
-    <div className={`world stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}${camCut ? ' cam-cut' : ''}`} ref={worldRef} style={worldStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
+    <div className={`world${town ? ' town' : ''} stage-${st.id}${theme ? ` theme-${theme}` : ''}${groundFile ? ' has-ground' : ''}${canPan ? ' can-pan' : ''}${camCut ? ' cam-cut' : ''}`} ref={worldRef} style={worldStyle} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDragStart={(e) => e.preventDefault()}>
       <div className="sky-deco">
         <SkyScenery theme={theme} />
         {/* 12-04 사용자: 판 끝 숲 띠가 이상하게 붙어 보임 → 뺌 (하늘 그림의 먼 빌딩 줄만) */}
